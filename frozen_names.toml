@@ -25,6 +25,7 @@ prefix = "rheo/" # RQ-35; groups: general, quality, data, accessibility, debug
 names = [
     "rheo/quality/default_tier", # RQ-36; WT-007 and WT-008 consume it
     "rheo/data/folder", # RQ-36; WT-077 consumes it, handed to physics by rig
+    "rheo/general/temperature_unit", # WX-32, WT-010: celsius (default) or fahrenheit; display only
 ]
 
 [frozen.classes]
@@ -68,11 +69,25 @@ names = ["mm", "ticks", "world_ms", "turn16", "q16"]
 [provisional.classes]
 names = [
     "RheoData", # RQ-55, WT-077: RefCounted .ovcd loader (rheo/src/physics/data_load.rs); frozen when WT-077 lands
+    "RheoSpell", # WX-33, WT-010: RefCounted forecast spell (rheo/src/core_api.rs); frozen when WT-010 lands
 ]
 
 [provisional.units]
 # RQ-54, WT-077: rheo_sim::units::Q14 (16384 = 1.0); joins [frozen.units] when WT-077 lands.
-names = ["q14"]
+# WX-32, WT-010: rheo_sim::units::CentiC (hundredths of a degree Celsius); joins when WT-010 lands.
+names = ["q14", "centi_c"]
+
+[provisional.weather]
+# WT-010; each list freezes when WT-010 lands. All in rheo_sim::core. A record only:
+# `cargo xtask check names` does not read this table yet.
+seasons = ["spring", "summer", "autumn", "winter"] # calendar.rs, WX-31
+rain_classes = ["none", "drizzle", "light", "moderate", "heavy", "storm"] # signals.rs, WI-018
+signals = [ # signals.rs, WI-017; lightning_struck is WT-017's
+    "rain_started", "rain_stopped", "snow_started", "snow_stopped",
+    "storm_started", "storm_ended", "fog_formed", "fog_cleared",
+]
+ambience = ["steam", "litter", "pollen", "fireflies"] # ambience.rs, WI-020
+sources = ["local", "event", "condition", "override"] # sources.rs `Source`, WI-010, in order, after the world schedule
 
 [provisional.data_kind_versions]
 # RQ-53, WT-077: the kind versions (major.minor) rheo_sim::data writes and reads. Each freezes when

@@ -358,4 +358,31 @@ Asked in the WT-010 session's User Briefing; the answers are verbatim.
 - **WX-34** Spell and transition lengths are stored in world milliseconds: spells of 3 to 9 game hours (bad weather 3 to 6), transitions of 36 to 72 game minutes. Target shares over a year: mild weather (clear, partly cloudy, overcast) at least 70 % of the time, storm at most 3 %, all bad weather (rain, storm, snow, dust) at most 20 %; snow only in the cold months, dust mostly in summer.
 - **WX-35** The preset system is modular: one table entry per preset (state, schedule data, tags), follow rules by tag, and a preset set that takes further presets. The eight frozen presets stay; WT-011 adds the first weather version's types as entries.
 
-**Applied edits** (2026-12-03, by the WT-010 session): this revision; [WT-010](../plans/tasks/WT-010-weather-schedule.md) (Log). The spec, the plan README and `frozen_names.toml` follow when the code lands (listed in the task's Log).
+**Applied edits** (2026-12-03, by the WT-010 session; the user allowed the hot files):
+- This revision.
+- [ACCEPTED.md](../plans/ACCEPTED.md): the WI-015 row.
+- [technical spec](../plans/technical_spec.md): §2.1 (the `core` module list), §2.3 (`forecast`, `RheoSpell`, the new `RheoState` getters), §2.3.1 (the temperature unit setting), a new §2.3.2 (the weather schedule), §10 (the calendar).
+- [plan README](../plans/README.md): two rows of the concept table and one row under "Pending game-plan revisions".
+- `frozen_names.toml`: the setting `rheo/general/temperature_unit`; provisional `RheoSpell`, `centi_c`, and the season, rain class, signal, ambience and source ids.
+- [repository_layout.md](../plans/repository_layout.md): the new `core` files and the two tests.
+- [WT-010](../plans/tasks/WT-010-weather-schedule.md): Work, Done when, Log.
+
+## Revision R4 from WT-010's review: a spell may run across midnight (2026-12-03)
+
+Asked in the WT-010 session after its review (rheo-reviewer, finding 4).
+
+**Facts used.**
+- Every day starts with an anchor spell drawn from (seed, day) alone, and no preset may follow itself. So the preset was guaranteed to change at 00:00 game time, every 40 real minutes: a pattern a player could learn.
+- Letting a spell continue across midnight means a mild stretch can last up to 18 game hours, 30 real minutes, twice the upper end of WX-15.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R4.1 | Should a mild spell be allowed to run across midnight, so the weather no longer always changes at 00:00? | Yes, allow it; keep as is | Keep as is | "Yes, allow it" |
+
+**Reading.** The user went past the recommendation. When the next day's anchor draws the preset the day could end on, the day's last spell takes the anchor's values and the anchor continues it with no transition. Only mild presets continue, and only when the spell before was not bad, so the pause after bad weather still holds. Bad weather still never runs into midnight. The forecast shows a continued spell as one spell.
+
+**Agreed:**
+
+- **WX-36** A mild spell may continue across midnight: if the next day's anchor has the same preset, the day's last spell and the anchor are one spell with no transition, of up to 18 game hours (30 real minutes). This widens WX-15 and WX-34 for that case only.
+
+**Applied edits** (2026-12-03, by the WT-010 session): this revision; [technical spec](../plans/technical_spec.md) §2.3.2; the [plan README](../plans/README.md) interview line; [WT-010](../plans/tasks/WT-010-weather-schedule.md) (Work, Notes, Log).

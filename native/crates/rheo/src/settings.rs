@@ -64,8 +64,12 @@ pub const DEFAULT_TIER: &str = "rheo/quality/default_tier";
 /// Where `.ovcd` data and bakes are loaded from; the game owns the folder (RQ-36).
 pub const DATA_FOLDER: &str = "rheo/data/folder";
 
+/// The unit a game shows temperatures in (WX-32). Display only: the core always computes in
+/// hundredths of a degree Celsius, and `RheoState` offers both units.
+pub const TEMPERATURE_UNIT: &str = "rheo/general/temperature_unit";
+
 /// Every project setting Rheo registers.
-pub const SETTINGS: [Setting; 2] = [
+pub const SETTINGS: [Setting; 3] = [
     Setting {
         name: DEFAULT_TIER,
         default: SettingDefault::Enum {
@@ -77,6 +81,14 @@ pub const SETTINGS: [Setting; 2] = [
     Setting {
         name: DATA_FOLDER,
         default: SettingDefault::Dir("res://rheo_data/"),
+        basic: true,
+    },
+    Setting {
+        name: TEMPERATURE_UNIT,
+        default: SettingDefault::Enum {
+            value: "celsius",
+            ids: "celsius,fahrenheit",
+        },
         basic: true,
     },
 ];
@@ -114,6 +126,13 @@ pub fn get_string(name: &str, default: &str) -> GString {
 #[must_use]
 pub fn default_tier() -> Tier {
     Tier::from_id(&get_string(DEFAULT_TIER, Tier::default().id()).to_string()).unwrap_or_default()
+}
+
+/// Whether the project shows temperatures in degrees Fahrenheit; Celsius is the default and the
+/// fallback for an unknown value.
+#[must_use]
+pub fn shows_fahrenheit() -> bool {
+    get_string(TEMPERATURE_UNIT, "celsius") == "fahrenheit"
 }
 
 #[cfg(test)]

@@ -15,7 +15,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 |---|---|---|---|---|---|
 | WI-003 | Weather is a pure function of seed and time | stage 1 | The core turns a seed and a day index into a timeline. Nothing depends on frame rate | 4.1, 5.1 | WT-002 |
 | WI-012 | The world clock | stage 1 | Time of day and weather come from UTC and a fixed seed; the plugin takes time from the host | 5.1, 5.4 | WT-002 |
-| WI-015 | Season and temperature as inputs | stage 2 | In the model from the start; a calendar that uses them comes later | 3.4 | WT-010 |
+| WI-015 | Season and temperature as inputs | stage 2 | In the model from the start, on a real calendar from 2027-06-01 (WX-31, interview 20 R3) | 3.4, R3.1 | WT-010 |
 | WI-016 | Replay weather header | game | Seed, day index and start tick, or the spot condition id. A replay restores the weather values only | 5.3 | WT-009, WT-022 |
 | WI-026 | The core speaks integers | stage 1 | Quantised values, seeded PCG streams, integer maths | 4.1 | WT-002 |
 | WI-306 | Audio values and events | stage 2 | The plugin emits, the game plays; a simple default player ships with the plugin | 4.2 | WT-019 |

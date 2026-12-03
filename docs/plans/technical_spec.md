@@ -65,7 +65,7 @@ These figures are **indicative only**. The 128² run was slower than 256², so f
 The exact tree, with every file, is [repository_layout.md](repository_layout.md) (RQ-31). In short (RQ-03, RQ-06, RQ-22, RQ-23):
 
 - **`addons/rheo/`** holds no module code: `plugin.cfg`, a short `plugin.gd`, `rheo.gdextension`, `VERSION`, the built libraries in `bin/`, generated textures and audio, and `shaders/` (Godot shaders, `.gdshaderinc` readers and GLSL compute kernels in `shaders/compute/`). Shader file names carry no `rheo_` prefix; global parameter names do (RQ-10).
-- **`native/crates/rheo_sim`**: pure Rust with no `godot` dependency. `core` (clock, timeline, state, presets, schedule, forecast), `data` (the `.ovcd` container and kinds), `rules` (the environment physics of §8), plus `units`, `math`, `rng` and `hash`.
+- **`native/crates/rheo_sim`**: pure Rust with no `godot` dependency. `core` (clock, calendar, timeline, state, presets, schedule, climate, surface, curves, sources, signals, values, ambience, forecast), `data` (the `.ovcd` container and kinds), `rules` (the environment physics of §8), plus `units`, `math`, `rng` and `hash`.
 - **`native/crates/rheo`**: the cdylib. The runtime modules of the old GDScript tree are Rust modules: `gpu`, `field`, `sky`, `clouds`, `water`, `gas`, `floaters`, `fire` (was `fire_fx`), `weather`, `physics` (the adapter), `rig`, `authoring` and `debug`.
 - **`native/crates/rheo_editor`**: editor-only classes, linked into the same library under the feature `editor` (RQ-24).
 - **`native/crates/rheo_itest`** (tests in headless Godot, never shipped) and **`xtask`** (all tooling, RQ-27).
@@ -91,7 +91,7 @@ Moved to the game plan (TQ-24): the game's layer table, the layer rule for `addo
 
 Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) when their task lands, and never renamed after that. Every class is a Rust gdext class in the `rheo` crate (RQ-03).
 
-- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, time_of_day_ms: int) -> RheoState` (RQ-49; `RheoState` is a `RefCounted` snapshot with integer getters and `checksum()`, RQ-50), `time_of_day_at(...)`, `forecast(...)`, `preset_ids()`, `preset(id)`, `is_valid_preset_id(id)` and the constant `DAY_MS` (WT-002). Pure functions; no node, no signal.
+- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, time_of_day_ms: int) -> RheoState` (RQ-49; `RheoState` is a `RefCounted` snapshot with integer getters and `checksum()`, RQ-50), `time_of_day_at(...)`, `forecast(seed: int, day: int, time_of_day_ms: int, count: int) -> Array[RheoSpell]` (WX-33; `RheoSpell` is a `RefCounted` snapshot of one spell: preset, start, settled and end times, strength, peak values, rain class, temperature), `check_schedule()`, `ambience_ids()`, `ambience_at(...)`, `preset_ids()`, `preset(id)`, `is_valid_preset_id(id)` and the constant `DAY_MS` (WT-002, WT-010). `RheoState` also carries the surface state (`wetness_q16()`, `puddles_q16()`, `snow_cover_q16()`), the temperature in both units, `season()`, `rain_class()`, `current_preset()`, `next_preset()` and `preset_weight_q16(id)` (§2.3.2). Pure functions; no node, no signal.
 - **`RheoRig`** (`Node3D`, `rheo::rig`): owns the module nodes. It is a tool class: seed, day, time of day, weather preset, cloud cover (`cloud_q16`), wind and tier are inspector properties (names frozen, RQ-62), update live in the editor and are saved as the scene's authored start; at run time `set_clock` overrides them (RQ-25). Its calls:
   - `set_clock(sim_tick: int, ticks_per_second: int, world_ms: int)` once per frame;
   - `set_view(slot: int, camera: Camera3D, lead_velocity: Vector3)` per view slot (§5.9);
@@ -110,9 +110,28 @@ Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) wh
 - `rheo/quality/default_tier` (enum of the tier ids, default `medium`): the tier a new rig starts in until `set_tier`.
 - `rheo/data/folder` (folder, default `res://rheo_data/`): where `.ovcd` data and bakes are loaded from. `rig` reads it and hands it to `physics`.
 - `rheo/debug/` is reserved; WT-008 and WT-047 name its keys. They act only in debug builds.
+- `rheo/general/temperature_unit` (enum `celsius`, `fahrenheit`; default `celsius`): the unit a game shows temperatures in. Display only: the core computes in hundredths of a degree Celsius, and `RheoState` and `RheoSpell` offer both units (WX-32).
 - No setting changes what the simulation computes. Only `rig`, `debug`, `authoring` and the crate root read settings (§2.1, `cargo xtask check modules`).
 
 ### 2.4 Versioning
+### 2.3.2 The weather schedule (WT-010, WX-15, WX-17, WX-31 to WX-36)
+
+All of it is `rheo_sim::core`, a pure function of the seed and world time, in integers (§3).
+
+- **Calendar.** Day 0 is 2027-06-01 (Gregorian); one game day is one calendar day. The season follows the month. The start date and the hemisphere are configuration, and a host may pin the season (`schedule::Config`).
+- **Presets are modular.** A preset is one table entry: state values, wind speed and schedule data (a chance per season, a spell length range, the weakest strength, tags, a temperature shift). Follow rules name tags, never presets. `PresetSet` holds the presets and rules and takes further presets under new stable ids.
+- **Spells.** A day is cut into spells of 3 to 9 game hours (bad weather 3 to 6), each entered through a transition of 36 to 72 game minutes; at the game's rate that is 5 to 15 and 1 to 2 real minutes. Lengths are whole game minutes and add up to exactly one day.
+- **No history.** Each day starts with an anchor spell drawn from (seed, day) alone. The rest is chained forward by weight from the season's chances, among the presets the rules allow: follow rules, no repeat, a cloud-cover step of at most 62 %, never two bad spells in a row and a pause of one mild spell after bad weather. The day's last spell is always a mild one that may come before the next day's anchor, so every rule, the pause included, also holds across midnight. A day depends on the seed, the day and the next day's anchor only, and days join without a jump.
+- **Across midnight (WX-36).** When the next day's anchor has the preset the day ends on, the last spell takes the anchor's values and the anchor continues it with no transition: one spell of up to 18 game hours. A day's anchor never ends its day, so such a spell spans two days and no more. Only mild presets continue, and only when the spell before was not bad. About three midnights in ten are crossed this way; at the others a new spell starts at 00:00.
+- **The check.** `schedule::check` proves for a preset set that the generator cannot stall: it reports spell lengths that cannot fill a day (or that reach a full day), presets with no chance, dead ends, and pairs with no mild bridge to a next-day anchor. `RheoCore.check_schedule()` returns its sentences; the editor shows them (WT-008).
+- **Two layers.** On top a weight per preset (`Mix`): at most two presets have a weight, and the current weather is the one with the highest. Underneath the small state, blended from the two spells. Within a transition each part follows its own curve (`curves`): clouds lead and rain follows when weather builds, rain stops first and clouds leave last when it clears. A module maps a state value to its own strength through a `Curve` (WI-602).
+- **Climate.** Temperature, in hundredths of a degree Celsius, is the month's mean, a seeded offset per day, a daily wave damped by cloud, and the presets' shift. Between 2 °C and −1 °C rain turns into snow, with no new schedule roll (WI-014).
+- **Surface.** Wetness, puddle level and snow cover are stepped every 15 game minutes when the day's timeline is built, and stored as keyframes. Two chains are stepped, one that starts dry three days earlier and one that starts dry a day after it; a keyframe is their blend, shifting from the first to the second over the day. The day's last keyframe is then exactly the next day's first. The surface remembers everything since the start of the day before yesterday in full; snow cover fades when it is three to four days old, also in frost.
+- **Sources.** The weather a module reads is built in a fixed order: the schedule, local modifiers, events, a spot or challenge condition, a developer override. Each later source may pin single values (`sources::Pins`). `Core` applies them in the `ApplyLocal` phase.
+- **Signals.** `rain_started`, `rain_stopped`, `snow_started`, `snow_stopped`, `storm_started`, `storm_ended`, `fog_formed`, `fog_cleared`, each with an on and a lower off threshold, emitted in that order in the `EmitSignals` phase. A seek emits none. Rain strength has the classes `none`, `drizzle`, `light`, `moderate`, `heavy`, `storm`.
+- **Forecast.** The next spells with start, settled and end times, strength, peak values and temperature; a spell that runs across midnight is one spell. It is exactly what then happens (a test walks every tick of one real hour).
+- **Game values and ambience.** A game declares its own value with a default and a value per preset; it is blended by the preset weights (`values`). The ambience layer (`ambience`: steam, litter, pollen, fireflies) has its own PCG stream, a level per two-hour slot, and gates by time of day, rain, temperature and wind.
+
 
 - The plugin uses semantic versions. The game vendors an exact commit (WT-009). `addons/rheo/VERSION` holds the version, the commit and a hash of the vendored tree, `addons/rheo/` with its release libraries (RQ-05); `cargo xtask hash` writes it, and a game check recomputes it, so a hand edit in `game/addons/rheo/` fails CI.
 - Each data kind (§4) has its own major and minor version. A reader accepts its own major only. A minor version adds fields at the end and never changes old ones.
@@ -391,7 +410,7 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 | Clock | Source | Used by |
 |---|---|---|
 | Simulation tick | TimeDirector (physics §4), handed to `RheoPhysics.step()` and the rig; the plugin's own default is the physics tick | the field, splashes, jets and vents, fire, floaters |
-| World time | The game's saved clock and the fixed seed in free roam, synced once at multiplayer join (WX-14 as revised by WT-002); a spot's authored time in spot runs | sky, clouds, weather |
+| World time | The game's saved clock and the fixed seed in free roam, synced once at multiplayer join (WX-14 as revised by WT-002); a spot's authored time in spot runs. Day 0 is 2027-06-01 and one game day is one calendar day (WX-31) | sky, clouds, weather |
 | Real time | the wall clock | the flash limiter (WT-017), UI fades |
 
 - **Time reaches shaders** as an integer day plus milliseconds within a loop period, split into two floats in the view-state texture, so precision does not drop after hours. Nothing uses `TIME` (E15).

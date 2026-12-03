@@ -1,5 +1,5 @@
 extends "res://tests/itest/rheo_test.gd"
-## WT-002: RheoCore and RheoState from GDScript (RQ-49, RQ-50).
+## WT-002 and WT-010: RheoCore, RheoState and RheoSpell from GDScript (RQ-49, RQ-50, WX-33).
 
 const SEED := 42
 const NOON := 43_200_000
@@ -60,3 +60,59 @@ func test_unrepresentable_day_returns_null() -> void:
 	# never a crash.
 	expect_error()
 	check(RheoCore.state_at(SEED, 9223372036854775807, 0) == null, "a state for the last day")
+
+
+func test_forecast_is_what_then_happens() -> void:
+	var spells: Array[RheoSpell] = RheoCore.forecast(SEED, 3, NOON, 6)
+	check_equal(spells.size(), 6, "forecast size")
+	check(spells[0].start_day() == 3 and spells[0].start_ms() <= NOON, "the first spell runs now")
+	for i in spells.size():
+		var spell := spells[i]
+		var at: RheoState = RheoCore.state_at(SEED, spell.settled_day(), spell.settled_ms())
+		check_equal(at.current_preset(), spell.preset(), "spell %d: preset" % i)
+		check_equal(at.preset_weight_q16(spell.preset()), 65536, "spell %d: weight" % i)
+		check_equal(at.rain_q16(), spell.rain_q16(), "spell %d: rain" % i)
+		check_equal(at.rain_class(), spell.rain_class(), "spell %d: rain class" % i)
+		check_equal(
+			at.temperature_centi_c(), spell.temperature_centi_c(), "spell %d: temperature" % i
+		)
+		if i > 0:
+			check_equal(spell.start_day(), spells[i - 1].end_day(), "spell %d: start day" % i)
+			check_equal(spell.start_ms(), spells[i - 1].end_ms(), "spell %d: start" % i)
+	check_equal(RheoCore.forecast(SEED, 3, NOON, 0).size(), 0, "an empty forecast")
+	check_equal(RheoCore.forecast(SEED, 3, NOON, 1000).size(), 64, "the forecast cap")
+
+
+func test_weights_surface_and_temperature() -> void:
+	var s: RheoState = RheoCore.state_at(SEED, 3, NOON)
+	var total := 0
+	for id: String in RheoCore.preset_ids():
+		total += s.preset_weight_q16(id)
+	check_equal(total, 65536, "the preset weights add up to 1")
+	check(RheoCore.preset_ids().has(s.current_preset()), "current preset %s" % s.current_preset())
+	for value: int in [s.wetness_q16(), s.puddles_q16(), s.snow_cover_q16()]:
+		check(value >= 0 and value <= 65536, "surface value %d is out of range" % value)
+	# Day 0 is 1 June 2027: summer, and nowhere near freezing.
+	check_equal(RheoCore.state_at(SEED, 0, NOON).season(), "summer", "season of day 0")
+	check_equal(RheoCore.state_at(SEED, 214, NOON).season(), "winter", "season of 1 January")
+	check(RheoCore.state_at(SEED, 0, NOON).temperature_centi_c() > 500, "a cold 1 June")
+	check_equal(s.temperature_centi_f(), s.temperature_centi_c() * 9 / 5 + 3200, "fahrenheit")
+	check_equal(RheoCore.preset("storm").current_preset(), "storm", "a preset names itself")
+
+
+func test_schedule_check_and_ambience() -> void:
+	check_equal(Array(RheoCore.check_schedule()), [], "the built-in schedule has problems")
+	check_equal(
+		Array(RheoCore.ambience_ids()), ["steam", "litter", "pollen", "fireflies"], "ambience ids"
+	)
+	var levels := RheoCore.ambience_at(SEED, 3, NOON)
+	check_equal(levels.size(), 4, "ambience levels")
+	for level in levels:
+		check(level >= 0 and level <= 65536, "ambience level %d is out of range" % level)
+	check_equal(RheoCore.ambience_at(SEED, 3, NOON), levels, "ambience is repeatable")
+
+
+func test_temperature_unit_setting() -> void:
+	check_equal(
+		ProjectSettings.get_setting("rheo/general/temperature_unit"), "celsius", "the default unit"
+	)

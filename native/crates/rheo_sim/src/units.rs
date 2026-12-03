@@ -1,5 +1,6 @@
 //! Unit newtypes (spec §3 rule 1, RQ-18, RQ-54): `Mm`, `MmPerTick`, `Tick`, `WorldMs`, `Q16`,
-//! `Q14`, `Turn16`, `Dir8`, `BodyId`, `OwnerId`. Conversions go through `From`/`TryFrom` only.
+//! `Q14`, `CentiC`, `Turn16`, `Dir8`, `BodyId`, `OwnerId`. Conversions go through
+//! `From`/`TryFrom` only.
 //!
 //! The frozen unit names are listed in `frozen_names.toml` under `[frozen.units]`.
 
@@ -64,6 +65,26 @@ impl Q14 {
     pub const ONE: Self = Self(16_384);
     /// The number of fraction bits.
     pub const SHIFT: u32 = 14;
+}
+
+/// A temperature in hundredths of a degree Celsius (WX-32): `2150` is 21.5 °C.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CentiC(pub i32);
+
+impl CentiC {
+    /// A whole number of degrees Celsius. Input range: any `i32`; the result saturates.
+    #[must_use]
+    pub const fn from_degrees(degrees: i32) -> Self {
+        Self(degrees.saturating_mul(100))
+    }
+
+    /// The same temperature in hundredths of a degree Fahrenheit, rounded toward negative
+    /// infinity and saturating at the `i32` range.
+    #[must_use]
+    pub fn to_centi_f(self) -> i32 {
+        let f = (i64::from(self.0) * 9).div_euclid(5) + 3_200;
+        i32::try_from(f).unwrap_or(if f < 0 { i32::MIN } else { i32::MAX })
+    }
 }
 
 /// An angle in 1/65536 of a turn. Wraps at a full turn.
@@ -132,6 +153,14 @@ mod tests {
         let west = Dir8::try_from(6).ok().unwrap_or_default();
         assert_eq!(west.rotated(3).get(), 1);
         assert_eq!(Turn16::from(west), Turn16(49_152));
+    }
+
+    #[test]
+    fn celsius_converts_to_fahrenheit() {
+        assert_eq!(super::CentiC(0).to_centi_f(), 3_200);
+        assert_eq!(super::CentiC(10_000).to_centi_f(), 21_200);
+        assert_eq!(super::CentiC(-4_000).to_centi_f(), -4_000);
+        assert_eq!(super::CentiC::from_degrees(21), super::CentiC(2_100));
     }
 
     #[test]

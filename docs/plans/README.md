@@ -4,7 +4,7 @@
 
 - **Status:** concept agreed 2026-12-02. The repository exists since 2026-12-03 and holds these plans only; no commit yet. Interview 24 chose the stack (Rust on gdext), the licence (Apache-2.0) and the exact [repository layout](repository_layout.md) (WT-001).
 - **Two repositories.** This plan and interviews 20 to 24 live in the plugin's repository (TQ-20). Paths such as `game/…`, `native/…` and `docs/plans/mbnb-v1/…` are in the game repository, `~/Repos/meat-bones-n-boards-game`. Game tasks say so in their `where` field.
-- **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds, 27 decisions (`WX-01` to `WX-27`).
+- **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R4, 36 decisions (`WX-01` to `WX-36`).
 - **Water interview log:** [interviews/21_water_system.md](../interviews/21_water_system.md): 10 rounds, 38 decisions (`AQ-01` to `AQ-38`), agreed 2026-12-02.
 - **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and one revision, 17 decisions (`FQ-01` to `FQ-17`), agreed 2026-12-03.
 - **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R5, 25 decisions (`TQ-01` to `TQ-25`), agreed 2026-12-03. The engineering contract is the [technical spec](technical_spec.md).
@@ -19,10 +19,10 @@
 | Scope | One plugin owns time of day, sun, moon, sky, clouds, fog and weather | WX-03 |
 | Stages | **Stage 1** (time, sky, clouds, fog) ships in v1 and unblocks WP-8001. **Stage 2** (weather) is switched on after v1 | WX-02, WX-03 |
 | Core idea | Weather is a pure function of a seed and a time: an integer-only core builds a timeline; nothing depends on frame rate. No store product does this | WX-10, WX-14 |
-| World clock | Time of day and weather come from the game's saved clock (one time sync at multiplayer join) and a fixed seed, the same for every player in a session (WX-14 revised). Spells last 5 to 15 minutes. No picker, no freeze | WX-07, WX-14, WX-15 |
+| World clock | Time of day and weather come from the game's saved clock (one time sync at multiplayer join) and a fixed seed, the same for every player in a session (WX-14 revised). Spells last 5 to 15 minutes; a mild spell may run across midnight and then lasts up to 30 (WX-36). Day 0 is 2027-06-01 on a real calendar, which gives the season (WX-31). No picker, no freeze | WX-07, WX-14, WX-15, WX-31, WX-36 |
 | Physics | Weather always affects physics: grip, wind forces, lightning strikes, hazards. One adapter in `game/sim/weather/` reads the core | WX-01, WX-10 |
 | Fairness | Leaderboards exist only for spots, and each spot has one authored condition | WX-05 |
-| Model | Preset weights on top; a small state (cloud, fog, wind, rain, snow, dust, thunder) and a slow surface state underneath | WX-17 |
+| Model | Preset weights on top; a small state (cloud, fog, wind, rain, snow, dust, thunder) and a slow surface state underneath. Presets are modular table entries with schedule data and tags; temperature is in °C with a °F display setting; the forecast returns `RheoSpell`s | WX-17, WX-32 to WX-35 |
 | Weather types | Clear, partly cloudy, overcast, rain, thunderstorm, fog, gale, snow and frost, heat wave, haze, smog and dust | WX-18 |
 | Clouds | Ray-marched volumetric clouds on every preset, no 2D fallback; one cloud map feeds sky, shadows, fog, rain and ambient light | WX-20 |
 | Surfaces | A screen-space wetness pass is spiked first; a shader include, puddle decals and a material registry are the fallback | WX-21 |
@@ -426,6 +426,7 @@ Handled like the water list (AQ-36): each is written with the task that needs it
 | Rheo needs Godot 4.7 or newer (`compatibility_minimum` 4.7) and a CPU with AVX2 on x86_64 (RQ-04, RQ-17) | render §3, platforms; interview 12 | WP-0040 |
 
 ## What changed in the game plan
+| World time has a real calendar: day 0 is 2027-06-01, one game day per calendar day, seasons by month (WX-31). Temperatures are shown in °C or °F by the setting `rheo/general/temperature_unit` (WX-32) | world spec; the phone forecast (WX-13) | WP-0040 |
 
 Edited by hand on 2026-12-02, as the user chose in 11.4, without the plan scripts. The task-doc lint and the board check were run afterwards and pass.
 
