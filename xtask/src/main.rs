@@ -39,10 +39,17 @@ enum Command {
     GpuTest,
     /// Run CPU benches and GPU cost runs.
     Bench,
-    /// Recompute the VERSION tree hash.
-    Hash,
-    /// Run every check.
-    Check,
+    /// Recompute the VERSION tree hash and write addons/rheo/VERSION.
+    Hash {
+        /// Compare VERSION with a fresh computation instead of writing it.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Run Rheo's own checks: modules, names, references, size (or one of them, or `all`).
+    Check {
+        /// One check, or `all` for these plus fmt, clippy, deny and gdtoolkit.
+        which: Option<check::Which>,
+    },
     /// Generate committed assets.
     Gen,
     /// Scaffold an example scene and its docs page.
@@ -69,14 +76,15 @@ fn main() -> std::process::ExitCode {
             }
         };
     }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let result = match cli.command {
         Command::Build { release } => build::run(release),
+        Command::Hash { check } => hash::run(&root, check),
+        Command::Check { which } => check::run(&root, which),
         Command::Package
         | Command::Test
         | Command::GpuTest
         | Command::Bench
-        | Command::Hash
-        | Command::Check
         | Command::Gen
         | Command::NewExample => {
             Err("not implemented yet; see docs/plans/repository_layout.md".to_owned())

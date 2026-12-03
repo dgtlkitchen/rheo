@@ -26,7 +26,7 @@ Make the cloud map come from our own fluid solver, without giving up the shared,
 - [ ] Measure loop memory and the added Deck cost.
 - [ ] The bake runs on a local device with the kernels of WT-078 and follows the loop recipe of TQI-021.
 - [ ] Loop choice in integers in `core/` (technical spec §6): the family from the cover class, the loop and its phase from PCG of seed and day, the frame index by floor division of world milliseconds.
-- [ ] Targets: 16 MB per family and 40 MB for all clouds on the Deck tier.
+- [ ] Targets: 16 MB per family and 40 MB for all clouds on the Low tier (the Deck).
 
 ## Done when
 
@@ -41,3 +41,4 @@ Make the cloud map come from our own fluid solver, without giving up the shared,
 - 2026-12-03 — Written from the accepted ideas after interview 22 (sign-off 5.1).
 - 2026-12-03 — Technical edits after interview 23 (TQ-10): kernel library, loop recipe, integer choice, memory.
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-03 — The Deck tier is now Low (RQ-39).

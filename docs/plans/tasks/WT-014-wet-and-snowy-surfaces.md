@@ -23,7 +23,7 @@ Make the district wet and snowy, by the method WT-013 chose.
 - [ ] The wet look with no new textures; global shader values as the contract.
 - [ ] If the spike failed: the shared include in small pieces with settings per surface type, puddle decals, a registry for standard materials, and an editor tool that adds the include.
 - [ ] Authored puddles that grow from the centre, one shared ripple texture, ripples and ground splashes from hashed cells, spray from wheels and bodies.
-- [ ] Puddles reflect the reflection probe and the sky; screen-space reflections on High and Ultra.
+- [ ] Puddles reflect the reflection probe and the sky; screen-space reflections on High and up.
 - [ ] Drip lines on roof edges, wall streaks, snow cover on up-facing surfaces.
 
 ## Done when
@@ -36,3 +36,4 @@ Make the district wet and snowy, by the method WT-013 chose.
 
 - 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-03 — Tiers are low, medium, high, very_high and ultra (RQ-39, RQ-40): screen-space reflections stay on High and up (High, Very High, Ultra).

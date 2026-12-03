@@ -1,4 +1,4 @@
-# Builds librheo and runs GdUnit4 and rheo_itest in headless Godot (RQ-28). Linux first; macOS and Windows follow WT-001.
+# Builds librheo and runs GdUnit4 and rheo_itest in headless Godot on three platforms (RQ-28, WT-001).
 name: godot
 
 on:
@@ -10,7 +10,20 @@ permissions:
 
 jobs:
   headless:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            itest_lib: librheo_itest.so
+          - os: macos-latest
+            itest_lib: librheo_itest.dylib
+          - os: windows-latest
+            itest_lib: rheo_itest.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,13 +34,19 @@ jobs:
       - run: cargo xtask build
       - name: Build rheo_itest
         run: |
+          set -euo pipefail
           cargo build --package rheo_itest
           mkdir -p tests/itest/bin
-          cp target/debug/librheo_itest.so tests/itest/bin/
-      - name: Import the project
-        run: timeout 600 "$GODOT" --headless --path . --import
+          cp "target/debug/${{ matrix.itest_lib }}" tests/itest/bin/
+      - name: Import the project (fails on any engine or script error)
+        run: |
+          set -euo pipefail
+          timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee import.log
+          ! grep -E "SCRIPT ERROR|^ERROR:" import.log
+      - name: The import left project.godot unchanged
+        run: git diff --exit-code -- project.godot
       - name: rheo_itest
         run: timeout 600 "$GODOT" --headless --path . res://tests/itest/runner.tscn
       - name: GdUnit4
         run: timeout 600 "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode
-      # Replaced by `cargo xtask test` once WT-001 implements it.
+      # Replaced by `cargo xtask test` once it is implemented.

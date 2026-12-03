@@ -34,3 +34,4 @@ Let artists and developers see any time and weather at once.
 
 - 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
 - 2026-12-03 — Edits after interview 24 (RQ-23, RQ-24, RQ-25).
+- 2026-12-03 — Interview 24 R2 (RQ-38): the always-on `Rheo` singleton (`rig/autoload.rs`, `version()` from WT-001) gains here the active-rig lookup, `set_clock` and `set_tier` forwarded to it, and a relay of its signals. This task names the `rheo/debug/` keys it needs in a revision (RQ-36).

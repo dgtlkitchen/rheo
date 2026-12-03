@@ -27,8 +27,8 @@
 | Clouds | Ray-marched volumetric clouds on every preset, no 2D fallback; one cloud map feeds sky, shadows, fog, rain and ambient light | WX-20 |
 | Surfaces | A screen-space wetness pass is spiked first; a shader include, puddle decals and a material registry are the fallback | WX-21 |
 | Cover | A baked top-down map, hand-placed volumes, and a live capture for moving cover | WX-22 |
-| Rain and snow | Stateless streaks on every preset, engine particles on top for High and Ultra | WX-23 |
-| Shape | GDScript and shaders, Forward+ only; a plain state object wrapped by a rig node; an autoload is optional | WX-12, WX-27 |
+| Rain and snow | Stateless streaks on every preset, engine particles on top for High and up | WX-23 |
+| Shape | GDScript and shaders, Forward+ only; a plain state object wrapped by a rig node; the always-on `Rheo` singleton is the access point for game code | WX-12, WX-27, RQ-38 |
 
 ## Water in short
 
@@ -47,7 +47,7 @@
 | Blood | Smears, a slow-motion pool at the X-ray, dye in water. On by default, with off and a colour swap | AQ-28, AQ-29 |
 | Ground map | One baked top-down map of height and obstacles, shared with the cover map. No live capture for water | AQ-16 |
 | Shape | GDScript and compute shaders, no native code; explicit authoring nodes and presets. Revised: the environment physics module is C++ (TQ-13); since interview 24 all CPU-side code is Rust (RQ-03) | AQ-31, RQ-03 |
-| Deck | The live field, smaller and at a lower rate, with fewer readers | AQ-12 |
+| Low tier (the Deck) | The live field, smaller and at a lower rate, with fewer readers. Tiers are low, medium, high, very high and ultra | AQ-12, RQ-39 |
 | Stage | All of water ships in v1, except wet ground, which waits for stage 2. Four spikes run first | AQ-32, AQ-33, AQ-37 |
 
 ## Gas, fire and the fluid sky in short

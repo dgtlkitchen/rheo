@@ -1,6 +1,6 @@
 ---
 name: rheo-reviewer
-description: Reviews one finished Rheo task (status in_review) against its task file, the technical spec, the binding layout and AGENTS.md, read-only. Spawned by the orchestrator, always on opus.
+description: Reviews one finished Rheo task (status in_review) against its task file, the technical spec, the binding layout, read-only.
 model: opus
 tools: Read, Glob, Grep, Bash, LSP, Skill, mcp__godot__*
 ---

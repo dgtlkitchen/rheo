@@ -1,5 +1,6 @@
-# Installs the pinned official Godot release for Linux (cached, checksum checked) and sets GODOT to its path.
-# Used by godot.yml and lint.yml (Rheo; copied from the game's action). Needs the repository checked out first.
+# Installs the pinned official Godot release for the runner's OS (Linux x86_64, macOS universal, Windows x64),
+# cached and checksum checked, and sets GODOT to its path. Used by godot.yml and gpu-lavapipe.yml.
+# Needs the repository checked out first.
 # This is the only place the Godot version is pinned. Bump it deliberately, in its own change.
 name: setup-godot
 description: Install the pinned Godot release and set GODOT.
@@ -11,20 +12,44 @@ runs:
       shell: bash
       env:
         PINNED_VERSION: "4.7.2"
-        # SHA-512 of Godot_v4.7.2-stable_linux.x86_64.zip, from the official SHA512-SUMS.txt of the 4.7.2-stable release.
+        # SHA-512s from the official SHA512-SUMS.txt of the 4.7.2-stable release (godotengine/godot-builds).
         PINNED_LINUX_SHA512: "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
+        PINNED_MACOS_SHA512: "38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca"
+        PINNED_WINDOWS_SHA512: "83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993"
       run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/godot"
+        case "$RUNNER_OS" in
+          Linux)
+            asset="Godot_v${PINNED_VERSION}-stable_linux.x86_64.zip"
+            sha512="$PINNED_LINUX_SHA512"
+            godot="$dir/godot" ;;
+          macOS)
+            asset="Godot_v${PINNED_VERSION}-stable_macos.universal.zip"
+            sha512="$PINNED_MACOS_SHA512"
+            godot="$dir/Godot.app/Contents/MacOS/Godot" ;;
+          Windows)
+            asset="Godot_v${PINNED_VERSION}-stable_win64.exe.zip"
+            sha512="$PINNED_WINDOWS_SHA512"
+            # The console build prints to the runner's log.
+            godot="$dir/Godot_v${PINNED_VERSION}-stable_win64_console.exe" ;;
+          *)
+            echo "::error::No pinned Godot for $RUNNER_OS"
+            exit 1 ;;
+        esac
         {
           echo "GODOT_VERSION=$PINNED_VERSION"
-          echo "GODOT_LINUX_SHA512=$PINNED_LINUX_SHA512"
-          echo "GODOT=$RUNNER_TEMP/godot/godot"
+          echo "GODOT_ASSET=$asset"
+          echo "GODOT_SHA512=$sha512"
+          echo "GODOT_DIR=$dir"
+          echo "GODOT=$godot"
         } >> "$GITHUB_ENV"
 
     - uses: actions/cache@v4
       id: godot-cache
       with:
         path: ${{ runner.temp }}/godot
-        key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+        key: godot-${{ env.GODOT_VERSION }}-${{ runner.os }}-${{ runner.arch }}
 
     - name: Install Godot ${{ env.GODOT_VERSION }} (official release, checksum checked)
       if: steps.godot-cache.outputs.cache-hit != 'true'
@@ -32,22 +57,32 @@ runs:
       run: |
         set -euo pipefail
         dl="$RUNNER_TEMP/godot-download"
-        mkdir -p "$dl" "$RUNNER_TEMP/godot"
+        mkdir -p "$dl" "$GODOT_DIR"
         curl -fsSL -o "$dl/godot.zip" \
-          "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-        echo "${GODOT_LINUX_SHA512}  $dl/godot.zip" | sha512sum -c -
-        unzip -q "$dl/godot.zip" -d "$RUNNER_TEMP/godot"
-        mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$GODOT"
+          "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/${GODOT_ASSET}"
+        if command -v sha512sum >/dev/null; then
+          echo "${GODOT_SHA512}  $dl/godot.zip" | sha512sum -c -
+        else
+          echo "${GODOT_SHA512}  $dl/godot.zip" | shasum -a 512 -c -
+        fi
+        unzip -q "$dl/godot.zip" -d "$GODOT_DIR"
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          mv "$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$GODOT"
+        fi
         chmod +x "$GODOT"
 
-    # The Debug Draw 3D editor library (game/addons/debug_draw_3d) sends usage data unless this per-user editor
-    # setting is 2 ("Refuse to share data"). Written before Godot first runs. Not verified on Linux: whether a
-    # headless run reads it, or whether even 2 sends nothing (see game/addons/README.md).
+    # The Debug Draw 3D editor library (addons/debug_draw_3d) sends usage data unless this per-user editor
+    # setting is 2 ("Refuse to share data"). Written before Godot first runs. Not verified on CI runners:
+    # whether a headless run reads it, or whether even 2 sends nothing (see addons/README.md).
     - name: Opt out of Debug Draw 3D telemetry
       shell: bash
       run: |
         set -euo pipefail
-        config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+        case "$RUNNER_OS" in
+          Linux) config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot" ;;
+          macOS) config_dir="$HOME/Library/Application Support/Godot" ;;
+          Windows) config_dir="$(cygpath -u "$APPDATA")/Godot" ;;
+        esac
         settings="$config_dir/editor_settings-$(echo "$GODOT_VERSION" | cut -d. -f1,2).tres"
         # A runner starts without editor settings. Never overwrite a real user's file.
         if [ -e "$settings" ]; then

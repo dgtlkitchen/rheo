@@ -366,3 +366,83 @@ _2026-12-03, agent setup (after the user asked for AGENTS.md, skills, agents, a 
   - docs.rs builds `godot` without `api-4-7`, so its pages can differ from our pin.
   - The `rheo-rust` skill points agents at rust-analyzer and the generated bindings in the build directory, which are exact for `0.5.6` with `api-4-7`, then at docs.rs with the version in the URL.
   - If a docs MCP is wanted later, the candidate is `snowmead/rust-docs-mcp` (MIT; builds rustdoc JSON locally per version and feature set; needs a pinned nightly). It would be a new dev tool, decided in a revision.
+
+## Revision R1: WT-001 review follow-ups (2026-12-03)
+
+Facts used:
+- WT-001 hashed the VERSION tree through `rheo_sim::hash::sha256`, which made `xtask` depend on `rheo_sim`; the `rheo-rust` skill allowed `xtask` only `clap` (RQ-07, RQ-27) [M1].
+- WT-001 added `* text=auto eol=lf` to `.gitattributes` so the tree hash is the same on every OS; no tracked file had CRLF (RQ-09, spec §2.4) [M1].
+- Godot's settings save reorders `project.godot` and drops comments, so the `; Dev only (RQ-08)` comment above the `godot_mcp` autoload was lost; the same note is in `addons/README.md` [M1].
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R1.1 | How does `xtask` get SHA-256? | Through `rheo_sim`; `sha2` directly; hand-rolled | Through `rheo_sim` | "Make xtask use the official sha256 crate instead of implementing from rheo_sim." |
+| R1.2 | Keep the repository-wide `eol=lf` rule? | Keep; only `addons/rheo/`; remove | Keep | ".gitattributes change is fine." |
+| R1.3 | Restore the dev-only comment in `project.godot`? | Leave it out; restore it | Leave it out | "The comment in project.godot can stay absent, we have it in the addons/README.md as you said." |
+
+Reading: the official SHA-256 crate is RustCrypto's `sha2`, already on the allow-list. `xtask` uses it directly and no longer depends on `rheo_sim`.
+
+Agreed:
+- **RQ-32** `sha2` is allowed in `xtask` as well as in `rheo_sim`. `xtask` computes the VERSION tree hash with it directly and does not depend on `rheo_sim`.
+- **RQ-33** `.gitattributes` holds `* text=auto eol=lf` for the whole repository, before the LFS patterns. A game that vendors Rheo needs the same rule for its copy of `addons/rheo/` (WT-009).
+- **RQ-34** `project.godot` carries no comments, because Godot's save drops them. Notes about its entries live in `addons/README.md`.
+
+Applied edits:
+- `docs/plans/repository_layout.md` (the `sha2` row; `xtask/src/check/rust_text.rs`), `docs/plans/technical_spec.md` §2 (dependencies line), `.claude/skills/rheo-rust/SKILL.md` (the `xtask` crate row), `xtask/Cargo.toml`, `xtask/src/hash.rs`, `docs/plans/tasks/WT-001-repository-and-skeleton.md` (Log).
+
+## Revision R2: project settings, the singleton and the tiers (2026-12-03)
+
+Builds on revision R1 and the WT-001 review. The user's brief, verbatim: "Lets plan through our settings keys and all potential plugin config we could need. Same for the singleton."
+
+Checked before the questions:
+- WT-001 registered one setting, `rheo/general/server_singleton`, which turned on an engine singleton `RheoServer` with only `version()` [M1]. No decision gave the singleton a job: the clock, events and rules live on `RheoRig` and `RheoPhysics`, and `RheoCore` is pure functions (spec §2.3).
+- WX-27 said "an autoload is optional" (interview 20, item 11.2).
+- An inventory of the plan (spec, README, interviews 20 to 24, ideas, tasks) found most candidate values already placed elsewhere: the start state on `RheoRig` (RQ-25), configurations as Resources (WI-606), player options in the game (WI-508, WT-030), profiling as a cargo feature (RQ-20), and budgets as measurement targets (spec §5.11). It found no audio bus, collision layer or back-end setting.
+- The tiers were deck, low, medium, high and ultra (spec §5.4, `rheo::tier`). Tiers change only GPU and presentation costs; no rule or cap in `rheo_sim` depends on a tier (spec §5.4, §5.11, §8).
+
+### Round R2.1
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R2.1 | What should the process-wide singleton be? | Always-on facade; opt-in facade as now; autoload node; no singleton | Always-on facade | "Always-on facade (Recommended)" |
+| R2.2 | Which values does Rheo own as project settings? | Default quality tier; data folder; flash limiter default; debug overlay toggles (several allowed) | — | "no "Deck" quality level but Low, Medium, High, Very High, Ultra.,Default quality tier,Data folder,Debug overlay toggles" |
+| R2.3 | May a project setting change what the simulation computes? | Never; yes, but hashed | Never | "Never (Recommended)" |
+| R2.4 | How are the `rheo/` keys grouped? | By concern; by module | By concern | "By concern (Recommended)" |
+
+Reading: the singleton is a thin access point that is always there. Three settings groups were chosen, and the tiers change: there is no Deck tier, and Very High is new. The flash limiter stays out of the project settings.
+
+### Round R2.2
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R2.5 | Which tier does the Deck run? | Low takes the Deck row and budgets, the old rows move up; Low keeps its row; the Deck runs Medium | Low takes the Deck row | "Low = Deck budget (Recommended)" |
+| R2.6 | What does Very High get in §5.4? | Between High and Ultra; copy High | Between High and Ultra | "Between High and Ultra (Recommended)" |
+| R2.7 | The singleton's name? | `Rheo`; `RheoServer`; `RheoHub` | `Rheo` | "Rheo (Recommended)" |
+| R2.8 | The default data folder? | `res://rheo_data/`; `res://data/rheo/`; no default | `res://rheo_data/` | "res://rheo_data/ (Recommended)" |
+
+Reading:
+- The §5.4 rows become: Low is the old Deck row, Medium the old Low, High the old Medium, Very High is High's grid with Ultra's atlas (512², 0.125 m, 60 Hz, 2048², 3 patches, 2048 floaters), and Ultra is unchanged. The old High row is gone. All of them stay [target] values that WT-031 sets.
+- The Steam Deck stays the hardware the budgets are measured against (TQ-02, TQ-05). It runs the Low tier.
+- The debug group was chosen, but no key names were. `rheo/debug/` is reserved; WT-008 and WT-047 name its keys, each in a revision.
+
+### Round R2.3
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R2.9 | Features gated on "High and Ultra" (volumetric fog, screen-space reflections, engine-particle rain and splashes, real fog volumes, mist, MacCormack advection): where do the gates sit now? | Very High and Ultra; High and up | Very High and Ultra | "High and up" |
+
+Reading: the §5.4 grid rows shift as agreed, but feature gates keep their tier name. High, Very High and Ultra get every feature that High had. High therefore costs more than the old Medium row alone; WT-031 and WT-007 measure it. Floater caps are table values, not gates: 2048 on Very High and Ultra.
+
+### Agreed (signed off 2026-12-03)
+
+- **RQ-35** Project settings live under `rheo/`, grouped by concern: `rheo/general/`, `rheo/quality/`, `rheo/data/`, `rheo/accessibility/`, `rheo/debug/`. Each key is marked basic or advanced. Only `rheo::rig`, `rheo::debug`, `rheo::authoring` and the crate root read settings; every other module is handed the value (`cargo xtask check modules`).
+- **RQ-36** Two settings exist now: `rheo/quality/default_tier` (an enum of the tier ids, default `medium`), the tier a new rig starts in until the game calls `set_tier`; and `rheo/data/folder` (a folder, default `res://rheo_data/`), where `.ovcd` data and bakes are loaded from. `rig` hands the folder to `physics`. `rheo/debug/` is reserved for WT-008 and WT-047. The flash limiter is not a project setting.
+- **RQ-37** No project setting changes what the simulation computes. A value that does lives on the rig or in a Resource and enters the content hash.
+- **RQ-38** `Rheo` is an always-on engine singleton and a class of the same name (`rheo/src/rig/autoload.rs`). It is registered when the library loads at the scene stage, so GDScript names it bare, and it needs no autoload scene and no setting. It holds no state: `version()` now, and with WT-008 the active rig, the forwarding of `set_clock` and `set_tier`, and a relay of the rig's signals. This revises WX-27. `rheo/general/server_singleton` and `RheoServer` are dropped.
+- **RQ-39** The tiers are `low`, `medium`, `high`, `very_high` and `ultra`. Low is the Steam Deck tier and carries every Deck budget (TQ-02); the §5.4 table is as in the reading above. Tiers change only GPU and presentation costs.
+- **RQ-40** Feature gates named "High and Ultra" become "High and up" (High, Very High and Ultra): volumetric fog, screen-space reflections, engine-particle rain and splashes, real fog volumes, mist and MacCormack advection.
+
+### Applied edits
+
+- Code: `native/crates/rheo/src/settings.rs`, `tier.rs`, `entry.rs`, `rig.rs`, `rig/autoload.rs`, `rig/node.rs`; `tests/gdunit/test_plugin_enable.gd`; `frozen_names.toml`.
+- Plan: `docs/plans/technical_spec.md` (§2.3, §2.3.1 new, §5.4, §5.11), `docs/plans/README.md` (decisions table, pending game-plan revisions), `docs/plans/ACCEPTED.md` (WI-603, WI-617), `docs/plans/examples.md` (EX-303), `docs/plans/ideas/07_plugin_tooling.md` (WI-617 status), interviews 20, 21 and 23 (notes), tasks WT-001 (Work item 2 wording, evidence, Log), WT-006, WT-007, WT-008, WT-014, WT-015, WT-018, WT-044, WT-065, WT-077 and WT-082 (gates and Log lines); `docs/plans/ACCEPTED.md` (WI-109, WI-201, WI-213, WI-510), `docs/plans/README.md` (rain row), spec §5.2 (MacCormack). The idea files keep their wording; the ledger rows carry the change.

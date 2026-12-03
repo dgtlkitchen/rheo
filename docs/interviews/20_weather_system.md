@@ -255,3 +255,9 @@ _2026-12-02._
 [Interview 23](23_overcast_technical.md) revisions R1 and R2 changed one decision of this log:
 
 - **WX-12** "no native code" no longer holds for one module. Overcast's environment physics rules are a C++ GDExtension with binaries for Windows, macOS and Linux (TQ-13). The sky, clouds and weather stay GDScript and shaders.
+
+## Note from interview 24 (2026-12-03)
+
+[Interview 24](24_stack_and_layout.md) revision R2 changed one decision of this log:
+
+- **WX-27** "an autoload is optional" no longer holds. `Rheo` is an always-on engine singleton, a thin access point for game code with no state of its own; the rig node in the level stays the owner of the modules (RQ-38).

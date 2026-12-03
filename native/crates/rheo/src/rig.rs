@@ -10,4 +10,6 @@ pub mod module;
 pub mod node;
 pub mod views;
 
+pub use autoload::Rheo;
+pub use module::{RheoModule, TimeJump};
 pub use node::RheoRig;

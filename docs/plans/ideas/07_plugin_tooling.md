@@ -20,6 +20,6 @@ How the plugin is built, shipped and used. Sources and status values as in [idea
 | WI-614 | **GDScript and shaders only, no native code,** so the plugin has no binaries per platform | WX-04, WX-10 | accepted → WT-001 (revised by TQ-13: the environment physics module is C++) |
 | WI-615 | The plugin registers its global shader parameters and project settings by itself when it is enabled | R01#14 | accepted → WT-001 |
 | WI-616 | A look spike before stage 1 is built: the sky, clouds and fog in our art style, on the Deck profile, for the user's OK | plugins/sky-weather, PLG-16 | discarded |
-| WI-617 | **A plain state object at the centre,** with no node: create it, seek it, compare it in tests. An optional autoload or a rig node wraps it; the game picks the wrapper | R03 §4 | accepted → WT-001 |
+| WI-617 | **A plain state object at the centre,** with no node: create it, seek it, compare it in tests. An optional autoload or a rig node wraps it; the game picks the wrapper | R03 §4 | accepted → WT-001; the optional autoload became the always-on `Rheo` singleton (RQ-38) |
 | WI-618 | Global shader values are one set per project, so two views cannot show two weathers at once. Accepted as a limit: a clip or replay view shows one weather | R03 §3.5 | accepted → WT-001 |
 | WI-619 | Game shaders that use the plugin's global values fail to compile when the plugin is off. The plugin is always enabled in the game, and its names and include path are frozen | R03 §3.5 | accepted → WT-001 |

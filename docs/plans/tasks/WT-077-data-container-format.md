@@ -47,3 +47,4 @@ Give every file the simulation reads one hashed, versioned, integer-only format 
 - 2026-12-03 — Written from the technical spec after interview 23 (TQ-10).
 - 2026-12-03 — Revision R1 of interview 23 (TQ-11): wording.
 - 2026-12-03 — Edits after interview 24 (RQ-15, RQ-16, RQ-21, RQ-22).
+- 2026-12-03 — Interview 24 R2 (RQ-36): data is loaded from `rheo/data/folder` (default `res://rheo_data/`); `rig` reads the setting and hands the folder to `physics`.

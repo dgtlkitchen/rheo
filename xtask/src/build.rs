@@ -36,12 +36,16 @@ pub fn run(release: bool) -> Result<(), String> {
     let from = target_dir(&root)?.join(profile).join(&file);
     let to_dir = root.join("addons/rheo/bin").join(profile);
     std::fs::create_dir_all(&to_dir).map_err(|e| format!("{}: {e}", to_dir.display()))?;
-    std::fs::copy(&from, to_dir.join(&file)).map_err(|e| format!("{}: {e}", from.display()))?;
-    println!(
-        "xtask: {} -> {}",
-        from.display(),
-        to_dir.join(&file).display()
-    );
+    let to = to_dir.join(&file);
+    // Replace the file instead of writing into it: macOS caches a library's code signature per
+    // inode, and a library rewritten in place makes the next Godot run die with SIGKILL.
+    // Between the remove and the copy the library is briefly missing; the `build` and `godot`
+    // locks are separate, so a Godot run started in that window fails to load it and must retry.
+    if to.exists() {
+        std::fs::remove_file(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+    }
+    std::fs::copy(&from, &to).map_err(|e| format!("{}: {e}", from.display()))?;
+    println!("xtask: {} -> {}", from.display(), to.display());
     Ok(())
 }
 

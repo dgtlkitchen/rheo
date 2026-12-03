@@ -4,7 +4,11 @@
     reason = "gdext generates undocumented accessors for #[export] fields"
 )]
 
-use godot::prelude::{Base, GodotClass, Node3D, StringName};
+use godot::classes::Node;
+use godot::obj::WithBaseField;
+use godot::prelude::{Base, GodotClass, Node3D, StringName, godot_api};
+
+use super::children;
 
 /// Owns Rheo's module children and holds the scene's authored start state (RQ-25).
 ///
@@ -34,8 +38,20 @@ pub struct RheoRig {
     /// Wind strength in millimetres per tick.
     #[export]
     wind_mm_per_tick: i32,
-    /// The quality tier id.
+    /// The quality tier id; a new rig starts at the project's `rheo/quality/default_tier`.
     #[export]
+    #[init(val = StringName::from(crate::settings::default_tier().id()))]
     tier: StringName,
     base: Base<Node3D>,
+}
+
+#[godot_api]
+impl RheoRig {
+    /// The number of module children this rig drives. Zero is valid: the plugin runs with no
+    /// modules.
+    #[func]
+    fn module_count(&self) -> i64 {
+        let rig = self.to_gd().upcast::<Node>();
+        i64::try_from(children::module_children(&rig).len()).unwrap_or(i64::MAX)
+    }
 }
