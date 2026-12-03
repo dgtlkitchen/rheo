@@ -72,7 +72,7 @@ fn check_library(root: &Path, names: &Names, out: &mut Violations) {
     // The library.
     let gdextension = text(names, "frozen.library.gdextension", out);
     let library = text(names, "frozen.library.name", out);
-    let entry_symbol = text(names, "provisional.library.entry_symbol", out);
+    let entry_symbol = text(names, "frozen.library.entry_symbol", out);
     let ext = read(root, &gdextension, out);
     if !ext.contains(&format!("entry_symbol = \"{entry_symbol}\"")) {
         out.push(format!(
@@ -142,7 +142,7 @@ fn check_shaders(root: &Path, names: &Names, out: &mut Violations) {
         }
     }
     let view_slot_inc = read(root, "addons/rheo/shaders/view_slot.gdshaderinc", out);
-    for name in list(names, "provisional.shader.instance_uniforms", out) {
+    for name in list(names, "frozen.shader.instance_uniforms", out) {
         if !name.starts_with(&prefix) || !view_slot_inc.contains(&name) {
             out.push(format!(
                 "instance uniform `{name}`: missing from view_slot.gdshaderinc or not `{prefix}`"
@@ -193,7 +193,7 @@ fn check_kinds_and_rig(root: &Path, names: &Names, out: &mut Violations) {
         }
     }
     let rig = strip(&read(root, "native/crates/rheo/src/rig/node.rs", out));
-    for property in list(names, "provisional.state.rig_properties", out) {
+    for property in list(names, "frozen.state.rig_properties", out) {
         if !rig.contains(&format!(" {property}: ")) {
             out.push(format!(
                 "rig property `{property}` is not a field of RheoRig"

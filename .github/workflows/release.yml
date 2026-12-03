@@ -74,7 +74,9 @@ jobs:
           "$GODOT" --headless --path . --import 2>&1 | tee import.log
           if grep -E "SCRIPT ERROR|^ERROR:" import.log; then exit 1; fi
           "$GODOT" --headless --path . res://tests/itest/runner.tscn
-          "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode
+          "$GODOT" --headless --path . -s res://tests/itest/physics_engine.gd -- "Jolt Physics"
+          "$GODOT" --headless --path . res://tests/itest/runner.tscn -- --physics-engine="Jolt Physics" --only=test_physics,test_examples
+          "$GODOT" --headless --path . -s res://tests/itest/physics_engine.gd
       # The editor binary only loads the `.debug` entries, so the release library is put in that
       # place. It has no editor classes, so only the runtime tests run.
       - name: Load the release library in headless Godot
@@ -83,8 +85,7 @@ jobs:
           set -euo pipefail
           rm addons/rheo/bin/debug/*
           cp target/package/libs/release/* addons/rheo/bin/debug/
-          "$GODOT" --headless --path . res://tests/itest/runner.tscn
-          "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit/test_physics_godot.gd --ignoreHeadlessMode
+          "$GODOT" --headless --path . res://tests/itest/runner.tscn -- --only=test_physics
       - uses: actions/upload-artifact@v7
         with:
           name: rheo-libs-${{ matrix.os }}

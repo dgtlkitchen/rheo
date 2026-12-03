@@ -42,7 +42,7 @@ The runner prints one `PASS`, `FAIL` or `BLESSED` line per test. `BLESSED` means
 | Suite | What it checks | Where |
 |---|---|---|
 | `kernels` | One kernel runs on a local device, is read back, and is compared with a CPU reference in Rust within a stated tolerance | Kernels in `tests/gpu/kernels/` (test-only) or `addons/rheo/shaders/compute/`; tests in `native/crates/rheo_itest/src/gpu/kernels.rs` |
-| `images` | A fixed scene renders into a 320×180 `SubViewport` for 12 frames and is compared with `tests/gpu/reference/<test>.<backend>.png` | Scenes in `tests/gpu/images/` or `examples/`; the list in `rheo_itest/src/gpu/images.rs` |
+| `images` | A fixed scene renders into a 320×180 `SubViewport` for 12 frames and is compared with `tests/gpu/reference/<test>.<backend>.png` | `tests/gpu/images/img_smoke.tscn` and every example scene, found in `examples/` and named `img_ex_<nnn>` (`rheo_itest/src/gpu/images.rs`) |
 | `cost` (`bench`) | Main-device timestamps per pass group; p50 and p95 over a fixed number of frames after a warm-up; repeated | `rheo_itest/src/gpu/cost.rs` |
 
 ### Kernel tests
@@ -74,6 +74,8 @@ The runner prints one `PASS`, `FAIL` or `BLESSED` line per test. `BLESSED` means
   - **The cause:** Godot 4.7.2's Metal driver does not implement timestamps. `command_timestamp_write` is empty and the results are zero-filled (`drivers/metal/rendering_device_driver_metal.cpp`, 4.7.2-stable).
   - **The fix upstream:** Godot `master` adds them with stage-boundary counter sampling (milestone 4.8). The M1 supports that sampling point.
   - The M1 figures are MoltenVK figures until Godot's Metal driver reports timestamps.
+- **Examples:** `cargo xtask locked gpu -- cargo xtask bench --example EX-nnn --tier <tier>` measures an example's scene, giving every `RheoRig` in it that tier. For an example marked **cost** it reads the tier's budget from the "Cost budgets" table of `docs/examples/EX-nnn.md`, and the run adds the group `scene_total`, the time of each frame covered by any pass group (nested or overlapping groups count once), whose ratio column shows p50 against it. On the Mac that ratio is a MoltenVK figure, never a Deck pass or fail (TQ-05). No cost example exists yet, so the ratio is [unverified] on real pass groups.
+- **Physics engine:** the GPU runner refuses to run on any engine but the default, so a choice left over from the examples menu cannot change a capture (RQ-63).
 - **Scenes [unverified]:** `bench --scene res://...` opens a scene and measures every `rheo:<group>` pair it captures. As of 2026-12-03 it has run only with a scene that captures none, where it failed as intended. No scene with real pass groups has been measured yet.
 - **Frames:** the Frames column is the smallest number of frames any repeat actually measured. A group whose repeat measured fewer than `--frames` fails.
 - **Output:** p50 and p95 per pass group per repeat, the median over the repeats, and the spread of p50 across repeats. A spread of 10% or more is printed and must be written down.
@@ -123,6 +125,6 @@ How it runs:
 ## Adding a test
 
 - **A kernel test:** a function in `rheo_itest/src/gpu/kernels.rs` that returns a `TestResult`, added to `run_all`. Give it a CPU reference and a stated tolerance, and check that a planted bug fails it.
-- **An image test:** a scene in `tests/gpu/images/` (or an example, TQ-22), added to `TESTS` in `images.rs`. Run `--bless` on each back end you have, review the images, and commit them through LFS.
+- **An image test:** an example scene is one automatically (TQ-22); scaffold it with `cargo xtask new-example EX-nnn`. A scene in `tests/gpu/images/` is added to `tests()` in `images.rs`. Run `--bless` on each back end you have, review the images, and commit them through LFS.
 - **A pass group for cost runs:** capture `rheo:<group>:begin` and `rheo:<group>:end` on the main device in a drawn frame.
 - **A new file:** add it to `repository_layout.md` first (RQ-31).

@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 
 mod bench;
 mod build;
+mod catalogue;
 mod check;
 mod generate;
 mod godot;
@@ -40,7 +41,7 @@ enum Command {
         #[arg(long)]
         from: Option<std::path::PathBuf>,
     },
-    /// Run nextest, doctests, `GdUnit4` and `rheo_itest`.
+    /// Run nextest, doctests and `rheo_itest`.
     Test,
     /// Run the windowed kernel and image tests (run under `locked gpu`).
     GpuTest {
@@ -77,8 +78,15 @@ enum Command {
         repeats: u32,
         /// A scene to measure (every `rheo:<group>:begin/end` timestamp pair it captures)
         /// instead of the bench's own kernel.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "example")]
         scene: Option<String>,
+        /// An example to measure, such as EX-105: its scene, and for a **cost** example the
+        /// budget of `--tier` from its docs page.
+        #[arg(long)]
+        example: Option<String>,
+        /// The quality tier of `--example` (default: medium).
+        #[arg(long, requires = "example", conflicts_with = "scene", value_parser = ["low", "medium", "high", "very_high", "ultra"])]
+        tier: Option<String>,
         /// The JSON report path (default: $TMPDIR/rheo-gpu/<time>-cost.json).
         #[arg(long)]
         out: Option<std::path::PathBuf>,
@@ -89,7 +97,8 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
-    /// Run Rheo's own checks: modules, names, references, size, crates (or one, or `all`).
+    /// Run Rheo's own checks: modules, names, references, size, crates, examples (or one, or
+    /// `all`).
     Check {
         /// One check, or `all` for these plus fmt, clippy, deny and gdtoolkit.
         which: Option<check::Which>,
@@ -97,7 +106,13 @@ enum Command {
     /// Generate committed assets.
     Gen,
     /// Scaffold an example scene and its docs page.
-    NewExample,
+    NewExample {
+        /// The catalogue id, such as EX-102.
+        id: String,
+        /// The scene's file name after the number (default: from the catalogue name).
+        #[arg(long)]
+        slug: Option<String>,
+    },
     /// Run a command while holding a named lock: `cargo xtask locked godot -- godot --headless ...`.
     Locked {
         /// The lock name: godot, gpu or build.
@@ -149,27 +164,32 @@ fn main() -> std::process::ExitCode {
             warmup,
             repeats,
             scene,
+            example,
+            tier,
             out,
-        } => bench::run(
-            &root,
-            cpu,
-            &gpu_test::Options {
-                suites: "cost".to_owned(),
-                driver,
-                bless: false,
-                out,
-                extra: vec![
-                    format!("--frames={frames}"),
-                    format!("--warmup={warmup}"),
-                    format!("--repeats={repeats}"),
-                ]
-                .into_iter()
-                .chain(scene.map(|s| format!("--scene={s}")))
-                .collect(),
-                command: typed_command(),
-            },
-        ),
-        Command::Test | Command::Gen | Command::NewExample => {
+        } => bench::target(&root, scene, example.as_deref(), tier.as_deref()).and_then(|target| {
+            bench::run(
+                &root,
+                cpu,
+                &gpu_test::Options {
+                    suites: "cost".to_owned(),
+                    driver,
+                    bless: false,
+                    out,
+                    extra: vec![
+                        format!("--frames={frames}"),
+                        format!("--warmup={warmup}"),
+                        format!("--repeats={repeats}"),
+                    ]
+                    .into_iter()
+                    .chain(target)
+                    .collect(),
+                    command: typed_command(),
+                },
+            )
+        }),
+        Command::NewExample { id, slug } => new_example::run(&root, &id, slug.as_deref()),
+        Command::Test | Command::Gen => {
             Err("not implemented yet; see docs/plans/repository_layout.md".to_owned())
         }
         Command::Locked { .. } => unreachable!("handled above"),

@@ -9,9 +9,11 @@ compute = "addons/rheo/shaders/compute" # RQ-10
 [frozen.library]
 gdextension = "addons/rheo/rheo.gdextension" # RQ-12
 name = "rheo"                                # RQ-12
+entry_symbol = "rheo_init"                   # WT-090, frozen by RQ-62
 
 [frozen.shader]
 global_prefix = "rheo_" # spec §2.4
+instance_uniforms = ["rheo_view_slot"] # spec §5.9, RQ-62
 includes = [ # WT-001 (done 2026-12-03)
     "res://addons/rheo/shaders/globals.gdshaderinc",
     "res://addons/rheo/shaders/field.gdshaderinc",
@@ -52,6 +54,10 @@ ids = ["clear", "partly_cloudy", "overcast", "fog", "rain", "storm", "snow", "du
 [frozen.data_kinds]
 names = ["WVOL", "FCON", "SPIL", "FIRE", "SPOT", "GRND"] # spec §4.2
 
+[frozen.state]
+# RheoRig's authored start state (RQ-25), RQ-62. wind_dir8 is -1..7, -1 = calm.
+rig_properties = ["seed", "day", "time_of_day_ms", "weather_preset", "cloud_q16", "wind_dir8", "wind_mm_per_tick", "tier"]
+
 [frozen.units]
 # Spec §3 rule 1 and RQ-18; the newtypes in rheo_sim::units. WT-002.
 names = ["mm", "ticks", "world_ms", "turn16", "q16"]
@@ -63,18 +69,10 @@ names = ["mm", "ticks", "world_ms", "turn16", "q16"]
 names = [
 ]
 
-[provisional.library]
-entry_symbol = "rheo_init" # WT-090
-
 [provisional.shader]
-instance_uniforms = ["rheo_view_slot"] # WT-078
 globals = [ # WT-001 registers them; WT-078 and WT-035 fill and freeze them
     "rheo_view_state",
 ]
-
-[provisional.state]
-# RheoRig's authored start state (RQ-25); property names fixed by WT-004.
-rig_properties = ["seed", "day", "time_of_day_ms", "weather_preset", "cover_q16", "wind_dir8", "wind_mm_per_tick", "tier"]
 
 [provisional.event_kinds]
 # Frozen snake_case ids with integer codes, versioned (spec §8.2). WT-084.

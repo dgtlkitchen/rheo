@@ -31,4 +31,4 @@ disallowed-methods = [
 ]
 
 # Words that are not code in doc comments.
-doc-valid-idents = ["GDScript", "GDExtension", "GdUnit4", "PhysicsServer3D", "RenderingDevice", "RenderingServer", "MultiMesh", "CompositorEffect", "DirectionalLight3D", "SteamOS", "..", ]
+doc-valid-idents = ["GDScript", "GDExtension", "PhysicsServer3D", "RenderingDevice", "RenderingServer", "MultiMesh", "CompositorEffect", "DirectionalLight3D", "SteamOS", "..", ]

@@ -43,3 +43,4 @@ Give the field one neutral way in for bodies and one for events.
 - 2026-12-02 — Written from the accepted water ideas after interview 21 (sign-off 10.2).
 - 2026-12-03 — Technical edits after interview 23 (TQ-09, TQ-10): batch layout, gather, ring buffer.
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-03 — Revision R8 of interview 23 (TQ-29): this task alone builds the demo adapter (AQI-512); WT-092 no longer does. It goes in `examples/shared/`.

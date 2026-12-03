@@ -23,7 +23,7 @@ jobs:
       - name: gdlint and gdformat (our GDScript only)
         run: |
           set -euo pipefail
-          mapfile -t files < <(git ls-files -- '*.gd' ':!addons/gdUnit4' ':!addons/debug_draw_3d' ':!addons/godot_mcp')
+          mapfile -t files < <(git ls-files -- '*.gd' ':!addons/debug_draw_3d' ':!addons/godot_mcp')
           gdlint "${files[@]}"
           gdformat --check "${files[@]}"
       - name: Nothing under references/ is tracked
