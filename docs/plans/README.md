@@ -19,7 +19,7 @@
 | Scope | One plugin owns time of day, sun, moon, sky, clouds, fog and weather | WX-03 |
 | Stages | **Stage 1** (time, sky, clouds, fog) ships in v1 and unblocks host-task. **Stage 2** (weather) is switched on after v1 | WX-02, WX-03 |
 | Core idea | Weather is a pure function of a seed and a time: an integer-only core builds a timeline; nothing depends on frame rate. No store product does this | WX-10, WX-14 |
-| World clock | Time of day and weather come from UTC and a fixed seed, the same for every player. Spells last 5 to 15 minutes. No picker, no freeze | WX-07, WX-14, WX-15 |
+| World clock | Time of day and weather come from the game's saved clock (one time sync at multiplayer join) and a fixed seed, the same for every player in a session (WX-14 revised). Spells last 5 to 15 minutes. No picker, no freeze | WX-07, WX-14, WX-15 |
 | Physics | Weather always affects physics: grip, wind forces, lightning strikes, hazards. One adapter in `game/sim/weather/` reads the core | WX-01, WX-10 |
 | Fairness | Leaderboards exist only for spots, and each spot has one authored condition | WX-05 |
 | Model | Preset weights on top; a small state (cloud, fog, wind, rain, snow, dust, thunder) and a slow surface state underneath | WX-17 |
@@ -73,7 +73,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 | Languages | All CPU-side code is Rust on the `godot` crate (gdext `=0.5.6`, `api-4-7`, edition 2024, toolchain 1.100.0); the GPU work is GLSL compute and Godot shaders; GDScript is thin glue and tests only. No C++. Game-only maths that needs floats goes into `native/host/` | TQ-04, TQ-13, RQ-03, RQ-04, RQ-14 |
 | Environment physics | Water volumes, jets and vents, spills and valves, and fire are plug-and-play rules in the plugin. An adapter uses only `PhysicsServer3D`, so they work with any Godot physics server. Games add their own rules through an extension API (events, queries, state, custom rules) | TQ-11, WT-084 to WT-088 |
 | Rule maths | Integer rules in Rust (`rheo_sim::rules`), identical on every platform; clippy deny lists ban float maths in `rheo_sim`; physics-step determinism is the server's job. GDScript measured several times too slow. One implementation, no GDScript copy | TQ-12, TQ-13, TQ-15, RQ-16, WT-090, WT-089 |
-| Our game's build | The game vendors Rheo's release libraries through Git LFS, pinned by SHA-256, and builds no Rust. Releases carry the libraries for Windows, macOS and Linux | RQ-05 (revises TQ-14), WT-091 |
+| Our game's build | The game vendors Rheo's release libraries through Git LFS, pinned by SHA-256, and builds no Rust. Releases carry, for Windows, macOS and Linux, the release libraries plus editor-enabled ones in `bin/debug/` | RQ-05 (revises TQ-14), RQ-41, WT-091 |
 | Architecture | A Cargo workspace: `rheo_sim` (pure, no `godot` dependency: core, data, rules), `rheo` (the cdylib with every runtime module), `rheo_editor` (feature `editor`), `rheo_itest`, `xtask`; a checked dependency rule. No `rules/` folder. The game's simulation may use `RheoCore` and the physics adapter's API | TQI-001, TQ-11, RQ-06, RQ-22, RQ-23 |
 | Data | One container, `.ovcd`, with kinds `WVOL`, `FCON`, `SPIL`, `FIRE`, `SPOT`, `GRND`, a SHA-256 and provenance | TQI-003, WT-077 |
 | GPU field | One frame driver, a shared kernel library, a format probe, gathered inputs (no float atomics), fixed steps with interpolation, view slots for play and clip export | TQI-005 to TQI-010, WT-078 |

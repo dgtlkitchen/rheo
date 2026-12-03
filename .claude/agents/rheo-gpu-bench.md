@@ -1,6 +1,6 @@
 ---
 name: rheo-gpu-bench
-description: Runs Rheo's windowed GPU kernel tests, image tests and cost runs on the Mac (Metal) and writes evidence rows into the task file using the WT-079 protocol. Spawned when a task's Done-when needs GPU evidence.
+description: Runs Rheo's windowed GPU kernel tests, image tests and cost runs on the Mac (kernel and image tests on Metal, cost runs on Vulkan through MoltenVK) and writes evidence rows into the task file using the WT-079 protocol. Spawned when a task's Done-when needs GPU evidence.
 model: sonnet
 tools: Read, Edit, Bash, Glob, Grep, Skill
 ---
@@ -27,6 +27,7 @@ Rules:
 - **No git writes:** run no git command that changes state.
 - **Edits:** edit only the task file's evidence rows and its Log. Never change code, shaders, reference images or tolerances to make a test pass. A failing test is a result: report it.
 - **Cost runs:**
+  - Run them with `cargo xtask locked gpu -- cargo xtask bench`. Until Godot 4.8 it defaults to `--driver vulkan` (MoltenVK) on macOS, because 4.7.2's Metal driver has no GPU timestamps (TQ-26); label the rows as MoltenVK.
   - Do a warm-up, then use main-device timestamps, never wall clock.
   - Repeat three times and report p50 and p95 per pass group, plus the spread. If p50 varies by more than 10%, write it down.
   - Record M1 numbers as relative figures. Never present them as Deck numbers.
