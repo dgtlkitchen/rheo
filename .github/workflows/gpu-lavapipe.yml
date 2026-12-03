@@ -1,8 +1,10 @@
 # Kernel and image tests on Linux software Vulkan (TQ-21, WT-079). Correctness only, never speed.
-# Enabled once the WT-079 spike shows Godot's compute runs on lavapipe.
+# Same image and entry point as `docker compose -f docker/compose.yaml run --rm linux-gpu-test`.
 name: gpu-lavapipe
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -15,9 +17,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
-      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
-      - name: Toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: ./.github/actions/setup-godot
-      - run: cargo xtask build
-      - run: xvfb-run -a cargo xtask gpu-test
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the Linux GPU test image (docker/linux.Dockerfile)
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          file: docker/linux.Dockerfile
+          platforms: linux/amd64
+          tags: rheo-linux-gpu-test:4.7.2
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Kernel and image tests on lavapipe
+        env:
+          RHEO_GPU_OUT: ${{ runner.temp }}/rheo-gpu
+        run: |
+          mkdir -p "$RHEO_GPU_OUT"
+          docker compose -f docker/compose.yaml run --rm linux-gpu-test
+      - name: Upload the report and any failed captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-lavapipe-report
+          path: ${{ runner.temp }}/rheo-gpu

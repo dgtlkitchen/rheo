@@ -1,17 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bcsk4ftvsrqcx"]
 
-[ext_resource type="Script" path="res://examples/_template/ex_template.gd" id="1"]
+[ext_resource type="Script" uid="uid://brqiyocircyy2" path="res://examples/_template/ex_template.gd" id="1"]
 
-[node name="Ex101DayInOneMinute" type="Node3D"]
+[node name="Ex101DayInOneMinute" type="Node3D" unique_id=1088029476]
 script = ExtResource("1")
 
-[node name="RheoRig" type="RheoRig" parent="."]
+[node name="RheoRig" type="RheoRig" parent="." unique_id=441480624]
 
-[node name="Camera3D" type="Camera3D" parent="."]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1676955412]
 transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 2, 8)
 
-[node name="Ground" type="CSGBox3D" parent="."]
+[node name="Ground" type="CSGBox3D" parent="." unique_id=1175282407]
 size = Vector3(40, 0.2, 40)
 
-[node name="TitleCard" type="Label" parent="."]
+[node name="TitleCard" type="Label" parent="." unique_id=371267412]
 text = "EX-101 · A day in one minute (stub, WT-004)"
