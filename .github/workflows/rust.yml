@@ -1,9 +1,15 @@
-# rustfmt, clippy, nextest, doctests and cargo-deny on three platforms (RQ-14 to RQ-16).
+# rustfmt, clippy, nextest, doctests, cargo-deny and xtask check, debug profile (RQ-14 to RQ-16).
+# Pushes and pull requests run it on Linux; windows.yml and macos.yml call it for the other two.
 name: rust
 
 on:
   push:
   pull_request:
+  workflow_call:
+    inputs:
+      os:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -15,13 +21,9 @@ env:
 
 jobs:
   rust:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.os || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: taiki-e/install-action@v2
@@ -29,7 +31,12 @@ jobs:
           tool: cargo-nextest@${{ env.NEXTEST_VERSION }},cargo-deny@${{ env.DENY_VERSION }}
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: clippy, the release variant without editor code
+        run: cargo clippy -p rheo --no-default-features --locked -- -D warnings
       - run: cargo nextest run --workspace --locked --profile ci --no-tests=pass
       - run: cargo test --workspace --doc --locked
+      - name: xtask check (modules, frozen names, references, file size, crates)
+        run: cargo xtask check
+      # The dependency graph is the same on every OS, so once is enough.
       - run: cargo deny check
         if: runner.os == 'Linux'

@@ -1,52 +1,64 @@
-# Builds librheo and runs GdUnit4 and rheo_itest in headless Godot on three platforms (RQ-28, WT-001).
+# Builds librheo and runs GdUnit4 and rheo_itest in headless Godot, debug profile (RQ-28, WT-090).
+# Pushes and pull requests run it on Linux; windows.yml and macos.yml call it for the other two.
 name: godot
 
 on:
   push:
   pull_request:
+  workflow_call:
+    inputs:
+      os:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   headless:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            itest_lib: librheo_itest.so
-          - os: macos-latest
-            itest_lib: librheo_itest.dylib
-          - os: windows-latest
-            itest_lib: rheo_itest.dll
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.os || 'ubuntu-latest' }}
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/setup-godot
-      - run: cargo xtask build
+      - name: Build librheo
+        run: cargo xtask build
+        if: runner.os != 'macOS'
+      - name: Build librheo for both macOS architectures
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          cargo xtask build --universal
+          lipo addons/rheo/bin/debug/librheo.dylib -verify_arch arm64 x86_64
       - name: Build rheo_itest
         run: |
           set -euo pipefail
-          cargo build --package rheo_itest
+          cargo build --package rheo_itest --locked
           mkdir -p tests/itest/bin
-          cp "target/debug/${{ matrix.itest_lib }}" tests/itest/bin/
+          case "$RUNNER_OS" in
+            Linux) lib=librheo_itest.so ;;
+            macOS) lib=librheo_itest.dylib ;;
+            Windows) lib=rheo_itest.dll ;;
+          esac
+          cp "target/debug/$lib" tests/itest/bin/
       - name: Import the project (fails on any engine or script error)
         run: |
           set -euo pipefail
-          timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee import.log
-          ! grep -E "SCRIPT ERROR|^ERROR:" import.log
+          "$GODOT" --headless --path . --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|^ERROR:" import.log; then exit 1; fi
+        timeout-minutes: 10
       - name: The import left project.godot unchanged
         run: git diff --exit-code -- project.godot
       - name: rheo_itest
-        run: timeout 600 "$GODOT" --headless --path . res://tests/itest/runner.tscn
+        run: '"$GODOT" --headless --path . res://tests/itest/runner.tscn'
+        timeout-minutes: 10
       - name: GdUnit4
-        run: timeout 600 "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode
+        run: '"$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode'
+        timeout-minutes: 10
       # Replaced by `cargo xtask test` once it is implemented.

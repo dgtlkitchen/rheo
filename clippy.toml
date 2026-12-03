@@ -1,5 +1,11 @@
 # Determinism bans for rheo_sim (RQ-16). The lints are denied only in rheo_sim/src/lib.rs.
 disallowed-types = [
+    # The float types themselves: `float_arithmetic` sees operators only, so `mul_add`, `powi` or
+    # `log2` would pass it, and no method list can name them all (spec §2.1). This catches a float
+    # type that is written out. A float that is only inferred (a `_f32` literal suffix, the result
+    # of `as_secs_f64`) gets past clippy; `cargo xtask check modules` flags those names.
+    { path = "f32", reason = "no floats in the simulation (spec §3)" },
+    { path = "f64", reason = "no floats in the simulation (spec §3)" },
     { path = "std::collections::HashMap", reason = "iteration order is not stable; use BTreeMap or a Vec by stable id" },
     { path = "std::collections::HashSet", reason = "iteration order is not stable; use BTreeSet" },
     { path = "std::time::Instant", reason = "no wall clock in the simulation" },

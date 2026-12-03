@@ -1,7 +1,7 @@
 ---
 id: WT-090
 title: "Native workspace: gdext build, determinism lints and CI on three platforms"
-status: todo
+status: in_review
 stage: water
 where: ~/Repos/godot-rheo
 depends_on: [WT-001]
@@ -20,15 +20,15 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 
 ## Work
 
-- [ ] The Cargo workspace of [repository_layout.md](../repository_layout.md): `godot =0.5.6` with `api-4-7`, edition 2024, toolchain 1.100.0 pinned in `rust-toolchain.toml` (RQ-04, RQ-14). `addons/rheo/rheo.gdextension` names `librheo` per platform, `compatibility_minimum` 4.7.
-- [ ] Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"`, line tables; `target-cpu=x86-64-v3` on x86_64 in `.cargo/config.toml` (RQ-17).
-- [ ] Determinism lints in `rheo_sim`: `float_arithmetic`, the `cast_*` lints, `unwrap_used`, `expect_used`, `panic` and `indexing_slicing` denied; `clippy.toml` disallows `f32`/`f64` maths and transcendentals (RQ-16). No strict-float compiler flags are needed: Rust never contracts a multiply-add by itself.
-- [ ] cargo-deny with the crate allow-list (RQ-07, RQ-20, RQ-21).
-- [ ] cargo-nextest with `.config/nextest.toml` (default and ci profiles, JUnit), doctests, a first proptest and insta test in `rheo_sim` (RQ-15).
-- [ ] `rheo_itest` loaded by `tests/itest/runner.tscn` in headless Godot (RQ-28).
+- [x] The Cargo workspace of [repository_layout.md](../repository_layout.md): `godot =0.5.6` with `api-4-7`, edition 2024, toolchain 1.100.0 pinned in `rust-toolchain.toml` (RQ-04, RQ-14). `addons/rheo/rheo.gdextension` names `librheo` per platform, `compatibility_minimum` 4.7.
+- [x] Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"`, line tables; `target-cpu=x86-64-v3` on x86_64 in `.cargo/config.toml` (RQ-17).
+- [x] Determinism lints in `rheo_sim`: `float_arithmetic`, the `cast_*` lints, `unwrap_used`, `expect_used`, `panic` and `indexing_slicing` denied; `clippy.toml` disallows `f32`/`f64` maths and transcendentals (RQ-16). No strict-float compiler flags are needed: Rust never contracts a multiply-add by itself.
+- [x] cargo-deny with the crate allow-list (RQ-07, RQ-20, RQ-21).
+- [x] cargo-nextest with `.config/nextest.toml` (default and ci profiles, JUnit), doctests, a first proptest and insta test in `rheo_sim` (RQ-15).
+- [x] `rheo_itest` loaded by `tests/itest/runner.tscn` in headless Godot (RQ-28).
 - [ ] CI on Windows x64, macOS universal and Linux x64, debug and release: fmt, clippy, deny, nextest, `cargo xtask check`, and a headless Godot run that loads the library.
 - [ ] A release job (`cargo xtask package`) that attaches the libraries for the three platforms with `LICENSE` (Apache-2.0) and `NOTICE` (RQ-02). The game vendors these (RQ-05).
-- [ ] Frozen class names in `frozen_names.toml`: `RheoPhysics`, `RheoEnvEvents`.
+- [x] Frozen class names in `frozen_names.toml`: `RheoPhysics`, `RheoEnvEvents`.
 
 ## Done when
 
@@ -39,7 +39,84 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 
 - The game no longer builds this library; it vendors the release libraries (RQ-05, WP-1032).
 
+## Evidence
+
+Machine: MacBook (Apple M1, macOS 27.3), Godot 4.7.2.stable.official.ed1daf0bf, Rust 1.100.0, cargo-nextest 0.9.152, cargo-deny 0.22.3, base commit `17a321a` plus uncommitted changes of this and sibling tasks. 2026-12-03.
+
+| Check | Command | Result |
+|---|---|---|
+| Universal build, debug and release | `cargo xtask locked build -- cargo xtask build [--release] --universal`; `lipo -archs` | `x86_64 arm64` both times (the release file was removed afterwards) |
+| Release profile, both slices | `cargo build -p rheo --release --no-default-features --locked --target <triple>` | 3,458,960 bytes arm64, 3,546,648 bytes x86_64, 7,014,288 bytes joined; profile in `Cargo.toml`, `target-cpu=x86-64-v3` in `.cargo/config.toml` |
+| Release library loads | the joined release library in a scratch project whose `.gdextension` points both keys at it, run by the editor binary as `arch -arm64` and `arch -x86_64` (Rosetta; loading and creating one node, no vector-heavy code) | both: `RheoPhysics` created from GDScript, no `RheoEditorPlugin`, exit 0 |
+| Clippy | `cargo clippy --workspace --all-targets -- -D warnings`; `-p rheo --no-default-features` | passes |
+| Tests | `cargo nextest run --workspace --no-tests=pass`; `cargo test --workspace --doc` | 21 passed; 1 doctest passed |
+| cargo-deny | `cargo deny check` | advisories, bans, licenses, sources ok |
+| Own checks | `cargo xtask check`; `cargo xtask hash --check` | modules, names, references, size, crates ok; VERSION matches |
+| rheo_itest | `res://tests/itest/runner.tscn` under `locked godot` | 0 failures |
+| GdUnit4 | `-a res://tests/gdunit` under `locked godot` | 6 of 6, with `test_rheo_physics_can_be_created` |
+
+Planted violations, in copies under the scratchpad with their own target folder:
+
+| Planted | Caught by |
+|---|---|
+| `a * b` on `f32` in `rheo_sim::data` | clippy: `float_arithmetic` and 3 disallowed-type errors |
+| `1.5_f32.mul_add(2.0, 1.0)` | clippy passes it; `cargo xtask check modules`: "no floats in `rheo_sim` (found `5_f32`)" |
+| `use godot::prelude::Node;` in `rheo_sim` | clippy: `E0433` |
+| `godot.workspace = true` in `rheo_sim` | `cargo deny check bans`: `error[banned]` |
+| `rand = "0.9"` in `rheo_sim` | `cargo xtask check crates` |
+
+Not verified: no CI run (no remote yet); nothing built or loaded on Windows or Linux; a CPU without AVX2.
+
+### Package and release leg (RQ-41, RQ-42), 2026-12-03, same machine
+
+| Check | Command | Result |
+|---|---|---|
+| Release libraries, macOS | `cargo xtask package` | `release/librheo.dylib` built, universal, 7,014,288 bytes. The universal editor-enabled build **did not finish**: the disk filled up |
+| Editor-enabled library, stand-in | `CARGO_PROFILE_RELEASE_LTO=thin cargo build -p rheo --release --target-dir <scratch>` | arm64 only, thin LTO |
+| Missing libraries refused | `cargo xtask package --from <folder>` with only some files | fails and names them |
+| Zip | `--from` a folder with the two Mac libraries and stand-in files for Windows and Linux, twice | 79 files, 2,987,094 bytes, identical SHA-256 both runs; `SHA256SUMS` 78 of 78 OK; `LICENSE` and `NOTICE` equal the root ones; an independent recomputation of the tree hash equals the packed `VERSION` |
+| Packaged addon loads | unpacked into a minimal project; second `--import`, then a script | `bin/debug`: `RheoPhysics` created, `RheoEditorPlugin` present; the release library in its place: `RheoPhysics` created, no `RheoEditorPlugin`; the import registered `rheo_view_state` |
+| Release leg of `release.yml` | clean copy of the checkout, release library in `bin/debug/` | `rheo_itest` 0 failures; GdUnit4 physics case 1 of 1 |
+| Clean checkout import | copy without `.godot/`, `--import` | exit 0, no errors |
+| Final suite | fmt, both clippy runs, nextest (ci profile), doctests, `cargo deny check`, `cargo xtask check`, `hash --check`, `actionlint` | all pass; 23 tests |
+
+Observed, not fixed: the **first** headless `--import` of a minimal new project holding one GDExtension crashes Godot 4.7.2 (signal 11) on this Mac, with Rheo's packaged and development libraries and with `rheo_itest` alone; the second import passes, a project without an extension passes, and so does a project with `.godot/extension_list.cfg` written first. This repository's own clean checkout did not crash.
+
+Not run: no remote, so no CI on any platform; Windows and Linux libraries never built.
+
+### Review fixes, 2026-12-03, same machine
+
+Evidence for Work 4 (RQ-43). `xtask check crates` now reads the direct dependencies Cargo resolved (`cargo tree --depth 1`, all features, targets and kinds). It no longer requires `workspace = true` in a member manifest. Planted in a scratch copy of the tree, lock updated:
+
+| Planted | `cargo xtask check crates` |
+|---|---|
+| nothing | ok |
+| `[workspace.dependencies.rand]`, used by `rheo_sim` | `rand` is not in the allow-list |
+| `smallvec = { package = "rand", ... }` | `rand` is not in the allow-list |
+| a dev-dependency table with a comment after its header | `rand` is not in the allow-list |
+| a path dependency into `references/` | `evil` ... is not one of Rheo's crates in its folder |
+
+| Check | Result |
+|---|---|
+| `Duration::from_millis(ms).as_secs_f64()` with `mul_add` and `log2` planted in `rheo_sim` | `check modules`: found `as_secs_f64` |
+| `xtask package --from` with a modified or an untracked file in `addons/rheo/` | refused, naming the files |
+| `xtask package --from` in a committed scratch copy | zip written; `target/.gdignore` present |
+| `cargo xtask build`, then `--import`, on the shared tree | `target/.gdignore` written; exit 0 |
+| Shared tree (with sibling tasks' work): fmt, both clippy runs, nextest, `xtask check`, `cargo deny check`, `hash --check`, `actionlint` | pass; 75 tests |
+| This task alone on `17a321a` in a scratch folder: the same, and doctests | pass; 21 tests |
+
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R2 (TQ-13).
 - 2026-12-03 — Rewritten after interview 24 for Rust (RQ-03 to RQ-05, RQ-14 to RQ-17).
+- 2026-12-03 — Started by the task session (Claude Sonnet 5.5) after the User Briefing. The user's corrections: the release zip also carries editor-enabled libraries in `bin/debug/`; the crate allow-list is enforced by cargo-deny and a new `xtask check`; Windows and macOS CI are separate manual workflows; fat LTO and release-profile tests are a manual step before a release; the repository `dgtlkitchen/rheo` is created and pushed once the task is verified.
+- 2026-12-03 — Claude Sonnet 5.5: float type ban in `clippy.toml` and a float check in `xtask check modules`; `godot` wrappers in `deny.toml`; new `xtask check crates`; `xtask build --universal`; first proptest, insta and doctest. Waiting: CI workflows, `xtask package` and the layout rows (hot files, asked of the orchestrator; zip crate and GdUnit4 answers from the user).
+- 2026-12-03 — Interview 24 R3, logged by the orchestrator: RQ-41 (the zip holds release libraries and editor-enabled ones in `bin/debug/`; VERSION covers `bin/release/` only, the SHA-256 list both), RQ-42 (automated CI is Linux only; Windows and macOS manual; fat LTO and release-profile tests a manual pre-release step), RQ-43 (cargo-deny wrappers plus `xtask check crates`; cargo-deny 0.22.3, nextest 0.9.152; each bump or trim goes to the user). The Evidence rows for the crate checks and tool versions are RQ-43's.
+- 2026-12-03 — Claude Sonnet 5.5, in a hot-file window: `rust.yml`, `godot.yml`, `lint.yml`, `release.yml` rewritten, `windows.yml` and `macos.yml` new (RQ-42); `xtask package` (RQ-41), not yet verified; layout rows; `rheo-verify`; `addons/rheo/README.md` and VERSION. Not yet confirmed by the user: manual-only release trigger, system `zip`.
+- 2026-12-03 — Claude Sonnet 5.5: package verified as in Evidence; in review. Work items 7 and 8 and both Done-when items stay unticked until CI has run (no remote). The disk filled during the editor-enabled build; this session deleted its own build folders.
+- 2026-12-03 — Claude Sonnet 5.5: fixed a defect of this task's `xtask package`. Its staged copy under `target/package/` was inside the project, Godot listed that second `rheo.gdextension`, and every run on the shared tree aborted at gdext init. `package` now writes `target/package/.gdignore`. Verified with a staged copy present: `--import` exit 0, the extension list unchanged; then `rheo_itest` 0 failures, GdUnit4 6 of 6, xtask tests 11 of 11.
+- 2026-12-03 — Interview 24 R3 round 2, logged by the orchestrator: RQ-44 (`release.yml` is `workflow_dispatch` only; the package uses the system `zip`) and RQ-45 (`dgtlkitchen/rheo` is public; the orchestrator creates it and pushes once this task is verified). Both match what is built.
+- 2026-12-03 — The user approved the Actions bumps (RQ-43): `checkout@v7`, `setup-python@v7`, `upload-artifact@v7`, `download-artifact@v8` stay. Asked: "Keep the newer GitHub Actions versions I used in the new workflows?" Answer: "Keep them". Not yet run in CI.
+- 2026-12-03 — Claude Sonnet 5.5: review fixes asked by the orchestrator (1, 3, 6, 7). Work 4 was unticked and is ticked again on the evidence above: the crate check was rebuilt on `cargo tree` with tests for the four evasions; the float check also flags names ending in `_f32` or `_f64` (unsuffixed float literals are not flagged); `package` refuses a dirty `addons/rheo/`; `xtask build` and `package` write `target/.gdignore`; removed `rheo_sim/tests/snapshots/.gitkeep`. Unchanged until the user answers: the place of `SHA256SUMS`, and whether debug exports carry the editor library.
+- 2026-12-03 — The user's answers, logged by the orchestrator in interview 24: RQ-46 (the four Actions bumps), RQ-47 (the package writes `addons/rheo/SHA256SUMS`, outside the tree hash like VERSION), RQ-48 (a debug export may carry the editor-enabled library; no change).
+- 2026-12-03 — Claude Sonnet 5.5: RQ-47 built; this supersedes the zip-root list in the Evidence above. Evidence, same machine: in a committed scratch copy, `xtask package --from` with stand-in libraries wrote a zip whose only top folder is `addons/`; two runs identical; `shasum -a 256 -c addons/rheo/SHA256SUMS` 78 of 78 OK (79 files with the list, which does not list itself); `xtask hash --check` over the unpacked addon matches VERSION. Shared tree: fmt, both clippy runs, nextest 75 of 75, doctests, `xtask check`, `cargo deny check`, `actionlint` pass. VERSION rewritten for the changed `addons/rheo/README.md` (tree `4cef9ba9...`). No `SHA256SUMS` exists in the repository tree.

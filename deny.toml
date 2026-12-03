@@ -24,7 +24,12 @@ multiple-versions = "warn"
 wildcards = "deny"
 # Our own crates are path dependencies of unpublished crates.
 allow-wildcard-paths = true
-# The direct-dependency allow-list lives in Cargo.toml [workspace.dependencies].
+# The direct-dependency allow-list lives in Cargo.toml [workspace.dependencies];
+# `cargo xtask check crates` enforces it.
+# Only these crates may depend on the engine bindings. `rheo_sim` never does (RQ-06).
+deny = [
+    { crate = "godot", wrappers = ["rheo", "rheo_editor", "rheo_itest"] },
+]
 
 [sources]
 unknown-registry = "deny"

@@ -6,9 +6,10 @@
 //! The file holds three lines: `version = "<semver>"`, `commit = "<git HEAD when written>"` and
 //! `tree_hash = "<hex>"`. The tree hash is computed so another tool can reproduce it:
 //!
-//! 1. Take every file under `addons/rheo/` except `VERSION` itself, anything under `bin/debug/`
-//!    (the development library, which carries editor code and is never vendored) and files named
-//!    `.DS_Store`. Release libraries under `bin/release/` are included.
+//! 1. Take every file under `addons/rheo/` except `VERSION` itself, `SHA256SUMS` (the list a
+//!    release package writes there, which names `VERSION`), anything under `bin/debug/` (the
+//!    library with editor code) and files named `.DS_Store`. Release libraries under
+//!    `bin/release/` are included.
 //! 2. Write each path relative to `addons/rheo/` with `/` separators, and sort the paths by their
 //!    UTF-8 bytes.
 //! 3. For each file, in that order, feed `<path>\0<lowercase hex SHA-256 of its bytes>\n` into one
@@ -36,17 +37,7 @@ const VERSION_FILE: &str = "addons/rheo/VERSION";
 
 /// Writes `VERSION`, or with `check` compares it with a fresh computation.
 pub fn run(root: &Path, check: bool) -> Result<(), String> {
-    let version = workspace_version(root)?;
-    let plugin_cfg = std::fs::read_to_string(root.join(ADDON).join("plugin.cfg"))
-        .map_err(|e| format!("{ADDON}/plugin.cfg: {e}"))?;
-    if !plugin_cfg
-        .lines()
-        .any(|l| l.trim() == format!("version=\"{version}\""))
-    {
-        return Err(format!(
-            "{ADDON}/plugin.cfg: version differs from Cargo.toml ({version})"
-        ));
-    }
+    let version = release_version(root)?;
     let tree_hash = tree_hash(&root.join(ADDON))?;
     if check {
         let current = std::fs::read_to_string(root.join(VERSION_FILE))
@@ -64,12 +55,33 @@ pub fn run(root: &Path, check: bool) -> Result<(), String> {
         println!("xtask hash: {VERSION_FILE} matches ({tree_hash})");
         return Ok(());
     }
-    let commit = head_commit(root);
-    let text =
-        format!("version = \"{version}\"\ncommit = \"{commit}\"\ntree_hash = \"{tree_hash}\"\n");
-    std::fs::write(root.join(VERSION_FILE), text).map_err(|e| format!("{VERSION_FILE}: {e}"))?;
-    println!("xtask hash: {VERSION_FILE}: {version}, {commit}, {tree_hash}");
+    let text = version_text(root, &version, &tree_hash);
+    std::fs::write(root.join(VERSION_FILE), &text).map_err(|e| format!("{VERSION_FILE}: {e}"))?;
+    println!("xtask hash: {VERSION_FILE}: {version}, {tree_hash}");
     Ok(())
+}
+
+/// The workspace version, which `plugin.cfg` must repeat.
+pub fn release_version(root: &Path) -> Result<String, String> {
+    let version = workspace_version(root)?;
+    let plugin_cfg = std::fs::read_to_string(root.join(ADDON).join("plugin.cfg"))
+        .map_err(|e| format!("{ADDON}/plugin.cfg: {e}"))?;
+    if plugin_cfg
+        .lines()
+        .any(|l| l.trim() == format!("version=\"{version}\""))
+    {
+        Ok(version)
+    } else {
+        Err(format!(
+            "{ADDON}/plugin.cfg: version differs from Cargo.toml ({version})"
+        ))
+    }
+}
+
+/// The contents of a VERSION file for a tree with `tree_hash`, written at the current commit.
+pub fn version_text(root: &Path, version: &str, tree_hash: &str) -> String {
+    let commit = head_commit(root);
+    format!("version = \"{version}\"\ncommit = \"{commit}\"\ntree_hash = \"{tree_hash}\"\n")
 }
 
 /// The tree hash of `addon` (see the module docs).
@@ -88,6 +100,7 @@ pub fn tree_hash(addon: &Path) -> Result<String, String> {
             .collect();
         let path = parts.join("/");
         let skip = path == "VERSION"
+            || path == "SHA256SUMS"
             || path.starts_with("bin/debug/")
             || parts.last().is_some_and(|name| name == ".DS_Store");
         if !skip {
@@ -107,7 +120,7 @@ pub fn tree_hash(addon: &Path) -> Result<String, String> {
 }
 
 /// `bytes` as lowercase hex.
-fn hex(bytes: &[u8]) -> String {
+pub fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     bytes
         .iter()
@@ -162,6 +175,7 @@ mod tests {
         std::fs::write(dir.join("b.txt"), "b").ok();
         std::fs::write(dir.join("sub/a.txt"), "a").ok();
         std::fs::write(dir.join("VERSION"), "ignored").ok();
+        std::fs::write(dir.join("SHA256SUMS"), "ignored").ok();
         std::fs::write(dir.join("bin/debug/lib.dylib"), "ignored").ok();
         let got = tree_hash(&dir);
         let _ = std::fs::remove_dir_all(&dir);

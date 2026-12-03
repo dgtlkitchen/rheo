@@ -15,20 +15,20 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python3 -m pip install "gdtoolkit==${GDTOOLKIT_VERSION}" "setuptools<81"
       - name: gdlint and gdformat (our GDScript only)
         run: |
           set -euo pipefail
-          files=$(git ls-files -- '*.gd' ':!addons/gdUnit4' ':!addons/debug_draw_3d' ':!addons/godot_mcp')
-          gdlint $files
-          gdformat --check $files
+          mapfile -t files < <(git ls-files -- '*.gd' ':!addons/gdUnit4' ':!addons/debug_draw_3d' ':!addons/godot_mcp')
+          gdlint "${files[@]}"
+          gdformat --check "${files[@]}"
       - name: Nothing under references/ is tracked
         run: test -z "$(git ls-files references)"
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
-      - name: xtask check (modules, frozen names, references, file size)
+      - name: xtask check (modules, frozen names, references, file size, crates)
         run: cargo xtask check

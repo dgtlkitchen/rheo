@@ -1,9 +1,10 @@
-//! `cargo xtask check`: Rheo's own checks (modules, frozen names, `references/`, file size).
+//! `cargo xtask check`: Rheo's own checks (modules, frozen names, `references/`, file size, crates).
 //!
-//! `cargo xtask check` runs all four; `cargo xtask check <name>` runs one. `cargo xtask check all`
+//! `cargo xtask check` runs all five; `cargo xtask check <name>` runs one. `cargo xtask check all`
 //! runs them and then the external tools: rustfmt, clippy (with and without the editor feature),
 //! cargo-deny, gdlint and gdformat.
 
+mod crates;
 mod file_size;
 mod modules;
 mod names;
@@ -24,7 +25,9 @@ pub enum Which {
     References,
     /// No `.rs` file over 600 lines.
     Size,
-    /// The four above, then fmt, clippy, cargo-deny, gdlint and gdformat.
+    /// Dependencies come from the crate allow-list.
+    Crates,
+    /// The five above, then fmt, clippy, cargo-deny, gdlint and gdformat.
     All,
 }
 
@@ -44,11 +47,12 @@ impl Violations {
 
 /// Runs the checks named by `which` (all of Rheo's own checks if `None`).
 pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
-    let own: [(&str, Check); 4] = [
+    let own: [(&str, Check); 5] = [
         ("modules", modules::run),
         ("names", names::run),
         ("references", references::run),
         ("size", file_size::run),
+        ("crates", crates::run),
     ];
     let selected: Vec<_> = match which {
         None | Some(Which::All) => own.to_vec(),
@@ -56,6 +60,7 @@ pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
         Some(Which::Names) => vec![own[1]],
         Some(Which::References) => vec![own[2]],
         Some(Which::Size) => vec![own[3]],
+        Some(Which::Crates) => vec![own[4]],
     };
     let mut failed = Vec::new();
     for (name, check) in selected {

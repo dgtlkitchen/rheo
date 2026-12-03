@@ -29,6 +29,15 @@ impl Hasher {
 }
 
 /// The SHA-256 digest of `bytes`.
+///
+/// ```
+/// use rheo_sim::hash::sha256;
+///
+/// assert_eq!(
+///     sha256::hex(&sha256::digest(b"abc")),
+///     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+/// );
+/// ```
 #[must_use]
 pub fn digest(bytes: &[u8]) -> [u8; LEN] {
     Sha256::digest(bytes).into()
