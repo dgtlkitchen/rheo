@@ -89,7 +89,7 @@ Moved to the game plan (TQ-24): the game's layer table, the layer rule for `addo
 
 Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) when their task lands, and never renamed after that. Every class is a Rust gdext class in the `rheo` crate (RQ-03).
 
-- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, time_of_day_ms: int) -> RheoState` (RQ-49; `RheoState` is a `RefCounted` snapshot with integer getters and `checksum()`, RQ-50), `time_of_day_at(...)`, `forecast(...)`. Pure functions; no node, no signal.
+- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, time_of_day_ms: int) -> RheoState` (RQ-49; `RheoState` is a `RefCounted` snapshot with integer getters and `checksum()`, RQ-50), `time_of_day_at(...)`, `forecast(...)`, `preset_ids()`, `preset(id)`, `is_valid_preset_id(id)` and the constant `DAY_MS` (WT-002). Pure functions; no node, no signal.
 - **`RheoRig`** (`Node3D`, `rheo::rig`): owns the module nodes. It is a tool class: seed, day, time of day, weather preset, cover, wind and tier are inspector properties, update live in the editor and are saved as the scene's authored start; at run time `set_clock` overrides them (RQ-25). Its calls:
   - `set_clock(sim_tick: int, ticks_per_second: int, world_ms: int)` once per frame;
   - `set_view(slot: int, camera: Camera3D, lead_velocity: Vector3)` per view slot (§5.9);

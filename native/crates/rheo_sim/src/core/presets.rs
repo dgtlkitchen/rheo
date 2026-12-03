@@ -3,7 +3,7 @@
 //! A preset holds state values only. The built-in table is fixed and ordered; its ids are listed
 //! in `frozen_names.toml` and freeze when WT-002 lands. A user preset is captured from any state
 //! with [`UserPreset::capture`] ("save current state as preset"). The Godot `Resource` that
-//! stores user presets in a project belongs to `rheo::authoring::presets` (WT-004, WT-008).
+//! stores user presets in a project belongs to `rheo::authoring::presets` (WT-008, RQ-51).
 //!
 //! The values and weights are Rheo's own first guesses, tuned later by WT-010 and WT-011.
 

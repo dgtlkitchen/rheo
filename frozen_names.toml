@@ -42,7 +42,12 @@ names = [
     "RheoDebug",
     "RheoEditorPlugin",
     "Rheo", # RQ-38: the always-on engine singleton and its class (rheo::rig::autoload)
+    "RheoState", # RQ-50, WT-002 (done 2026-12-03): RefCounted snapshot of the weather state (rheo/src/core_api.rs)
 ]
+
+[frozen.presets]
+# Built-in weather preset ids (spec §2.4), rheo_sim::core::presets::PRESETS, in their fixed order. WT-002 (done 2026-12-03).
+ids = ["clear", "partly_cloudy", "overcast", "fog", "rain", "storm", "snow", "dust"]
 
 [frozen.data_kinds]
 names = ["WVOL", "FCON", "SPIL", "FIRE", "SPOT", "GRND"] # spec §4.2
@@ -56,7 +61,6 @@ names = ["mm", "ticks", "world_ms", "turn16", "q16"]
 
 [provisional.classes]
 names = [
-    "RheoState", # WT-002: RefCounted snapshot of the weather state (rheo/src/core_api.rs)
 ]
 
 [provisional.library]
@@ -75,6 +79,3 @@ rig_properties = ["seed", "day", "time_of_day_ms", "weather_preset", "cover_q16"
 [provisional.event_kinds]
 # Frozen snake_case ids with integer codes, versioned (spec §8.2). WT-084.
 
-[provisional.presets]
-# Built-in weather preset ids (spec §2.4), rheo_sim::core::presets::PRESETS, in their fixed order. WT-002.
-ids = ["clear", "partly_cloudy", "overcast", "fog", "rain", "storm", "snow", "dust"]

@@ -105,7 +105,7 @@ pub fn lerp_i32(a: i32, b: i32, t: Q16) -> i32 {
     let (a64, b64) = (i64::from(a), i64::from(b));
     // |b − a| <= 2^32 and t <= 2^16, so the product fits easily.
     let step = ((b64 - a64) * t) >> Q16::SHIFT;
-    // a + step lies between a and b (floor rounds toward a when b < a too), so it fits i32.
+    // |step| <= |b − a| with the sign of b − a, so a + step lies between a and b and fits i32.
     i32::try_from(a64 + step).unwrap_or(a)
 }
 

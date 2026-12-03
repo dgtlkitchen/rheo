@@ -16,7 +16,8 @@ use crate::units::{Mm, WorldMs};
 ///
 /// `time_of_day` may lie outside one day: it rolls into the previous or next days, so
 /// `state_at(s, d, DAY + x) == state_at(s, d + 1, x)`. Input range: any seed; any day and time
-/// whose sum in milliseconds fits an `i64`.
+/// whose normalised day lies in `i64::MIN..i64::MAX` (the top day has no next day for its
+/// timeline).
 ///
 /// ```
 /// use rheo_sim::core::state_at::state_at;
@@ -28,7 +29,7 @@ use crate::units::{Mm, WorldMs};
 ///
 /// # Errors
 ///
-/// [`SimError::Overflow`] outside that range.
+/// [`SimError::Overflow`] when the normalised day overflows or is `i64::MAX`.
 pub fn state_at(seed: u64, day: i64, time_of_day: WorldMs) -> Result<RheoState, SimError> {
     let t = WorldTime::normalised(day, time_of_day)?;
     DayTimeline::build(seed, t.day)?.evaluate(t.time_of_day)
@@ -207,7 +208,7 @@ mod tests {
     }
 
     #[test]
-    fn update_runs_phases_in_order_and_matches_state_at() {
+    fn update_reports_the_phase_order_and_matches_state_at() {
         let mut core = Core::new(11);
         let clock = GameClock::new(WorldMs(5 * WorldMs::DAY.0 + 999), Rate::GAME);
         assert_eq!(core.update(&clock), Ok(Phase::ORDER));

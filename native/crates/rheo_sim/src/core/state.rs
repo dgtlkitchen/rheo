@@ -26,7 +26,7 @@ pub struct Wind {
 }
 
 impl Wind {
-    /// A wind of `speed` toward `dir`. Input range: `speed` `0..=2^20` mm per tick.
+    /// A wind of `speed` toward `dir`; `speed` is clamped to `0..=2^20` mm per tick.
     #[must_use]
     pub fn from_dir8(dir: Dir8, speed: MmPerTick) -> Self {
         let s = i64::from(speed.0.clamp(0, 1 << 20));

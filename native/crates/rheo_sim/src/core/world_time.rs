@@ -36,12 +36,13 @@ impl WorldTime {
     /// A day and a time of day that may lie outside `0..DAY`, normalised so that the time rolls
     /// into the previous or next days.
     ///
-    /// Input range: any `day` and `time_of_day` whose sum in milliseconds fits an `i64`
-    /// (about ±290 million game years).
+    /// Input range: any `day` and `time_of_day` whose normalised day (`day` plus the whole days
+    /// in `time_of_day`) fits an `i64`. Only the day count is limited, not the total in
+    /// milliseconds; use [`WorldTime::to_world_ms`] to check that a time round-trips.
     ///
     /// # Errors
     ///
-    /// [`SimError::Overflow`] when the total leaves the `i64` range.
+    /// [`SimError::Overflow`] when the normalised day leaves the `i64` range.
     pub fn normalised(day: i64, time_of_day: WorldMs) -> Result<Self, SimError> {
         let extra = floor_div(time_of_day.0, WorldMs::DAY.0)?;
         Ok(Self {
