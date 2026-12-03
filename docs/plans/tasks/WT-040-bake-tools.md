@@ -21,7 +21,7 @@ Turn a flood patch into data: a picture to play back and integer data for the si
 ## Work
 
 - [ ] The bake tools live in `rheo_editor` (RQ-24): the studio (`studio/sim_view.rs`, `controls.rs`, `takes.rs`, `bake_view.rs`) for live sim, takes and a bake preview; the bake job queue (`bake.rs`, `bake/spill.rs`, `bake/loops.rs`, `bake/provenance.rs`), spread over frames; the bottom panel lists bakes and staleness; a "Bake" and "Open in Studio" button on `RheoSpillSource` in the inspector.
-- [ ] The bake: run a flood patch in the editor and save keyframed height, velocity and foam.
+- [ ] The bake: run a flood patch in the editor and save keyframed depth and velocity in `SPIL` (RQ-58); foam goes only into the picture textures of the same run.
 - [ ] The simulation data file in the WT-034 format: integers, a version, a hash, and a header that names the patch and its trigger.
 - [ ] The baked-sequence player: frame blending warped by velocity, and a time input from outside, so slow motion and scrubbing stay smooth.
 - [ ] The loop baker: record the live field to a density atlas and a velocity atlas and generate the material, for water that repeats in dozens.
@@ -48,3 +48,4 @@ Turn a flood patch into data: a picture to play back and integer data for the si
 - 2026-12-03 — Design notes from the source study (research 13), after revision R3 of interview 23.
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
 - 2026-12-03 — Edits after interview 24 (RQ-09, RQ-24).
+- 2026-12-03 — Interview 24 R5 (RQ-58): the data file holds depth and velocity; foam is picture-only.

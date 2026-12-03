@@ -20,7 +20,7 @@ Show that a baked spill pushes a body where the picture shows water.
 
 ## Work
 
-- [ ] In the WT-031 demo, run a small flood patch (a tank emptying down a slope) and save keyframed height and velocity.
+- [ ] In the WT-031 demo, run a small flood patch (a tank emptying down a slope) and save keyframed water depth and velocity (`SPIL`, spec §4.2, RQ-58).
 - [ ] Write them as an integer data file with a version and a hash.
 - [ ] Load the file in a headless test of the plugin and sample it on a fixed tick, with integer maths only, pushing a body on `GodotPhysics3D` through the demo adapter. The game repeats the check in its own simulation with its own task (TQ-24).
 - [ ] Compare, tick by tick, where the simulation says water is with where the picture shows it.
@@ -40,3 +40,4 @@ Show that a baked spill pushes a body where the picture shows water.
 - 2026-12-03 — Revision R1 of interview 23 (TQ-11): the sampler prototypes the plugin's rule.
 - 2026-12-03 — Revision R5 of interview 23 (TQ-24): plugin-only; the game's half moved to the game's plan.
 - 2026-12-03 — Edits after interview 24 (RQ-03).
+- 2026-12-03 — Interview 24 R5 (RQ-58): SPIL holds depth and velocity; "height" now reads depth.

@@ -134,8 +134,8 @@ godot-rheo/
 │       │   ├── Cargo.toml
 │       │   ├── src/
 │       │   │   ├── lib.rs
-│       │   │   ├── units.rs            Mm, MmPerTick, Tick, WorldMs, Q16, Turn16, Dir8, BodyId, OwnerId
-│       │   │   ├── error.rs            SimError
+│       │   │   ├── units.rs            Mm, MmPerTick, Tick, WorldMs, Q16, Q14 (RQ-54), Turn16, Dir8, BodyId, OwnerId
+│       │   │   ├── error.rs            SimError, DataProblem (WT-077)
 │       │   │   ├── math.rs
 │       │   │   ├── math/int.rs         floor_div, posmod, checked/wrapping helpers
 │       │   │   ├── math/q16.rs
@@ -156,13 +156,13 @@ godot-rheo/
 │       │   │   ├── core/forecast.rs
 │       │   │   ├── core/state_at.rs
 │       │   │   ├── data.rs
-│       │   │   ├── data/container.rs   OVCD header, versions, SHA-256 trailer
-│       │   │   ├── data/reader.rs
+│       │   │   ├── data/container.rs   OVCD front fields, versions, SHA-256 trailer, split/read/write (WT-077)
+│       │   │   ├── data/reader.rs      bounds-checked little-endian reads, each naming its field
 │       │   │   ├── data/writer.rs
-│       │   │   ├── data/provenance.rs
-│       │   │   ├── data/compress.rs    none | zstd (ruzstd)
-│       │   │   ├── data/kind.rs
-│       │   │   ├── data/kinds.rs
+│       │   │   ├── data/provenance.rs  tool version, parameter hash, YYYYMMDD date, device (RQ-56)
+│       │   │   ├── data/compress.rs    none | zstd (ruzstd), bounded decode
+│       │   │   ├── data/kind.rs        Kind, Version, Unit codes, KindCodec, Visit
+│       │   │   ├── data/kinds.rs       shared field helpers, AnyKind
 │       │   │   ├── data/kinds/wvol.rs  fcon.rs  spil.rs  fire.rs  spot.rs  grnd.rs
 │       │   │   ├── rules.rs            Rule trait, fixed order
 │       │   │   ├── rules/body.rs       QuantBody, Proxy
@@ -198,6 +198,8 @@ godot-rheo/
 │       │       ├── entry.rs            the gdext entry point (unsafe impl, allowed here only)
 │       │       ├── prelude.rs
 │       │       ├── error.rs            RheoError -> godot_error!/godot_warn!
+│       │   │   ├── container_hostile.rs  crafted .ovcd files that pass the hash: size cap, huge counts, longer records (WT-077)
+│       │   │   ├── vectors/container.rs  golden .ovcd files and SHA-256s, included by container_roundtrip.rs and container_hostile.rs (WT-077)
 │       │       ├── settings.rs         project settings
 │       │       ├── globals.rs          rheo_* global shader parameters
 │       │       ├── frozen.rs           frozen paths and names
@@ -237,7 +239,7 @@ godot-rheo/
 │       │       ├── physics.rs          RheoPhysics
 │       │       ├── physics/bodies.rs  quantise.rs  step.rs  apply.rs
 │       │       ├── physics/env_events.rs  queries.rs  state_io.rs
-│       │       ├── physics/custom_rules.rs  disturbers.rs  data_load.rs
+│       │       ├── physics/custom_rules.rs  disturbers.rs  data_load.rs (RheoData, RQ-55)
 │       │       ├── rig.rs              RheoRig (tool class; seed, day, time, weather, cover, wind, tier saved as authored start)
 │       │       ├── rig/node.rs  module.rs  children.rs  clock_input.rs  views.rs
 │       │       ├── rig/batches.rs  history.rs  cues.rs  autoload.rs
@@ -285,6 +287,7 @@ godot-rheo/
 │   ├── _template/ex_template.gd    title card, fixed camera path, navigation; start time and seed are the RheoRig's
 │   ├── shared/checker.png          generated
 │   ├── shared/placeholder_materials.tres
+│       ├── ovcd_dump.rs            `cargo xtask ovcd-dump <file>`: an .ovcd file as text (WT-077)
 │   ├── shared/physics_engine.gd    selects the physics engine through the settings override (RQ-63)
 │   ├── shared/example_index.gd     finds the example scenes and their titles
 │   ├── shared/example_nav.gd       back, previous, next, quick jump in a running example

@@ -12,6 +12,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 godot.workspace = true
+# Writes the .ovcd files the data_load tests read back through RheoData (WT-077).
+rheo_sim.workspace = true
 
 [lints]
 workspace = true
