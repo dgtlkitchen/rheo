@@ -32,3 +32,6 @@ Mostly plugin stage 1 (ships in v1, WX-03): time of day, sun, moon, sky, clouds,
 | WI-126 | **Hero clouds on top of the 2D layer:** a few cloud meshes or lit sprites for sunsets and storm anvils, placed from the seed | R05 §6 package B | discarded |
 | WI-127 | A low-step ray-marched cloud pass in a compute pass with accumulation over frames, as a desktop extra. It needs a few warm-up frames after a replay seek | R05 §6 package C | accepted → WT-005 |
 | WI-128 | A cheap version of the clouds in the sky's ambient-light pass with a stepped refresh, so reflections and ambient light do not show stale clouds | R05 §5 | accepted → WT-005 |
+| WI-620 | **Cirrus and layered skies from the field:** each cloud layer is ray-marched, with its own altitude band, loops or map channel, and cross-section profiles driven by the field. Cirrus is a thin, high, sheared layer | User, R14 §3.10 | accepted (WX-28) → WT-005, WT-065 |
+| WI-621 | **Cloud styles are custom shaders:** density and shading code against a GLSL interface Rheo defines, compiled into its passes. An optional conservative bound keeps skipping on | User, R14 §3.11 | accepted (WX-29) → WT-005 |
+| WI-622 | **A painted, anime-style cloud style** ships beside the physically based one, with an example and an image test | User, R14 §3.11 | accepted (WX-30) → WT-005 |

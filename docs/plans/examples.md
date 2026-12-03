@@ -26,6 +26,8 @@ The catalogue of Rheo's example scenes (TQ-22 to TQ-25, interview 23 revision R5
 | EX-103 | Clear to overcast | Volumetric clouds from clear to overcast, from street level and from a roof | WT-005 |
 | EX-104 | Cloud shadows | Cloud shadows crossing a street and a plaza | WT-006 |
 | EX-105 | The baked fluid sky | Cloud loops moving and turning with no visible repeat over ten minutes (**cost**) | WT-065 |
+| EX-106 | Painted clouds | The painted, anime-style cloud style through a day, beside the physically based one; also shows a project's own style shader (WX-29, WX-30) | WT-005 |
+| EX-107 | High clouds and layers | A thin sheared cirrus layer above cumulus, both from field loops, from the street and from a roof (WX-28) (**cost**) | WT-065 |
 
 ### 200 · Weather
 
@@ -139,7 +141,7 @@ Every kind of example in the studied products, matched to ours:
 | Foliage | EX-601 |
 | Fog and mist, mist valleys | EX-301, EX-302, EX-303 |
 | Smoke chambers, smoke pillars, fire and smoke, explosions | EX-804, EX-803, EX-901 |
-| Clouds and volume clouds | EX-103, EX-105 |
+| Clouds and volume clouds | EX-103, EX-105, EX-106, EX-107 |
 | Lava, mud, viscous blood | EX-501, EX-502, EX-503 |
 | Snow and sand | EX-701, EX-702 |
 | Painting, tutorials, key settings | EX-1001, docs pages |

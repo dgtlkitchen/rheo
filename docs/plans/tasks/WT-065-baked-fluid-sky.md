@@ -5,14 +5,14 @@ status: todo
 stage: stage 1
 where: ~/Repos/godot-rheo
 depends_on: [WT-005, WT-031, WT-078, WT-092]
-ideas: [FQI-009, TQI-021]
+ideas: [FQI-009, TQI-021, WI-620]
 ---
 
 # WT-065 · Baked fluid sky: offline cloud simulation and loops
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | ~/Repos/godot-rheo | WT-005, WT-031, WT-078, WT-092 | FQI-009, TQI-021 |
+| stage 1 | ~/Repos/godot-rheo | WT-005, WT-031, WT-078, WT-092 | FQI-009, TQI-021, WI-620 |
 
 ## Goal
 
@@ -27,6 +27,7 @@ Make the cloud map come from our own fluid solver, without giving up the shared,
 - [ ] The bake runs on a local device with the kernels of WT-078 and follows the loop recipe of TQI-021.
 - [ ] Loop choice in integers in `core/` (technical spec §6): the family from the cover class, the loop and its phase from PCG of seed and day, the frame index by floor division of world milliseconds.
 - [ ] Targets: 16 MB per family and 40 MB for all clouds on the Low tier (the Deck).
+- [ ] **Layer loops (WX-28):** bake loops per layer, including thin, high, sheared cirrus loops, and bake each frame's cross-section data (column base and top) with its tile mips for empty-space skipping (research 14 §3.10).
 
 ## Done when
 
@@ -35,6 +36,7 @@ Make the cloud map come from our own fluid solver, without giving up the shared,
 - [ ] No visible repeat or pop in a ten-minute run from street level and from a rooftop.
 - [ ] Cost and memory are written in this file.
 - [ ] A headless test shows that the same seed and time give the same family, loop and frame index; the picture is checked on the Mac (TQ-05).
+- [ ] EX-107 runs and passes its image test, with its cost and memory written in this file.
 
 ## Log
 
@@ -42,3 +44,4 @@ Make the cloud map come from our own fluid solver, without giving up the shared,
 - 2026-12-03 — Technical edits after interview 23 (TQ-10): kernel library, loop recipe, integer choice, memory.
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
 - 2026-12-03 — The Deck tier is now Low (RQ-39).
+- 2026-12-03 — Interview 20 revision R2 (WX-28): cirrus and layer loops, cross-section bake data, EX-107. See research 14 §3.10.
