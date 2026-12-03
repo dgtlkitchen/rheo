@@ -47,11 +47,17 @@ names = [
 [frozen.data_kinds]
 names = ["WVOL", "FCON", "SPIL", "FIRE", "SPOT", "GRND"] # spec §4.2
 
+[frozen.units]
+# Spec §3 rule 1 and RQ-18; the newtypes in rheo_sim::units. WT-002.
+names = ["mm", "ticks", "world_ms", "turn16", "q16"]
+
 # ---------------------------------------------------------------------------------------------
 # Provisional: used by the scaffold, not yet agreed. Frozen by the named task, or renamed first.
 
 [provisional.classes]
-names = []
+names = [
+    "RheoState", # WT-002: RefCounted snapshot of the weather state (rheo/src/core_api.rs)
+]
 
 [provisional.library]
 entry_symbol = "rheo_init" # WT-090
@@ -68,3 +74,7 @@ rig_properties = ["seed", "day", "time_of_day_ms", "weather_preset", "cover_q16"
 
 [provisional.event_kinds]
 # Frozen snake_case ids with integer codes, versioned (spec §8.2). WT-084.
+
+[provisional.presets]
+# Built-in weather preset ids (spec §2.4), rheo_sim::core::presets::PRESETS, in their fixed order. WT-002.
+ids = ["clear", "partly_cloudy", "overcast", "fog", "rain", "storm", "snow", "dust"]

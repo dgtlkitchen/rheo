@@ -1,4 +1,5 @@
-//! Clock, world time, timeline, state, presets, schedule and forecast: pure functions of seed and time.
+//! Clock, world time, timeline, state, presets, schedule and forecast: pure functions of seed and
+//! world time (WI-003). `state_at::state_at` is the entry point.
 
 pub mod clock;
 pub mod forecast;
