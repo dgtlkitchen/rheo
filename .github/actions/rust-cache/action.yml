@@ -1,0 +1,118 @@
+# Caches Cargo's downloads (registry, git) and, if asked, build directories, one entry per job.
+# Used twice in a job: `mode: restore` after the toolchain step, and `mode: save` with the restore
+# step's `key` and `paths` outputs, once the compile steps have run.
+#
+# Saved by an explicit step and not by the post step of actions/cache: that one saves only when the
+# whole job succeeds, so a failing test would make every following run compile from nothing again.
+# The caller's `if` decides when the build is far enough to be worth keeping.
+#
+# Key: job name, runner OS, image and architecture, then rust-toolchain.toml and .cargo/config.toml
+# (the rustflags), then Cargo.lock and the manifests. A new lock or manifest starts from the last
+# entry of the same toolchain. An exact hit saves nothing. Cargo still compiles the workspace's own
+# crates in every run (a fresh checkout is newer than the cache); the dependencies come from the cache.
+#
+# Never list `target/` itself in `targets`: it would bring back `target/package/`, whose staged copy
+# of the addon Godot would load as a second Rheo.
+name: rust-cache
+description: Restore or save the Cargo registry, git checkouts and build directories.
+
+inputs:
+  mode:
+    description: restore or save.
+    required: true
+  name:
+    description: restore only. The job this entry belongs to; jobs that build different things must differ.
+    default: ""
+  cargo-home:
+    description: restore only. The CARGO_HOME whose registry and git folders are cached.
+    default: "~/.cargo"
+  targets:
+    description: restore only. The build folders to cache, one per line; may be empty.
+    default: ""
+  key-extra:
+    description: restore only. Anything else the build depends on, such as a hash of a Dockerfile.
+    default: ""
+  key:
+    description: save only. The restore step's `key` output.
+    default: ""
+  paths:
+    description: save only. The restore step's `paths` output.
+    default: ""
+
+outputs:
+  hit:
+    description: "'true' if restore found an entry for exactly this key. Then there is nothing to save."
+    value: ${{ steps.restore.outputs.cache-hit }}
+  key:
+    description: The key of this run, for the save step.
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+  paths:
+    description: The cached paths, for the save step.
+    value: ${{ steps.inputs.outputs.paths }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compose the cache key and paths
+      id: inputs
+      if: inputs.mode == 'restore'
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+        CARGO_DIR: ${{ inputs.cargo-home }}
+        TARGETS: ${{ inputs.targets }}
+        EXTRA: ${{ inputs.key-extra }}
+        TOOLCHAIN: ${{ hashFiles('rust-toolchain.toml', '.cargo/config.toml') }}
+        LOCK: ${{ hashFiles('Cargo.lock', 'Cargo.toml', 'xtask/Cargo.toml', 'native/crates/*/Cargo.toml') }}
+      run: |
+        set -euo pipefail
+        if [ -z "$NAME" ] || [ -z "$TOOLCHAIN" ] || [ -z "$LOCK" ]; then
+          echo "::error::empty cache key input: name='$NAME' toolchain='$TOOLCHAIN' lock='$LOCK'"
+          exit 1
+        fi
+        # ImageOS tells runner images apart that share runner.os (ubuntu-22.04 and ubuntu-24.04).
+        prefix="rust-v1-$NAME-$RUNNER_OS-${ImageOS:-unknown}-$RUNNER_ARCH-$TOOLCHAIN${EXTRA:+-$EXTRA}-"
+        {
+          echo "prefix=$prefix"
+          echo "key=$prefix$LOCK"
+          echo "paths<<END_OF_PATHS"
+          echo "$CARGO_DIR/registry/index/"
+          echo "$CARGO_DIR/registry/cache/"
+          echo "$CARGO_DIR/git/db/"
+          if [ -n "$TARGETS" ]; then printf '%s\n' "$TARGETS" | sed '/^$/d'; fi
+          echo "END_OF_PATHS"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore the Cargo cache
+      id: restore
+      if: inputs.mode == 'restore'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.inputs.outputs.paths }}
+        key: ${{ steps.inputs.outputs.key }}
+        restore-keys: ${{ steps.inputs.outputs.prefix }}
+
+    - name: Report the cache state
+      if: inputs.mode == 'restore'
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+        EXACT: ${{ steps.restore.outputs.cache-hit }}
+        MATCHED: ${{ steps.restore.outputs.cache-matched-key }}
+      run: |
+        set -euo pipefail
+        if [ "$EXACT" = "true" ]; then
+          state="exact hit"
+        elif [ -n "$MATCHED" ]; then
+          state="partial hit ($MATCHED)"
+        else
+          state="none"
+        fi
+        echo "Rust cache $NAME: $state" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Save the Cargo cache
+      if: inputs.mode == 'save'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ inputs.paths }}
+        key: ${{ inputs.key }}

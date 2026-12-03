@@ -64,6 +64,7 @@ godot-rheo/
 ├── AGENTS.md                       shared rules for every agent and role (loaded by Claude Code; no CLAUDE.md)
 ├── .github/
 │   ├── actions/setup-godot/action.yml      pinned Godot 4.7.2, DD3D telemetry opt-out
+│   ├── actions/rust-cache/action.yml       restore/save of the Cargo registry, git and each job's build folders (never target/ itself), keyed by job, OS image, arch, toolchain, lock and manifests (actions/cache@v4)
 │   └── workflows/
 │       ├── rust.yml                fmt, clippy (debug + release variant), nextest, doctests, deny, xtask check (Linux; Windows/macOS by hand, RQ-42)
 │       ├── godot.yml               build lib, GdUnit4 + rheo_itest headless (Linux; Windows/macOS by hand, RQ-42)

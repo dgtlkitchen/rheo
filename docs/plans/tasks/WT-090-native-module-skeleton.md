@@ -32,7 +32,7 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 
 ## Done when
 
-- [ ] The library loads in a headless Godot run on all three CI platforms, and a trivial `RheoPhysics` node is created from GDScript.
+- [x] The library loads in a headless Godot run on all three CI platforms, and a trivial `RheoPhysics` node is created from GDScript.
 - [ ] A planted `f32` multiplication in `rheo_sim` and a planted `use godot::` in `rheo_sim` each fail CI.
 
 ## Notes
@@ -105,6 +105,22 @@ Evidence for Work 4 (RQ-43). `xtask check crates` now reads the direct dependenc
 | Shared tree (with sibling tasks' work): fmt, both clippy runs, nextest, `xtask check`, `cargo deny check`, `hash --check`, `actionlint` | pass; 75 tests |
 | This task alone on `17a321a` in a scratch folder: the same, and doctests | pass; 21 tests |
 
+### CI, 2026-12-03, GitHub Actions, `dgtlkitchen/rheo` at `64dfc2e` (WT-090 is `f70663b`)
+
+All debug profile. Godot 4.7.2.stable.official.ed1daf0bf. The tree also holds WT-079 and WT-002.
+
+| Workflow | Runner | Run | Result |
+|---|---|---|---|
+| `rust` (push) | `ubuntu-latest` | https://github.com/dgtlkitchen/rheo/actions/runs/47165304873 | success; nextest 77 of 77 |
+| `godot` (push) | `ubuntu-latest` | https://github.com/dgtlkitchen/rheo/actions/runs/47165304982 | success: import, `rheo_itest` 0 failures, GdUnit4 14 cases 0 failures, with `test_rheo_physics_can_be_created` |
+| `lint` (push) | `ubuntu-latest` | https://github.com/dgtlkitchen/rheo/actions/runs/47165304973 | success |
+| `gpu-lavapipe` (push, WT-079's) | `ubuntu-latest` | https://github.com/dgtlkitchen/rheo/actions/runs/47165304899 | success |
+| `windows` (manual) | `windows-latest` | https://github.com/dgtlkitchen/rheo/actions/runs/47165417944 | success: rust job (nextest 77 of 77, `xtask check`) and headless Godot (`rheo_itest` 0 failures, GdUnit4 14 cases 0 failures) |
+| `macos` (manual), attempt 1 | `macos-latest` | https://github.com/dgtlkitchen/rheo/actions/runs/47165424777 | rust job success; the Godot job never started: "The job was not acquired by Runner of type hosted even after multiple attempts" |
+| `macos`, attempt 2 (failed job rerun) | `macos-26-arm64` | same run | success: universal build with `lipo -verify_arch arm64 x86_64`, import, `rheo_itest` 0 failures, GdUnit4 14 cases 0 failures; nextest 77 of 77. The x86_64 slice was built, not loaded |
+
+Not run in CI: `release.yml` (release-profile tests, release libraries, `xtask package` with real Windows and Linux libraries, the draft release), so Work 7's release leg and Work 8 stay unticked. The planted violations of the second Done-when have run only locally.
+
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R2 (TQ-13).
@@ -120,3 +136,5 @@ Evidence for Work 4 (RQ-43). `xtask check crates` now reads the direct dependenc
 - 2026-12-03 — Claude Sonnet 5.5: review fixes asked by the orchestrator (1, 3, 6, 7). Work 4 was unticked and is ticked again on the evidence above: the crate check was rebuilt on `cargo tree` with tests for the four evasions; the float check also flags names ending in `_f32` or `_f64` (unsuffixed float literals are not flagged); `package` refuses a dirty `addons/rheo/`; `xtask build` and `package` write `target/.gdignore`; removed `rheo_sim/tests/snapshots/.gitkeep`. Unchanged until the user answers: the place of `SHA256SUMS`, and whether debug exports carry the editor library.
 - 2026-12-03 — The user's answers, logged by the orchestrator in interview 24: RQ-46 (the four Actions bumps), RQ-47 (the package writes `addons/rheo/SHA256SUMS`, outside the tree hash like VERSION), RQ-48 (a debug export may carry the editor-enabled library; no change).
 - 2026-12-03 — Claude Sonnet 5.5: RQ-47 built; this supersedes the zip-root list in the Evidence above. Evidence, same machine: in a committed scratch copy, `xtask package --from` with stand-in libraries wrote a zip whose only top folder is `addons/`; two runs identical; `shasum -a 256 -c addons/rheo/SHA256SUMS` 78 of 78 OK (79 files with the list, which does not list itself); `xtask hash --check` over the unpacked addon matches VERSION. Shared tree: fmt, both clippy runs, nextest 75 of 75, doctests, `xtask check`, `cargo deny check`, `actionlint` pass. VERSION rewritten for the changed `addons/rheo/README.md` (tree `4cef9ba9...`). No `SHA256SUMS` exists in the repository tree.
+- 2026-12-03 — Claude Sonnet 5.5: after the orchestrator's push, started `windows.yml` and `macos.yml`; all runs pass (one macOS job rerun for runner capacity). Ticked the first Done-when. Stays `in_review`: Work 7 (release leg), Work 8 and the second Done-when are not proven in CI.
+- 2026-12-03 — Claude Sonnet 5.5: on the user's request, Rust caching in CI, in a window granted by the orchestrator: new `actions/rust-cache` (restore and save, `actions/cache@v4`); `rust.yml`, `godot.yml` and `gpu-lavapipe.yml` cache downloads and debug builds, `release.yml` downloads only. Also fixed: on macOS `rheo_itest` was built without `--target` and compiled gdext a third time (453 s of the 1326 s job in run 47165424777; 805 s was the two-slice `librheo`; on Linux the itest step took 1.9 s). actionlint and `xtask check` pass; `docker compose config` shows the lavapipe volume override. Not yet run in CI: no cache save or hit and no macOS timing is proven.
