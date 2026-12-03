@@ -121,6 +121,16 @@ All debug profile. Godot 4.7.2.stable.official.ed1daf0bf. The tree also holds WT
 
 Not run in CI: `release.yml` (release-profile tests, release libraries, `xtask package` with real Windows and Linux libraries, the draft release), so Work 7's release leg and Work 8 stay unticked. The planted violations of the second Done-when have run only locally.
 
+### CI Rust cache (commit 7cae5fb, Linux runners `ubuntu-26.04`)
+
+| Workflow | Run | First attempt (no entry) | Second attempt | Cache entry |
+|---|---|---|---|---|
+| `rust` | https://github.com/dgtlkitchen/rheo/actions/runs/47176502160 | job 328 s: clippy 100 s, nextest 176 s | `exact hit`: job 53 s, nextest 11 s, save skipped | 527 MB |
+| `godot` | https://github.com/dgtlkitchen/rheo/actions/runs/47176502179 | job 185 s: build librheo 142 s | `exact hit`: job 60 s, build librheo 7 s, save skipped | 259 MB |
+| `gpu-lavapipe` | https://github.com/dgtlkitchen/rheo/actions/runs/47176502134 | job 357 s: tests step 211 s | `exact hit`: job 83 s, tests step 38 s, save skipped | 259 MB |
+
+All six attempts succeeded. All Actions caches of the repository together: 1930 MB. Not measured: macOS and Windows with a cache.
+
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R2 (TQ-13).
@@ -138,3 +148,4 @@ Not run in CI: `release.yml` (release-profile tests, release libraries, `xtask p
 - 2026-12-03 — Claude Sonnet 5.5: RQ-47 built; this supersedes the zip-root list in the Evidence above. Evidence, same machine: in a committed scratch copy, `xtask package --from` with stand-in libraries wrote a zip whose only top folder is `addons/`; two runs identical; `shasum -a 256 -c addons/rheo/SHA256SUMS` 78 of 78 OK (79 files with the list, which does not list itself); `xtask hash --check` over the unpacked addon matches VERSION. Shared tree: fmt, both clippy runs, nextest 75 of 75, doctests, `xtask check`, `cargo deny check`, `actionlint` pass. VERSION rewritten for the changed `addons/rheo/README.md` (tree `4cef9ba9...`). No `SHA256SUMS` exists in the repository tree.
 - 2026-12-03 — Claude Sonnet 5.5: after the orchestrator's push, started `windows.yml` and `macos.yml`; all runs pass (one macOS job rerun for runner capacity). Ticked the first Done-when. Stays `in_review`: Work 7 (release leg), Work 8 and the second Done-when are not proven in CI.
 - 2026-12-03 — Claude Sonnet 5.5: on the user's request, Rust caching in CI, in a window granted by the orchestrator: new `actions/rust-cache` (restore and save, `actions/cache@v4`); `rust.yml`, `godot.yml` and `gpu-lavapipe.yml` cache downloads and debug builds, `release.yml` downloads only. Also fixed: on macOS `rheo_itest` was built without `--target` and compiled gdext a third time (453 s of the 1326 s job in run 47165424777; 805 s was the two-slice `librheo`; on Linux the itest step took 1.9 s). actionlint and `xtask check` pass; `docker compose config` shows the lavapipe volume override. Not yet run in CI: no cache save or hit and no macOS timing is proven.
+- 2026-12-03 — Claude Sonnet 5.5: release run 47174461381 (`v0.1.0`, b9c001b) failed on Windows in the headless import of the editor-enabled library: the `godot_mcp` dev addon starts a Node sidecar in the editor, and Godot on Windows printed `ERROR:` lines (`PeekNamedPipe`, `sidecar.gd`) when it polled the pipes, which the step's log check rejects. Linux passed. The log does not say why the sidecar's pipes broke. The `windows` run 47165417944 had the same addon on and no such line, so it is intermittent and can hit that workflow too. Fix, not yet run in CI: `setup-godot` removes the addon's plugin and autoload from the checkout's `project.godot`; `godot.yml` compares with that copy after the import. `override.cfg` was tried first and the editor ignored it. Local, scratch project, M1, Godot 4.7.2: sidecar start reached once without the edit, not at all with it, `project.godot` unchanged by the import; actionlint passes.

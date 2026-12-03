@@ -81,8 +81,9 @@ jobs:
           "$GODOT" --headless --path . --import 2>&1 | tee import.log
           if grep -E "SCRIPT ERROR|^ERROR:" import.log; then exit 1; fi
         timeout-minutes: 10
+      # Compared with setup-godot's copy, which has the MCP addon switched off.
       - name: The import left project.godot unchanged
-        run: git diff --exit-code -- project.godot
+        run: diff -u "$RUNNER_TEMP/project.godot.ci" project.godot
       - name: rheo_itest
         run: '"$GODOT" --headless --path . res://tests/itest/runner.tscn'
         timeout-minutes: 10
