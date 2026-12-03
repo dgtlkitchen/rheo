@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cjtvb0pc24ewh"
+path="res://.godot/imported/shadow.glsl-f461820d342c1559fb483e69dd28cb54.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/cloud_probe/shadow.glsl"
+dest_files=["res://.godot/imported/shadow.glsl-f461820d342c1559fb483e69dd28cb54.res"]
+
+[params]
+

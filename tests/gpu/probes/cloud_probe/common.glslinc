@@ -1,0 +1,91 @@
+// Cloud cost probe (WT-081): parameters and geometry shared by every kernel.
+// Our own code, from research 14 §4.1 and public material (TQ-27). Not shipped.
+//
+// World positions are planet-centred: the camera's Godot position plus (0, PLANET_R, 0).
+
+layout(set = 0, binding = 0, std140) uniform Params {
+	vec4 cam_pos; // xyz planet-centred position; w = time in s (from the frame count, never TIME)
+	vec4 cam_right; // w = tan of the half fov in x
+	vec4 cam_up; // w = tan of the half fov in y
+	vec4 cam_fwd;
+	vec4 prev_pos;
+	vec4 prev_right;
+	vec4 prev_up;
+	vec4 prev_fwd;
+	vec4 sun; // xyz toward the sun; w = sun intensity
+	vec4 shadow_origin; // xyz centre of the shadow plane; w = half extent in m
+	vec4 shadow_right; // xyz; w = shadow map size in texels
+	vec4 shadow_up;
+	vec4 sizes; // reconstruction w, h; trace w, h
+	vec4 full; // full w, h; block size k; frame index
+	vec4 misc; // early-exit threshold, cover, block offset x, y
+	ivec4 f_march; // primary step cap, light steps, light mode, step rule
+	ivec4 f_skip; // empty-space skip, flow noise, horizon skip, second layer
+	ivec4 f_misc; // multiple-scattering mode, noise rgba, geometry skip, stats
+} p;
+
+const float PLANET_R = 6360000.0;
+const float L1_BASE = 1500.0;
+const float L1_TOP = 4000.0;
+const float L2_BASE = 7000.0;
+const float L2_TOP = 7300.0;
+const float MAX_DIST = 60000.0;
+const float FAR_DEPTH = 50000.0;
+
+const int LIGHT_MARCH = 0;
+const int LIGHT_SHADOW = 1;
+const int LIGHT_SHADOW_LOCAL = 2;
+
+const int RULE_FIXED = 0;
+const int RULE_LENGTH = 1;
+const int RULE_GROW = 2;
+
+// Distance along d from o (inside the sphere) to where it leaves the sphere of radius r.
+float sphere_exit(vec3 o, vec3 d, float r) {
+	float b = dot(o, d);
+	float c = dot(o, o) - r * r;
+	return -b + sqrt(max(b * b - c, 0.0));
+}
+
+// Both hits of a sphere; x > y means no hit.
+vec2 sphere_hits(vec3 o, vec3 d, float r) {
+	float b = dot(o, d);
+	float c = dot(o, o) - r * r;
+	float disc = b * b - c;
+	if (disc < 0.0) {
+		return vec2(1.0, -1.0);
+	}
+	float s = sqrt(disc);
+	return vec2(-b - s, -b + s);
+}
+
+bool hits_ground(vec3 o, vec3 d) {
+	vec2 h = sphere_hits(o, d, PLANET_R);
+	return h.x <= h.y && h.x > 0.0;
+}
+
+float altitude(vec3 wp) {
+	return length(wp) - PLANET_R;
+}
+
+// The view ray through a reconstruction-space uv (y down).
+vec3 view_dir(vec2 uv) {
+	vec2 ndc = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+	return normalize(p.cam_fwd.xyz + ndc.x * p.cam_right.w * p.cam_right.xyz
+			+ ndc.y * p.cam_up.w * p.cam_up.xyz);
+}
+
+// Where a world point was on the previous frame's screen, as uv; z < 0 when behind the camera.
+vec3 previous_uv(vec3 wp) {
+	vec3 v = wp - p.prev_pos.xyz;
+	float z = dot(v, p.prev_fwd.xyz);
+	float x = dot(v, p.prev_right.xyz) / (z * p.prev_right.w);
+	float y = dot(v, p.prev_up.xyz) / (z * p.prev_up.w);
+	return vec3(x * 0.5 + 0.5, 0.5 - y * 0.5, z);
+}
+
+// Interleaved gradient noise (Jimenez 2014), shifted every frame: a cheap per-pixel jitter.
+float jitter(vec2 px, float frame) {
+	px += 5.588238 * mod(frame, 64.0);
+	return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))));
+}
