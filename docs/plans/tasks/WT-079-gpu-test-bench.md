@@ -1,7 +1,7 @@
 ---
 id: WT-079
 title: "GPU test bench and the evidence protocol"
-status: in_review
+status: done
 stage: stage 1
 where: ~/Repos/godot-rheo
 depends_on: [WT-001]
@@ -34,7 +34,7 @@ Make GPU checks repeatable on the one machine we have, and make their results re
 - [x] **The evidence protocol** in the plugin's docs:
   - how a task records a GPU result: a table row with machine, driver, commit and numbers;
   - a back end with no machine is recorded as "not run: no machine (TQ-05)".
-- [ ] **Linux CI on software Vulkan (TQ-21).**
+- [x] **Linux CI on software Vulkan (TQ-21).**
   - First a spike: Godot 4.7.2 on Linux with Mesa's lavapipe driver under a virtual display (for example `xvfb-run`), `--rendering-driver vulkan`. Does the rendering device run a compute kernel and read it back? Write the answer down [unverified].
   - If it does: a CI job on Linux runs every kernel and image test there, with tolerances for a software rasteriser. It checks correctness, never speed.
   - A container run on the Mac reproduces the job locally.
@@ -45,7 +45,7 @@ Make GPU checks repeatable on the one machine we have, and make their results re
 
 - [x] One command runs every kernel and image test on the Mac and prints a pass or fail per test.
 - [x] Breaking a kernel on purpose makes its test fail.
-- [ ] The Linux CI job runs the kernel and image tests on lavapipe and passes, or the spike's written answer says why it cannot (TQ-21).
+- [x] The Linux CI job runs the kernel and image tests on lavapipe and passes, or the spike's written answer says why it cannot (TQ-21).
 - [x] A cost run of a test scene repeated three times varies by less than 10% at p50, or the variance is written down.
 
 ## Evidence
@@ -67,7 +67,8 @@ Machine M1: MacBookPro17,1 (Apple M1), macOS 27.3.0, Godot 4.7.2.stable.official
 | Docker linux/amd64 (rerun) | Ubuntu 24.04 | llvmpipe, Vulkan 1.4.318 (lavapipe) | 4.7.2-stable | `17a321a + uncommitted` | `docker compose -f docker/compose.yaml run --rm linux-gpu-test` (entry point now `locked gpu`) | 3 of 3 pass: kernel error 0; images 0.000 |
 | M1 (rerun) | macOS 27.3.0 | Apple M1, Vulkan 1.2.334 (MoltenVK) | 4.7.2-stable | `17a321a + uncommitted` | `cargo xtask locked gpu -- cargo xtask bench --driver vulkan` | `wave_x1`: p50 0.1278 / 0.1284 / 0.1290 ms, spread 0.9%, p95 0.2524 ms. `wave_x8`: p50 0.5470 / 0.5503 / 0.5478 ms, spread 0.6%, p95 0.8791 ms. 300 frames measured in each repeat. Relative M1 figures |
 | M1 (rerun) | macOS 27.3.0 | Apple M1, Metal 4.0 | 4.7.2-stable | `17a321a + uncommitted` | `cargo xtask locked gpu -- cargo xtask bench` | FAIL by design: Metal reports every timestamp as 0 (root cause below) |
-| GitHub Actions `ubuntu-latest` | Ubuntu | lavapipe | — | — | `gpu-lavapipe.yml` | not run: no remote yet. The Docker row above runs the same image and entry point |
+| GitHub Actions `ubuntu-latest` | Ubuntu 24.04 (Docker image `docker/linux.Dockerfile`) | llvmpipe (LLVM 20.1.2), Vulkan 1.4.318 (lavapipe) | 4.7.2-stable | `64dfc2e` | `gpu-lavapipe.yml`, run [47165304899](https://github.com/dgtlkitchen/rheo/actions/runs/47165304899) on push to main | success, 3 of 3 pass: kernel max abs error 0 (tol 1e-5); `img_smoke` and `img_ex_101` mean diff 0.000, 0% over 8, against the references made on the Mac's emulated lavapipe |
+| Docker linux/amd64 on the M1 (after the tolerance change) | Ubuntu 24.04 | llvmpipe, Vulkan 1.4.318 (lavapipe) | 4.7.2-stable | `64dfc2e + uncommitted` | `docker compose -f docker/compose.yaml run --rm linux-gpu-test` | 3 of 3 pass with the lavapipe tolerance tightened to mean 0.5, 0.1%: kernel error 0; images 0.000 |
 
 Cost-table rows (the WT-007 format), MoltenVK on the M1, bench kernel on a 512×512 grid:
 
@@ -126,9 +127,8 @@ Checks run:
 - GdUnit4: 6 of 6 pass.
 
 Not verified:
-- **The GitHub workflow has never run** (no remote). Its text was handed to the orchestrator, which owns `.github/**`.
 - **No D3D12, Windows Vulkan, Deck or Intel Mac runs** (TQ-05, TQ-07).
-- **The lavapipe image tolerance** (mean 1.5, 1% of pixels) has no measured basis. The planted Metal break measured 1.0174%, just over that limit. Set it from the first real CI difference.
+- **The lavapipe image tolerance is settled from the first CI difference.** CI's lavapipe matched the Mac-made lavapipe references exactly (0.000, 0%), so lavapipe now uses the same tolerance as the hardware back ends: mean 0.5, 0.1% of pixels. The old 1% limit would have missed the planted 1.0174% break.
 - **`bench --scene` [unverified]:** it has run only with a scene that captures no timestamps, where it failed as intended. No scene with real pass groups has been measured; WT-081 is the first.
 - **Reference images are not committed.** The six PNGs in `tests/gpu/reference/` (`img_smoke` and `img_ex_101` × metal, moltenvk, lavapipe) go through LFS, which `.gitattributes` already sets up. The user commits them.
 
@@ -159,3 +159,5 @@ Not verified:
 - 2026-12-03 — Revised by the user: MoltenVK is one benchmark beside Metal, not its replacement; first find out why Metal reports 0. The `bench` default on macOS is back to the host driver (Metal).
 - 2026-12-03 — Metal investigation: Godot 4.7.2's Metal driver stubs timestamps out (source read; upstream fix in 4.8); the M1 supports stage-boundary counter sampling. Mac suites rerun after WT-090 restored a loadable `librheo`: Metal and MoltenVK 3 of 3, MoltenVK cost spread 0.9% and 0.6%, Metal cost fails by design. Lavapipe rerun 3 of 3.
 - 2026-12-03 — Decided by the user: MoltenVK for M1 cost numbers, then Metal with Godot 4.8. `cargo xtask bench` defaults to `--driver vulkan` on macOS temporarily, until the 4.8 upgrade; `--driver metal` still runs Metal. The orchestrator logged it as TQ-26 (interview 23 R6) and updated AGENTS.md, spec E11, E23 and §12.
+
+- 2026-12-03 — Committed by the orchestrator as c8a1632 and pushed to https://github.com/dgtlkitchen/rheo (main at 64dfc2e). The first CI run of `gpu-lavapipe.yml` ([47165304899](https://github.com/dgtlkitchen/rheo/actions/runs/47165304899)) succeeded, 3 of 3 pass with zero difference. The lavapipe image tolerance is set from it: the same as hardware, mean 0.5 and 0.1% (`rheo_itest/src/gpu/images.rs`). Local lavapipe rerun: 3 of 3. The Linux CI Work item and Done-when are ticked. Done (WT-079 task session, Claude Opus 5.5). Still open by design: `bench --scene` [unverified] until WT-081 measures a real scene; D3D12, Windows Vulkan, the Deck and Intel Macs: not run, no machine (TQ-05, TQ-07).

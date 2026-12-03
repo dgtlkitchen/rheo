@@ -49,18 +49,15 @@ pub struct Tolerance {
     pub over_8: f64,
 }
 
-/// The stated tolerance per back end. Software rasterising (lavapipe) gets a looser one.
-pub fn tolerance(backend: &str) -> Tolerance {
-    if backend == "lavapipe" {
-        Tolerance {
-            mean: 1.5,
-            over_8: 0.01,
-        }
-    } else {
-        Tolerance {
-            mean: 0.5,
-            over_8: 0.001,
-        }
+/// The stated tolerance, the same on every back end. Each back end compares against its own
+/// reference, so software rasterising needs no looser limit: the first CI run on GitHub's
+/// lavapipe (run 47165304899, 2026-12-03) measured a mean difference of 0.000 and 0% of pixels
+/// over 8 against references made on the Mac's emulated lavapipe. A looser 1% limit would have
+/// missed the planted 0.2 m box move (1.0174%).
+pub fn tolerance(_backend: &str) -> Tolerance {
+    Tolerance {
+        mean: 0.5,
+        over_8: 0.001,
     }
 }
 
