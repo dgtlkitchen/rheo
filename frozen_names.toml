@@ -46,6 +46,7 @@ names = [
     "RheoEditorPlugin",
     "Rheo", # RQ-38: the always-on engine singleton and its class (rheo::rig::autoload)
     "RheoState", # RQ-50, WT-002 (done 2026-12-03): RefCounted snapshot of the weather state (rheo/src/core_api.rs)
+    "RheoSpell", # WX-33, WT-010 (done 2026-12-03): RefCounted forecast spell (rheo/src/core_api.rs)
 ]
 
 [frozen.presets]
@@ -60,25 +61,12 @@ names = ["WVOL", "FCON", "SPIL", "FIRE", "SPOT", "GRND"] # spec §4.2
 rig_properties = ["seed", "day", "time_of_day_ms", "weather_preset", "cloud_q16", "wind_dir8", "wind_mm_per_tick", "tier"]
 
 [frozen.units]
-# Spec §3 rule 1 and RQ-18; the newtypes in rheo_sim::units. WT-002.
-names = ["mm", "ticks", "world_ms", "turn16", "q16"]
+# Spec §3 rule 1 and RQ-18; the newtypes in rheo_sim::units. WT-002. centi_c: WX-32, WT-010
+# (done 2026-12-03), hundredths of a degree Celsius.
+names = ["mm", "ticks", "world_ms", "turn16", "q16", "centi_c"]
 
-# ---------------------------------------------------------------------------------------------
-# Provisional: used by the scaffold, not yet agreed. Frozen by the named task, or renamed first.
-
-[provisional.classes]
-names = [
-    "RheoData", # RQ-55, WT-077: RefCounted .ovcd loader (rheo/src/physics/data_load.rs); frozen when WT-077 lands
-    "RheoSpell", # WX-33, WT-010: RefCounted forecast spell (rheo/src/core_api.rs); frozen when WT-010 lands
-]
-
-[provisional.units]
-# RQ-54, WT-077: rheo_sim::units::Q14 (16384 = 1.0); joins [frozen.units] when WT-077 lands.
-# WX-32, WT-010: rheo_sim::units::CentiC (hundredths of a degree Celsius); joins when WT-010 lands.
-names = ["q14", "centi_c"]
-
-[provisional.weather]
-# WT-010; each list freezes when WT-010 lands. All in rheo_sim::core. A record only:
+[frozen.weather]
+# WT-010 (done 2026-12-03). All in rheo_sim::core. A record only:
 # `cargo xtask check names` does not read this table yet.
 seasons = ["spring", "summer", "autumn", "winter"] # calendar.rs, WX-31
 rain_classes = ["none", "drizzle", "light", "moderate", "heavy", "storm"] # signals.rs, WI-018
@@ -88,6 +76,18 @@ signals = [ # signals.rs, WI-017; lightning_struck is WT-017's
 ]
 ambience = ["steam", "litter", "pollen", "fireflies"] # ambience.rs, WI-020
 sources = ["local", "event", "condition", "override"] # sources.rs `Source`, WI-010, in order, after the world schedule
+
+# ---------------------------------------------------------------------------------------------
+# Provisional: used by the scaffold, not yet agreed. Frozen by the named task, or renamed first.
+
+[provisional.classes]
+names = [
+    "RheoData", # RQ-55, WT-077: RefCounted .ovcd loader (rheo/src/physics/data_load.rs); frozen when WT-077 lands
+]
+
+[provisional.units]
+# RQ-54, WT-077: rheo_sim::units::Q14 (16384 = 1.0); joins [frozen.units] when WT-077 lands.
+names = ["q14"]
 
 [provisional.data_kind_versions]
 # RQ-53, WT-077: the kind versions (major.minor) rheo_sim::data writes and reads. Each freezes when
