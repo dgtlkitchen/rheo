@@ -60,8 +60,7 @@ The runner prints one `PASS`, `FAIL` or `BLESSED` line per test. `BLESSED` means
 - **One reference per test and back end.** `--bless` overwrites the file in place, so there is never more than one per pair. Review the new image before committing it.
 - **Where a failed capture goes:** a failed comparison writes the capture next to the report as `<test>.<backend>.actual.png`. It is overwritten on the next run and never lands in the repository.
 - **Tolerances:** the mean absolute channel difference (RGB, 0 to 255) and the share of pixels whose largest channel difference is over 8.
-  - Metal, MoltenVK, Vulkan and D3D12: mean ≤ 0.5, ≤ 0.1% of pixels.
-  - lavapipe: mean ≤ 1.5, ≤ 1% of pixels. [unverified] This tolerance has no measured basis yet. The planted 0.2 m box move measured 1.0174% on Metal, just over 1%, so lavapipe may miss changes that size. Set it from the first real CI difference.
+  - Every back end, lavapipe included: mean ≤ 0.5, ≤ 0.1% of pixels. Each back end has its own reference, and the first CI run on lavapipe (run 47165304899) matched the Mac-made lavapipe references exactly, so software rasterising needs no looser limit.
 - **Test scenes:** nothing in them may depend on wall time or `TIME` (E15). A scene runs at the time set in the scene and is captured after a fixed number of frames.
 - **A reference that will not load:** if the file is a Git LFS pointer (never pulled), the failure says to run `git lfs pull` first, not `--bless`.
 - **Storage:** `tests/gpu/reference/` holds a `.gdignore`, so Godot does not import the PNGs. Git stores them through LFS (RQ-09, RQ-28).
