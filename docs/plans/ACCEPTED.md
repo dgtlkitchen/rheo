@@ -140,6 +140,9 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-304 | Small cosmetic wind sources | later | Skater, impacts and buses kick up leaves | 11.3 | — |
 | WI-307 | Sound openings per direction | later | Doors and arcade mouths | 11.3 | — |
 | WI-309 | Ambience and music beds by weather | later | Belongs to the game's audio system | 11.3 | — |
+| WI-620 | Cirrus and layered skies from the field | stage 1 | Ray-marched layers with their own bands, loops and cross-section profiles; cirrus is a thin sheared layer; no 2D layers (WX-28) | 20 R2.1 | WT-005, WT-065 |
+| WI-621 | Cloud styles are custom shaders | stage 1 | A project replaces density and shading through Rheo's GLSL interface; Rheo keeps passes, skipping, budgets and time (WX-29) | 20 R2.2 | WT-005 |
+| WI-622 | A painted, anime-style cloud style | stage 1 | Ships beside the physically based style, with EX-106 and an image test; generic name (WX-30) | 20 R2.3 | WT-005 |
 
 ## Water (interview 21)
 

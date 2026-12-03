@@ -7,7 +7,7 @@
 - **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R4, 36 decisions (`WX-01` to `WX-36`).
 - **Water interview log:** [interviews/21_water_system.md](../interviews/21_water_system.md): 10 rounds, 38 decisions (`AQ-01` to `AQ-38`), agreed 2026-12-02.
 - **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and one revision, 17 decisions (`FQ-01` to `FQ-17`), agreed 2026-12-03.
-- **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R5, 25 decisions (`TQ-01` to `TQ-25`), agreed 2026-12-03. The engineering contract is the [technical spec](technical_spec.md).
+- **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R7, 27 decisions (`TQ-01` to `TQ-27`), agreed 2026-12-03. The engineering contract is the [technical spec](technical_spec.md).
 - **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, 31 decisions (`RQ-01` to `RQ-31`), signed off 2026-12-03. The file-by-file layout is [repository_layout.md](repository_layout.md).
 - **Examples:** the [examples catalogue](examples.md) lists every example scene (`EX-nnn`) and the task that builds it (TQ-22 to TQ-25).
 - **This plan does not use the repo's task tooling.** No `WP-` ids, no `tools/plan/` scripts, no board, no dispatch table. Tasks here have `WT-` ids and their own short format.
@@ -25,6 +25,8 @@
 | Model | Preset weights on top; a small state (cloud, fog, wind, rain, snow, dust, thunder) and a slow surface state underneath. Presets are modular table entries with schedule data and tags; temperature is in °C with a °F display setting; the forecast returns `RheoSpell`s | WX-17, WX-32 to WX-35 |
 | Weather types | Clear, partly cloudy, overcast, rain, thunderstorm, fog, gale, snow and frost, heat wave, haze, smog and dust | WX-18 |
 | Clouds | Ray-marched volumetric clouds on every preset, no 2D fallback; one cloud map feeds sky, shadows, fog, rain and ambient light | WX-20 |
+| Cloud layers | Every layer, cirrus included, is ray-marched from the field with its own altitude band and cross-section profiles; no 2D layers | WX-28 |
+| Cloud styles | A style is a full custom GLSL shader against Rheo's interface; Rheo ships a physically based and a painted, anime-style style (EX-106) | WX-29, WX-30 |
 | Surfaces | A screen-space wetness pass is spiked first; a shader include, puddle decals and a material registry are the fallback | WX-21 |
 | Cover | A baked top-down map, hand-placed volumes, and a live capture for moving cover | WX-22 |
 | Rain and snow | Stateless streaks on every preset, engine particles on top for High and up | WX-23 |
@@ -93,7 +95,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 
 ## Open risks
 
-1. **Volumetric clouds on the Steam Deck (WX-20).** Stage 1 ships in v1, and v1 must hold 60 fps on the Deck with a GPU frame of 14 ms or less (render §3). The only published figure is about 2 ms on a PS4 after heavy optimisation; nothing was measured on a Deck. There is no fallback by decision. WT-081 and WT-005 measure the cost early; if it does not fit, the question comes back to the user. Only a Mac exists to measure on, so this stays open until a Deck does (TQ-05).
+1. **Volumetric clouds on the Steam Deck (WX-20).** Stage 1 ships in v1, and v1 must hold 60 fps on the Deck with a GPU frame of 14 ms or less (render §3). Published figures on hardware of the Deck's class are about 1.2 ms (Horizon Zero Dawn, PS4) and about 1.7 ms (Red Dead Redemption 2's clouds, PS4), both after heavy optimisation ([research 14](research/14_unreal_volumetric_clouds.md) §1.12); nothing was measured on a Deck. There is no fallback by decision. WT-081 and WT-005 measure the cost early; if it does not fit, the question comes back to the user. Only a Mac exists to measure on, so this stays open until a Deck does (TQ-05).
 2. **The screen-space wetness pass may not work under Forward+ (WX-21).** Research 03 expects that a post pass cannot change how a surface was lit. WT-013 decides.
 3. **Weather physics changes the base skating feel.** No skate game ships it. WT-021 finds the limits before anything is built.
 4. **No look spike (7.4).** The sky's look is first judged inside the real stage 1 (WT-004, WT-005), so rework there is possible.
@@ -166,6 +168,7 @@ Ids are never reused or renumbered. A task with `status: moved` is game work tha
 | [11_water_in_games_design.md](research/11_water_in_games_design.md) | Water. Water as gameplay and spectacle in skate, ragdoll and city games |
 | [12_fluidninja_gas_and_performance.md](research/12_fluidninja_gas_and_performance.md) | Gas. Why FluidNinja is fast, its figures on mid-range cards, and which weather effects suit one field |
 | [13_fluidninja_source_study.md](research/13_fluidninja_source_study.md) | Field. What the owned FluidNinja files show: the solver step, inputs, outputs, LIVE-1 and the bake tools, and what our plan keeps, changes and drops (techniques only, in our own words) |
+| [14_unreal_volumetric_clouds.md](research/14_unreal_volumetric_clouds.md) | Clouds. A clean-room design study of Unreal Engine's cloud renderer (the inspiration for Rheo's clouds), the Nubis, Frostbite and RDR2 talks, faster ideas for the Deck, and settings for WT-081 and WT-005 |
 
 The water research files were `R01` to `R06` in the former `docs/plans/water/` folder. They became `R06` to `R11` here, in the same order, and the water idea files were updated to match.
 

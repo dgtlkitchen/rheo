@@ -292,3 +292,62 @@ Constraints (the first three are my inference or memory and must be tested [M]):
 - Deck cost of any technique here: no measurement. All Deck cost classes are estimates.
 - Whether a CompositorEffect cloud pass works on 4.7 on all our targets (SunshineClouds2 had open bug reports on 4.7 and Apple M3, from earlier research).
 - Neural clouds (HPG 2026) and neural six-way lightmaps: abstract only; no real-time game uses them as far as I found.
+
+## 9. Correction (2026-12-03, from research 14)
+
+This section corrects and completes the claims above. The text above is left as it was, as research files are historical. The sources were read in full on 2026-12-03 for [research 14](14_unreal_volumetric_clouds.md), and section 6 of that file lists them:
+
+- Bauer's Red Dead Redemption 2 deck (SIGGRAPH 2019, slides and speaker notes);
+- the Nubis 2017, 2022 and 2023 decks;
+- the Frostbite 2016 course notes;
+- Unreal Engine's cloud renderer, studied in source, concepts only.
+
+**Red Dead Redemption 2 (§2.3, §2.4, §8).** The deck replaces the summary-based claims.
+
+- **Reconstruction.** The claim "quarter resolution with a 4×4 reprojection grid" (§2.3) is **wrong**.
+  - RDR2 traces a half-resolution target, one ray per 2×2 block each frame, so a full image takes four frames.
+  - History is clamped to the 3×3 neighbourhood, with neighbours of very different depth left out.
+  - A dithered four-tap upscale and TAA finish the image.
+  - Only the cloud shadow map uses a one-in-4×4 update.
+- **Near-camera frustum grid.** The 160×88×64 grid reaching up to 160 m is **confirmed for RDR2**. It remains speculation for GTA 6.
+- **Water reflections.** The 512×256 water reflection pass is **confirmed for RDR2**: a simplified raymarch, 0.19 ms on PS4.
+- **Cloud map (§2.4).**
+  - One two-channel 512×512 texture over a 32×32 km world, with two cloud layers.
+  - Cloud type comes from a height lookup per weather. A small pass copies it into a one-row texture, so two weathers can blend.
+  - Rain fog under clouds is derived from the map.
+  - A separate 8×8 km fog map stores start height, falloff and density.
+- **Shadows (§2.4).**
+  - The "rays over the terrain with softness from ray length" point is the terrain shadow map. That map is a raymarch over the height map, storing the intersection height and the ray length.
+  - Cloud shadows are a separate exponential shadow map with mips.
+- **Multiple scattering.** RDR2 itself uses two octaves of direct light (after Wrenninge et al. 2013), a back-scatter floor and a two-lobe phase. The "Disney paper" note in §2.4 is not needed to explain this.
+- **Costs** (§2.4 said "not verified"). Measured on PS4:
+  - cloud and fog maps 0.04 ms;
+  - cloud shadow map 0.156 ms;
+  - far raymarch 1.31 ms;
+  - its reconstruction 0.232 ms;
+  - near fog volumes about 0.9 ms together.
+  - It is a 30 fps game with async compute.
+- **High clouds.** RDR2's cirrus is a single 2D texture layer at high altitude.
+
+**Published costs** (§3.6 and §8 said "not read" or "NV"):
+
+| Source | Figure |
+|---|---|
+| Nubis 2017, PS4 | 1.2 ms after a measured chain: temporal reuse, adaptive steps, light samples only in cloud, no tracing below the horizon, depth culling. This replaces the "about 2 ms" of 2015 as Horizon's final figure |
+| Nubis Evolved (2022), PS4 operating point for far clouds | at most 4 ms at 960×540. Near clouds dropped the one-in-sixteen update, because it cannot resolve under fast camera motion |
+| Nubis³ (2023), PS5, 960×540 | voxel clouds 2.2 ms from the ground; a far-sky method at 0.5 to 2.2 ms |
+| Frostbite 2016, Xbox One, worst case | clouds 0.91 ms at 720p and 1.60 ms at 1080p, half-resolution trace |
+
+**Unreal (§3.6).**
+- Unreal's reconstruction picks the new trace, the reprojected history or the upsampled current frame for each pixel. It does not blend them, and it relies on the engine's TAA for the rest.
+- The game's Deck and Low tiers have no TAA, so Rheo blends in its own reconstruction (research 14 §3.4).
+
+**Recommendation (§1 items 7 to 9, §6).** The recommendation was overtaken by interview 20:
+- clouds are ray-marched on every tier, with no 2D fallback (WX-20);
+- Package A is no longer the backbone, and C is not a desktop-only extra.
+
+**Idea 11 (§7, "high cirrus as 2D").** Superseded.
+- WX-20 rules out 2D layers.
+- On 2026-12-03 the user directed that cirrus come from the same field simulation as the other clouds. It is a thin, ray-marched layer with its own altitude band and loops (research 14 §3.10).
+
+**Still open.** §8's points on GTA 6, the `DirectionalLight3D` projector and Deck costs stand.
