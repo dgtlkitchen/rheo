@@ -1,10 +1,12 @@
-//! `cargo xtask check`: Rheo's own checks (modules, frozen names, `references/`, file size, crates).
+//! `cargo xtask check`: Rheo's own checks (modules, frozen names, `references/`, file size, crates,
+//! the examples catalogue).
 //!
-//! `cargo xtask check` runs all five; `cargo xtask check <name>` runs one. `cargo xtask check all`
+//! `cargo xtask check` runs all six; `cargo xtask check <name>` runs one. `cargo xtask check all`
 //! runs them and then the external tools: rustfmt, clippy (with and without the editor feature),
 //! cargo-deny, gdlint and gdformat.
 
 mod crates;
+mod examples;
 mod file_size;
 mod modules;
 mod names;
@@ -27,7 +29,9 @@ pub enum Which {
     Size,
     /// Dependencies come from the crate allow-list.
     Crates,
-    /// The five above, then fmt, clippy, cargo-deny, gdlint and gdformat.
+    /// The examples catalogue against the scenes and docs pages.
+    Examples,
+    /// The six above, then fmt, clippy, cargo-deny, gdlint and gdformat.
     All,
 }
 
@@ -47,12 +51,13 @@ impl Violations {
 
 /// Runs the checks named by `which` (all of Rheo's own checks if `None`).
 pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
-    let own: [(&str, Check); 5] = [
+    let own: [(&str, Check); 6] = [
         ("modules", modules::run),
         ("names", names::run),
         ("references", references::run),
         ("size", file_size::run),
         ("crates", crates::run),
+        ("examples", examples::run),
     ];
     let selected: Vec<_> = match which {
         None | Some(Which::All) => own.to_vec(),
@@ -61,6 +66,7 @@ pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
         Some(Which::References) => vec![own[2]],
         Some(Which::Size) => vec![own[3]],
         Some(Which::Crates) => vec![own[4]],
+        Some(Which::Examples) => vec![own[5]],
     };
     let mut failed = Vec::new();
     for (name, check) in selected {
@@ -155,7 +161,6 @@ fn gd_files(root: &Path) -> Vec<String> {
             "--exclude-standard",
             "--",
             "*.gd",
-            ":!addons/gdUnit4",
             ":!addons/debug_draw_3d",
             ":!addons/godot_mcp",
         ])

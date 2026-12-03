@@ -8,7 +8,49 @@
 use std::path::Path;
 use std::process::Command;
 
+use crate::catalogue;
 use crate::gpu_test::{self, Options};
+
+/// The runner arguments that pick what is measured: `--scene`, or an example's scene with its
+/// tier and, for a **cost** example, the tier's budget. Empty for the bench's own kernel.
+pub fn target(
+    root: &Path,
+    scene: Option<String>,
+    example: Option<&str>,
+    tier: Option<&str>,
+) -> Result<Vec<String>, String> {
+    let tier = tier.unwrap_or("medium");
+    let Some(id) = example else {
+        return Ok(scene.map(|s| format!("--scene={s}")).into_iter().collect());
+    };
+    let number = catalogue::parse_id(id)?;
+    let entry = catalogue::read(root)?
+        .into_iter()
+        .find(|e| e.number == number)
+        .ok_or_else(|| format!("EX-{number} is not in {}", catalogue::CATALOGUE))?;
+    let path = catalogue::find_scene(root, number)?.path;
+    let mut args = vec![
+        format!(
+            "--scene=res://{}",
+            path.display().to_string().replace('\\', "/")
+        ),
+        format!("--tier={tier}"),
+        format!("--label=EX-{number}, {tier}"),
+    ];
+    if entry.cost {
+        let page = catalogue::page(number);
+        let text = std::fs::read_to_string(root.join(&page))
+            .map_err(|e| format!("{}: {e}", page.display()))?;
+        let budget = catalogue::budget_ms(&text, tier).ok_or_else(|| {
+            format!(
+                "{}: no budget for `{tier}` under \"## Cost budgets\"",
+                page.display()
+            )
+        })?;
+        args.push(format!("--budget-ms={budget}"));
+    }
+    Ok(args)
+}
 
 /// `cargo xtask bench`.
 pub fn run(root: &Path, cpu: bool, options: &Options) -> Result<(), String> {

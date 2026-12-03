@@ -17,5 +17,4 @@
 # Test and bench output
 junit.xml
 /.bench/
-/reports/
 /.agent_locks/

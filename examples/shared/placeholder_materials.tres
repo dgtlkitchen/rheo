@@ -1,4 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://examples/shared/checker.png" id="1"]
 
 [resource]
-albedo_color = Color(0.6, 0.6, 0.6, 1)
+albedo_color = Color(0.75, 0.75, 0.75, 1)
+albedo_texture = ExtResource("1")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.125, 0.125, 0.125)

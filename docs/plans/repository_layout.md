@@ -12,11 +12,11 @@ The exact layout of the `godot-rheo` repository, with every directory and file a
 | Engine | Godot 4.7.2 official, SHA-512 pinned in `.github/actions/setup-godot` | settled |
 | CPU code | Rust, edition 2024, toolchain 1.100.0 (`rust-toolchain.toml`), `godot =0.5.6` with `api-4-7` | RQ-03, RQ-04, RQ-14 |
 | GPU code | GLSL compute (`.glsl` imported as `RDShaderFile`, includes as `.glslinc`) and Godot shaders | RQ-10 |
-| GDScript | `plugin.gd`, example scripts, GdUnit4 tests only | RQ-03 |
+| GDScript | `plugin.gd`, example scripts and tests only | RQ-03 |
 | CPU baseline | x86-64-v3 on x86_64, default on arm64; macOS universal | RQ-17 |
 | Release profile | opt-level 3, fat LTO, codegen-units 1, panic unwind, line tables | RQ-17 |
 | Tooling | `cargo xtask` (clap) | RQ-07, RQ-27 |
-| Tests | cargo-nextest, doctests, proptest, insta, divan, criterion, `rheo_itest` in headless Godot, GdUnit4 6.2.3, windowed GPU tests | RQ-15, RQ-20, RQ-28 |
+| Tests | cargo-nextest, doctests, proptest, insta, divan, criterion, `rheo_itest` (Rust and GDScript tests) in headless Godot, windowed GPU tests | RQ-15, RQ-20, RQ-28, RQ-60 |
 | Lints | rustfmt, clippy all+pedantic with deny lists, cargo-deny, gdtoolkit 4.3.3, xtask checks | RQ-16, RQ-18, RQ-27 |
 | Binaries | Git LFS from day one; release libraries on GitHub Releases | RQ-09 |
 | Licence | Apache-2.0 with NOTICE | RQ-02 |
@@ -48,7 +48,7 @@ godot-rheo/
 ├── .config/nextest.toml            default + ci profiles, JUnit output
 ├── .editorconfig
 ├── .gitattributes                  LFS patterns (RQ-09)
-├── .gitignore                      + /target/, addons/rheo/bin/*, /.agent_locks/, /reports/
+├── .gitignore                      + /target/, addons/rheo/bin/*, /.agent_locks/
 ├── .mcp.json                       godot_mcp client config (served while the editor is open)
 ├── .claude/
 │   ├── settings.json               PostToolUse hook: rustfmt after every .rs edit
@@ -67,9 +67,9 @@ godot-rheo/
 │   ├── actions/rust-cache/action.yml       restore/save of the Cargo registry, git and each job's build folders (never target/ itself), keyed by job, OS image, arch, toolchain, lock and manifests (actions/cache@v4)
 │   └── workflows/
 │       ├── rust.yml                fmt, clippy (debug + release variant), nextest, doctests, deny, xtask check (Linux; Windows/macOS by hand, RQ-42)
-│       ├── godot.yml               build lib, GdUnit4 + rheo_itest headless (Linux; Windows/macOS by hand, RQ-42)
+│       ├── godot.yml               build lib, rheo_itest headless on both physics engines (Linux; Windows/macOS by hand, RQ-42)
 │       ├── gpu-lavapipe.yml        kernel + image tests on Linux software Vulkan, in docker/linux.Dockerfile
-│       ├── lint.yml                gdlint/gdformat, xtask check (modules, names, references, size, crates)
+│       ├── lint.yml                gdlint/gdformat, xtask check (modules, names, references, size, crates, examples)
 │       ├── release.yml             manual only: build 3 platforms, package, attach to GitHub Release (RQ-41, RQ-42)
 │       ├── windows.yml             manual: rust.yml and godot.yml on Windows (WT-090)
 │       └── macos.yml               manual: rust.yml and godot.yml on macOS (WT-090)
@@ -124,7 +124,6 @@ godot-rheo/
 │   │           ├── flood_depth.glsl    film.glsl          binning.glsl
 │   │           ├── floaters.glsl       publish.glsl
 │   │           └── cloud_raymarch.glsl cloud_accumulate.glsl
-│   ├── gdUnit4/                    6.2.3, dev only, not vendored (RQ-08)
 │   ├── debug_draw_3d/              dev only, telemetry opt-out required
 │   └── godot_mcp/                  dev only, copied from godot-mcp
 │
@@ -273,19 +272,24 @@ godot-rheo/
 │   └── src/
 │       ├── main.rs  godot.rs  build.rs  package.rs  test.rs  gpu_test.rs  locked.rs
 │       ├── bench.rs  hash.rs  new_example.rs
+│       ├── catalogue.rs            the examples catalogue and its files (WT-092)
 │       ├── check.rs
-│       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs  crates.rs
+│       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs  crates.rs  examples.rs
 │       ├── generate.rs             (`gen` is reserved in edition 2024)
 │       └── generate/noise.rs  audio.rs  trig_table.rs  checker.rs
 │
 ├── examples/                       scenes only; docs pages in docs/examples/ (RQ-11)
-│   ├── main.tscn                   catalogue listing every example (WT-092); until then `run/main_scene` is EX-101 (user, 2026-12-03)
-│   ├── main.gd
+│   ├── main.tscn                   the examples menu, `run/main_scene` (WT-092, RQ-63)
+│   ├── main.gd                     collapsible families, search, reopen after an engine restart
 │   ├── _template/ex_template.tscn
-│   ├── _template/ex_template.gd    fixed camera path, start time, seed, title card
+│   ├── _template/ex_template.gd    title card, fixed camera path, navigation; start time and seed are the RheoRig's
 │   ├── shared/checker.png          generated
 │   ├── shared/placeholder_materials.tres
-│   ├── 100_sky/ex_101_day_in_one_minute.tscn   stub (WT-092)
+│   ├── shared/physics_engine.gd    selects the physics engine through the settings override (RQ-63)
+│   ├── shared/example_index.gd     finds the example scenes and their titles
+│   ├── shared/example_nav.gd       back, previous, next, quick jump in a running example
+│   ├── shared/engine_picker.gd     the physics engine dropdown
+│   ├── 100_sky/ex_101_day_in_one_minute.tscn   stub (WT-092), until WT-004
 │   ├── 200_weather/.gitkeep
 │   ├── 300_fog/.gitkeep
 │   ├── 400_water/.gitkeep
@@ -297,8 +301,11 @@ godot-rheo/
 │   └── 1000_tools/.gitkeep
 │
 ├── tests/
-│   ├── itest/runner.tscn  runner.gd  rheo_itest.gdextension
-│   ├── gdunit/test_plugin_enable.gd  test_physics_godot.gd  test_physics_jolt.gd  test_core_api.gd (RheoCore, RheoState: WT-002)
+│   ├── itest/runner.tscn  runner.gd  rheo_itest.gdextension   headless tests: rheo_itest, then every test_*.gd (RQ-28, RQ-60)
+│   │   itest/rheo_test.gd              base of a GDScript test file
+│   │   itest/test_plugin_enable.gd  test_core_api.gd (RheoCore, RheoState: WT-002)  test_physics.gd (once per engine)
+│   │   itest/test_examples.gd          the menu and every example (WT-092)
+│   │   itest/physics_engine.gd         selects the engine of the next run (tests, CI)
 │   └── gpu/runner.tscn  runner.gd          windowed GPU test runner (WT-079)
 │       gpu/kernels/wave_step.glsl          test-only kernel for the bench
 │       gpu/images/img_smoke.tscn           fixed synthetic image scene

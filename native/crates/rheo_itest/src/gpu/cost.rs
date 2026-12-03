@@ -19,8 +19,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use godot::classes::{Node, PackedScene, RenderingDevice, RenderingServer};
+use godot::meta::ToGodot;
 use godot::obj::Singleton;
-use godot::prelude::{Callable, Gd, Rid};
+use godot::prelude::{Callable, Gd, Rid, StringName};
 
 use crate::gpu::kernels::{
     WAVE_STEP_PATH, WaveParams, create_kernel_shader, initial_state, storage_set, to_bytes,
@@ -38,7 +39,16 @@ pub struct CostSettings {
     pub repeats: u32,
     /// A scene to measure instead of the bench's own work.
     pub scene: Option<String>,
+    /// The quality tier given to every `RheoRig` of the scene.
+    pub tier: Option<String>,
+    /// What the cost rows call the measured thing (default: the scene's path).
+    pub label: Option<String>,
+    /// The scene's p50 budget in ms, for the ratio column.
+    pub budget_ms: Option<f64>,
 }
+
+/// The group holding the time a frame's pass groups cover, when the run has a budget.
+const TOTAL: &str = "scene_total";
 
 /// The bench's own pass groups: name and wave steps dispatched.
 const OWN_GROUPS: [(&str, u32); 2] = [("wave_x1", 1), ("wave_x8", 8)];
@@ -70,6 +80,8 @@ struct Shared {
     samples: Vec<(String, Vec<f64>)>,
     /// Reported frames still to skip before measuring.
     warmup_left: u32,
+    /// Whether each frame also records the time its groups cover, to compare with a budget.
+    total: bool,
 }
 
 /// Drives a cost run frame by frame.
@@ -147,6 +159,12 @@ impl CostRunner {
 
     /// Opens the scene, or sets up the bench's own work, and connects to `frame_pre_draw`.
     fn start(&mut self, host: &mut Gd<Node>) -> Result<(), String> {
+        if let Some(budget) = self.settings.budget_ms {
+            if !(budget.is_finite() && budget > 0.0) {
+                return Err("--budget-ms is not a positive number".to_owned());
+            }
+            self.shared.borrow_mut().total = true;
+        }
         let own_work = self.settings.scene.is_none();
         if let Some(path) = &self.settings.scene {
             let packed = godot::tools::try_load::<PackedScene>(path)
@@ -154,6 +172,9 @@ impl CostRunner {
             let scene = packed
                 .instantiate()
                 .ok_or_else(|| format!("cannot instantiate {path}"))?;
+            if let Some(tier) = &self.settings.tier {
+                set_tier(&scene, tier);
+            }
             host.add_child(&scene);
             self.scene = Some(scene);
         } else {
@@ -219,8 +240,9 @@ impl CostRunner {
         }
         let tier = self
             .settings
-            .scene
+            .label
             .clone()
+            .or_else(|| self.settings.scene.clone())
             .unwrap_or_else(|| format!("bench kernel ({n}x{n})", n = PARAMS.n));
         let mut results = Vec::new();
         let mut rows = Vec::new();
@@ -293,11 +315,28 @@ fn group_result(
     result.number("frames_measured", usize_f64(measured));
     result.number("warmup", f64::from(settings.warmup));
     result.number("repeats", f64::from(settings.repeats));
+    // A budget is for the whole scene, so only the total is compared with it.
+    let ratio = match settings.budget_ms {
+        None => "n/a until a §5.11 share applies".to_owned(),
+        Some(budget) if group == TOTAL => format!("{:.2}x of {budget} ms", p50 / budget),
+        Some(_) => format!("part of {TOTAL}"),
+    };
     let row = format!(
-        "| {group} | {tier} | {p50:.4} ms | {p95:.4} ms | {measured} | {} | n/a until a §5.11 share applies |",
+        "| {group} | {tier} | {p50:.4} ms | {p95:.4} ms | {measured} | {} | {ratio} |",
         settings.warmup,
     );
     (result, row)
+}
+
+/// Gives every `RheoRig` below and including `node` the tier, before it enters the tree.
+fn set_tier(node: &Gd<Node>, tier: &str) {
+    if node.is_class("RheoRig") {
+        node.clone()
+            .set("tier", &StringName::from(tier).to_variant());
+    }
+    for child in node.get_children().iter_shared() {
+        set_tier(&child, tier);
+    }
 }
 
 /// Runs `f` on the render thread through `RenderingServer.call_on_render_thread`.
@@ -394,9 +433,17 @@ fn read_frame(shared: &mut Shared) {
         ));
         return;
     }
-    let durations = group_durations(&rd);
-    if durations.is_empty() {
+    let spans = group_spans(&rd);
+    if spans.is_empty() {
         return;
+    }
+    let mut durations: Vec<(String, f64)> = spans
+        .iter()
+        .map(|(group, begin, end)| (group.clone(), ns_to_ms(end - begin)))
+        .collect();
+    if shared.total {
+        let covered = covered_ns(spans.iter().map(|s| (s.1, s.2)).collect());
+        durations.push((TOTAL.to_owned(), ns_to_ms(covered)));
     }
     if shared.warmup_left > 0 {
         shared.warmup_left -= 1;
@@ -410,13 +457,27 @@ fn read_frame(shared: &mut Shared) {
     }
 }
 
+/// The time covered by any of the `(begin, end)` spans: nested or overlapping pass groups are
+/// counted once.
+fn covered_ns(mut spans: Vec<(u64, u64)>) -> u64 {
+    spans.sort_unstable();
+    let mut covered = 0_u64;
+    let mut reached = 0_u64;
+    for (begin, end) in spans {
+        covered = covered.saturating_add(end.saturating_sub(begin.max(reached)));
+        reached = reached.max(end);
+    }
+    covered
+}
+
 /// Whether every captured timestamp reads 0 (Godot 4.7.2's Metal driver does this, [M1]).
 fn all_timestamps_zero(rd: &Gd<RenderingDevice>) -> bool {
     (0..rd.get_captured_timestamps_count()).all(|i| rd.get_captured_timestamp_gpu_time(i) == 0)
 }
 
-/// Every `rheo:<group>:begin`/`end` pair of the reported frame, as (group, ms), in order.
-fn group_durations(rd: &Gd<RenderingDevice>) -> Vec<(String, f64)> {
+/// Every `rheo:<group>:begin`/`end` pair of the reported frame, as (group, begin, end) in ns,
+/// in order.
+fn group_spans(rd: &Gd<RenderingDevice>) -> Vec<(String, u64, u64)> {
     let mut begins: Vec<(String, u64)> = Vec::new();
     let mut out = Vec::new();
     for i in 0..rd.get_captured_timestamps_count() {
@@ -432,7 +493,7 @@ fn group_durations(rd: &Gd<RenderingDevice>) -> Vec<(String, f64)> {
         {
             let (group, begin) = begins.swap_remove(at);
             if time >= begin {
-                out.push((group, ns_to_ms(time - begin)));
+                out.push((group, begin, time));
             }
         }
     }
@@ -486,7 +547,15 @@ fn median(values: &[f64]) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::percentile;
+    use super::{covered_ns, percentile};
+
+    #[test]
+    fn nested_and_overlapping_spans_count_once() {
+        assert_eq!(covered_ns(vec![(20, 30), (0, 10)]), 20);
+        assert_eq!(covered_ns(vec![(0, 100), (10, 20), (30, 40)]), 100);
+        assert_eq!(covered_ns(vec![(5, 15), (10, 25)]), 20);
+        assert_eq!(covered_ns(Vec::new()), 0);
+    }
 
     #[test]
     fn nearest_rank() {

@@ -1,1 +1,1 @@
-//! nextest, doctests, `GdUnit4` and `rheo_itest`.
+//! nextest, doctests and `rheo_itest`.

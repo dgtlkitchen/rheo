@@ -4,7 +4,8 @@
 //! These need a window and a GPU: headless Godot has no rendering device (spec E13).
 //! The arguments come after `--` on Godot's command line:
 //! `--suite=kernels,images,cost --out=<file.json> --bless --commit=<sha> --command=<text>
-//!  --frames=<n> --warmup=<n> --repeats=<n> --scene=<res://...>`.
+//!  --frames=<n> --warmup=<n> --repeats=<n> --scene=<res://...> --tier=<id> --label=<text>
+//!  --budget-ms=<n>`.
 
 pub mod cost;
 pub mod images;
@@ -45,6 +46,9 @@ impl Args {
                 warmup: 60,
                 repeats: 3,
                 scene: None,
+                tier: None,
+                label: None,
+                budget_ms: None,
             },
         };
         for arg in args {
@@ -59,6 +63,10 @@ impl Args {
                 "--warmup" => parsed.cost.warmup = value.parse().unwrap_or(parsed.cost.warmup),
                 "--expect-driver" => parsed.expect_driver = Some(value.to_owned()),
                 "--scene" => parsed.cost.scene = Some(value.to_owned()),
+                "--tier" => parsed.cost.tier = Some(value.to_owned()),
+                "--label" => parsed.cost.label = Some(value.to_owned()),
+                // An unreadable budget fails the run instead of dropping the ratio.
+                "--budget-ms" => parsed.cost.budget_ms = Some(value.parse().unwrap_or(f64::NAN)),
                 "--repeats" => parsed.cost.repeats = value.parse().unwrap_or(parsed.cost.repeats),
                 _ => godot_error!("rheo_gpu: unknown argument {arg}"),
             }

@@ -29,11 +29,12 @@ pub struct RheoRig {
     /// The weather preset id.
     #[export]
     weather_preset: StringName,
-    /// Cloud cover in `Q16` (65536 = overcast).
+    /// Cloud cover in `Q16` (65536 = overcast), as `RheoState.cloud_q16()`.
     #[export(range = (0.0, 65536.0))]
-    cover_q16: i32,
-    /// Wind direction in eight steps (0 = north, clockwise).
-    #[export(range = (0.0, 7.0))]
+    cloud_q16: i32,
+    /// Wind direction in eight steps (0 = north, clockwise); -1 = calm, as
+    /// `RheoState.wind_dir8()`.
+    #[export(range = (-1.0, 7.0))]
     wind_dir8: i32,
     /// Wind strength in millimetres per tick.
     #[export]

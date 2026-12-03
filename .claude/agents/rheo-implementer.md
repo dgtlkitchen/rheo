@@ -16,7 +16,7 @@ Before you start:
 While you work:
 
 - NEVER run git commands that change state (`add`, `commit`, `checkout`, `switch`, `stash`, `reset`, `restore`, `rebase`, `merge`, `pull`, `push`, `fetch`, `clean`, `worktree`, `branch -d/-D`).
-- Edit only the files your task names, plus your task file. A new file goes into `docs/plans/repository_layout.md` first. If that is not one of your files, say so in your report instead.
+- Edit only the files your task names, plus your task file. A new file goes into `docs/plans/repository_layout.md` first: edit your own rows there yourself (RQ-61).
 - Hot files (AGENTS.md lists them) only if your task names them.
 - Run Godot, builds and GPU tests only through `cargo xtask locked <godot|build|gpu> -- ...`.
 - Never add a crate, silence a lint without `#[expect(..., reason)]`, rename a frozen name, or touch `references/`. If the task seems to need one of these, stop and report.

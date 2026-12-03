@@ -1,4 +1,5 @@
-# Builds librheo and runs GdUnit4 and rheo_itest in headless Godot, debug profile (RQ-28, WT-090).
+# Builds librheo and runs rheo_itest (Rust and GDScript tests) in headless Godot, debug profile
+# (RQ-28, RQ-60, WT-090).
 # Pushes and pull requests run it on Linux; windows.yml and macos.yml call it for the other two.
 name: godot
 
@@ -87,7 +88,12 @@ jobs:
       - name: rheo_itest
         run: '"$GODOT" --headless --path . res://tests/itest/runner.tscn'
         timeout-minutes: 10
-      - name: GdUnit4
-        run: '"$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode'
+      # The adapter tests run once per physics engine (spec §8.2, RQ-60).
+      - name: rheo_itest on Jolt Physics
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . -s res://tests/itest/physics_engine.gd -- "Jolt Physics"
+          "$GODOT" --headless --path . res://tests/itest/runner.tscn -- --physics-engine="Jolt Physics" --only=test_physics,test_examples
+          "$GODOT" --headless --path . -s res://tests/itest/physics_engine.gd
         timeout-minutes: 10
       # Replaced by `cargo xtask test` once it is implemented.

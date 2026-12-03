@@ -85,7 +85,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 | Spot state | One `SPOT` file per spot, named in the replay header | TQI-015, WT-080 |
 | Replays | A cosmetic event track lets scrubbing and seeking rebuild the field | TQ-09, WT-083 |
 | Network | Fires, hydrants, valves and spills are the owner's world events; late joiners fast-forward | TQ-08 |
-| Tests | cargo-nextest, proptest, insta, doctests; `rheo_itest` and GdUnit4 in headless Godot; GPU tests on a local device, with results recorded per machine (evidence protocol) | TQ-03, TQ-05, RQ-15, WT-079 |
+| Tests | cargo-nextest, proptest, insta, doctests; `rheo_itest` (Rust and GDScript tests) in headless Godot; GPU tests on a local device, with results recorded per machine (evidence protocol) | TQ-03, TQ-05, RQ-15, RQ-60, WT-079 |
 | Layout | One Godot project at the repository root; every directory and file is listed in [repository_layout.md](repository_layout.md); tooling is `cargo xtask`; Git LFS from day one; generated noise and audio, no downloaded assets; licence Apache-2.0 | RQ-01, RQ-02, RQ-07 to RQ-12, RQ-31 |
 | Editor | A main-screen "Rheo" studio, a bottom bake panel, inspector shortcuts and gizmos; time and weather are `RheoRig` properties saved as the authored start | RQ-24, RQ-25 |
 | Platforms | Measured on the Apple Silicon Mac only; other back ends are built but read "not run: no machine". Linux correctness runs in CI on software Vulkan. Intel Macs best effort | TQ-05, TQ-07, TQ-21 |

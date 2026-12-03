@@ -1,4 +1,5 @@
 //! Image tests: a fixed scene at a fixed time, captured and compared with a stored image.
+//! The tests are the smoke scene and every example scene (TQ-22), found in `examples/`.
 //!
 //! Each test renders its scene into its own `SubViewport` of a fixed size, waits a fixed number
 //! of frames, and compares the capture with `tests/gpu/reference/<test>.<backend>.png`.
@@ -8,29 +9,64 @@
 
 use godot::classes::image::Format;
 use godot::classes::sub_viewport::UpdateMode;
-use godot::classes::{Image, Node, PackedScene, ProjectSettings, SubViewport};
+use godot::classes::{DirAccess, Image, Node, PackedScene, ProjectSettings, SubViewport};
 use godot::obj::{NewAlloc, Singleton};
-use godot::prelude::{Gd, Vector2i};
+use godot::prelude::{GString, Gd, Vector2i};
 
 use crate::gpu::report::TestResult;
 
 /// One image test: its name and the scene it renders.
 struct ImageTest {
-    name: &'static str,
-    scene: &'static str,
+    name: String,
+    scene: String,
 }
 
-/// The image tests, run in order.
-const TESTS: [ImageTest; 2] = [
-    ImageTest {
-        name: "img_smoke",
-        scene: "res://tests/gpu/images/img_smoke.tscn",
-    },
-    ImageTest {
-        name: "img_ex_101",
-        scene: "res://examples/100_sky/ex_101_day_in_one_minute.tscn",
-    },
-];
+/// The image tests, in order: the smoke scene, then every example by number, named
+/// `img_ex_<nnn>`.
+fn tests() -> Vec<ImageTest> {
+    let mut examples: Vec<(u32, String)> = Vec::new();
+    for family in DirAccess::get_directories_at("res://examples")
+        .as_slice()
+        .iter()
+        .map(GString::to_string)
+    {
+        // The family folders are the numbered ones.
+        if family
+            .split('_')
+            .next()
+            .is_none_or(|n| n.parse::<u32>().is_err())
+        {
+            continue;
+        }
+        let folder = format!("res://examples/{family}");
+        for file in DirAccess::get_files_at(&folder)
+            .as_slice()
+            .iter()
+            .map(GString::to_string)
+        {
+            if let Some(number) = example_number(&file) {
+                examples.push((number, format!("{folder}/{file}")));
+            }
+        }
+    }
+    examples.sort_unstable();
+    let smoke = ImageTest {
+        name: "img_smoke".to_owned(),
+        scene: "res://tests/gpu/images/img_smoke.tscn".to_owned(),
+    };
+    std::iter::once(smoke)
+        .chain(examples.into_iter().map(|(number, scene)| ImageTest {
+            name: format!("img_ex_{number}"),
+            scene,
+        }))
+        .collect()
+}
+
+/// The number in an example scene's file name `ex_nnn_<slug>.tscn`.
+fn example_number(file: &str) -> Option<u32> {
+    let rest = file.strip_prefix("ex_")?.strip_suffix(".tscn")?;
+    rest.split_once('_')?.0.parse().ok()
+}
 
 /// Capture size: small enough for software rasterising, large enough to see a regression.
 const SIZE: Vector2i = Vector2i::new(320, 180);
@@ -66,6 +102,7 @@ pub struct ImageRunner {
     backend: String,
     bless: bool,
     out_dir: String,
+    tests: Vec<ImageTest>,
     index: usize,
     frame: u32,
     viewport: Option<Gd<SubViewport>>,
@@ -79,6 +116,7 @@ impl ImageRunner {
             backend,
             bless,
             out_dir,
+            tests: tests(),
             index: 0,
             frame: 0,
             viewport: None,
@@ -88,14 +126,17 @@ impl ImageRunner {
 
     /// Advances by one frame. Returns the results once every test has run.
     pub fn step(&mut self, host: &mut Gd<Node>) -> Option<Vec<TestResult>> {
-        let test = TESTS.get(self.index)?;
+        let test = self.tests.get(self.index)?;
         match self.viewport.take() {
-            None => match open(host, test.scene) {
+            None => match open(host, &test.scene) {
                 Ok(viewport) => {
                     self.viewport = Some(viewport);
                     self.frame = 0;
                 }
-                Err(message) => self.finish_one(TestResult::fail("images", test.name, message)),
+                Err(message) => {
+                    let result = TestResult::fail("images", &test.name, message);
+                    self.finish_one(result);
+                }
             },
             Some(viewport) if self.frame < SETTLE_FRAMES => {
                 self.frame += 1;
@@ -107,7 +148,7 @@ impl ImageRunner {
                 self.finish_one(result);
             }
         }
-        if self.index >= TESTS.len() {
+        if self.index >= self.tests.len() {
             Some(std::mem::take(&mut self.results))
         } else {
             None
@@ -121,7 +162,7 @@ impl ImageRunner {
 
     fn capture_and_compare(&self, test: &ImageTest, viewport: &Gd<SubViewport>) -> TestResult {
         let Some(mut actual) = viewport.get_texture().and_then(|t| t.get_image()) else {
-            return TestResult::fail("images", test.name, "no image from the viewport".into());
+            return TestResult::fail("images", &test.name, "no image from the viewport".into());
         };
         actual.convert(Format::RGBA8);
         let file = format!("{}.{}.png", test.name, self.backend);
@@ -132,12 +173,12 @@ impl ImageRunner {
             return match actual.save_png(&reference_path) {
                 godot::global::Error::OK => TestResult::blessed(
                     "images",
-                    test.name,
+                    &test.name,
                     format!("wrote {reference_path}; review it before committing"),
                 ),
                 e => TestResult::fail(
                     "images",
-                    test.name,
+                    &test.name,
                     format!("cannot write {reference_path}: {e:?}"),
                 ),
             };
@@ -151,7 +192,7 @@ impl ImageRunner {
             };
             return TestResult::fail(
                 "images",
-                test.name,
+                &test.name,
                 format!("cannot load the reference {reference_path}; {hint}"),
             );
         };
@@ -159,7 +200,7 @@ impl ImageRunner {
         let tol = tolerance(&self.backend);
         let (mean, over_8) = match difference(&actual, &reference) {
             Ok(d) => d,
-            Err(message) => return TestResult::fail("images", test.name, message),
+            Err(message) => return TestResult::fail("images", &test.name, message),
         };
         let detail = format!(
             "{file}: mean abs diff {mean:.3} (max {}), pixels over 8: {:.4}% (max {:.4}%)",
@@ -168,14 +209,14 @@ impl ImageRunner {
             tol.over_8 * 100.0
         );
         let mut result = if mean <= tol.mean && over_8 <= tol.over_8 {
-            TestResult::pass("images", test.name, detail)
+            TestResult::pass("images", &test.name, detail)
         } else {
             let actual_path = format!("{}/{}.{}.actual.png", self.out_dir, test.name, self.backend);
             let saved = match actual.save_png(&actual_path) {
                 godot::global::Error::OK => format!("capture: {actual_path}"),
                 e => format!("the capture could not be written to {actual_path}: {e:?}"),
             };
-            TestResult::fail("images", test.name, format!("{detail}; {saved}"))
+            TestResult::fail("images", &test.name, format!("{detail}; {saved}"))
         };
         result.number("mean_abs_diff", mean);
         result.number("fraction_over_8", over_8);
@@ -253,7 +294,15 @@ fn ratio(a: u64, b: u64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::compare_rgba;
+    use super::{compare_rgba, example_number};
+
+    #[test]
+    fn example_scenes_are_recognised() {
+        assert_eq!(example_number("ex_101_day.tscn"), Some(101));
+        assert_eq!(example_number("ex_1001_draw.tscn"), Some(1001));
+        assert_eq!(example_number("ex_101_day.tscn.uid"), None);
+        assert_eq!(example_number("helper.tscn"), None);
+    }
 
     #[test]
     fn identical_images_have_no_difference() {

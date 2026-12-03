@@ -5,10 +5,12 @@ The catalogue of Rheo's example scenes (TQ-22 to TQ-25, interview 23 revision R5
 ## Rules
 
 - **One project, one scene per example.** The examples live in an `examples/` Godot project in this repository, which uses the plugin from `addons/rheo/`. Every example is a scene of its own, numbered by family, with a docs page under the same number.
-- **Self-contained and copyable.** An example runs on Godot's own physics (`GodotPhysics3D`, also tried on `Jolt Physics`) through the demo adapter (AQI-512). It uses only the plugin and plain placeholder art, and needs nothing from any game. A user can copy the scene and its folder into a project.
+- **Self-contained and copyable.** An example runs on Godot's own physics (`GodotPhysics3D`, also tried on `Jolt Physics`; examples with bodies use the demo adapter of WT-036, AQI-512, TQ-29). It uses only the plugin and plain placeholder art, and needs nothing from any game. To copy one, copy its family folder plus `examples/_template/` and `examples/shared/` to the same `res://` paths.
+- **Found by the menu.** `examples/main.tscn` lists the example scenes that exist and reads each scene's own id and title; there is no list file to maintain (RQ-63).
+- **When required.** An example must exist, with its docs page, once every task in its "Built in" cell is `done`. An earlier stub is allowed. `cargo xtask check examples` checks this.
 - **Built with its module (TQ-25).** The task that builds a module also builds its examples. Its "Done when" lists them by id. WT-092 sets up the project, the numbering, the docs and the test hooks.
 - **Examples are tests.** Every example has a fixed camera path and a fixed time, so the bench of WT-079 runs it as an image test. Examples marked **cost** are also cost scenes with a budget per tier.
-- **Stable ids.** `EX-nnn` ids are never renamed or reused. A dropped example is marked dropped, not deleted.
+- **Stable ids.** `EX-nnn` ids are never renamed or reused. A removed example is deleted entirely: scene, docs page, reference images and catalogue row. Its number stays unused (TQ-28).
 - **No third-party material.** No scene, texture, preset or name is taken from FluidNinja or any other product.
 
 ## Catalogue
