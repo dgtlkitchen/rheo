@@ -27,8 +27,8 @@
 | Clouds | Ray-marched volumetric clouds on every preset, no 2D fallback; one cloud map feeds sky, shadows, fog, rain and ambient light | WX-20 |
 | Surfaces | A screen-space wetness pass is spiked first; a shader include, puddle decals and a material registry are the fallback | WX-21 |
 | Cover | A baked top-down map, hand-placed volumes, and a live capture for moving cover | WX-22 |
-| Rain and snow | Stateless streaks on every preset, engine particles on top for High and Ultra | WX-23 |
-| Shape | GDScript and shaders, Forward+ only; a plain state object wrapped by a rig node; an autoload is optional | WX-12, WX-27 |
+| Rain and snow | Stateless streaks on every preset, engine particles on top for High and up | WX-23 |
+| Shape | GDScript and shaders, Forward+ only; a plain state object wrapped by a rig node; the always-on `Rheo` singleton is the access point for game code | WX-12, WX-27, RQ-38 |
 
 ## Water in short
 
@@ -47,7 +47,7 @@
 | Blood | Smears, a slow-motion pool at the X-ray, dye in water. On by default, with off and a colour swap | AQ-28, AQ-29 |
 | Ground map | One baked top-down map of height and obstacles, shared with the cover map. No live capture for water | AQ-16 |
 | Shape | GDScript and compute shaders, no native code; explicit authoring nodes and presets. Revised: the environment physics module is C++ (TQ-13); since interview 24 all CPU-side code is Rust (RQ-03) | AQ-31, RQ-03 |
-| Deck | The live field, smaller and at a lower rate, with fewer readers | AQ-12 |
+| Low tier (the Deck) | The live field, smaller and at a lower rate, with fewer readers. Tiers are low, medium, high, very high and ultra | AQ-12, RQ-39 |
 | Stage | All of water ships in v1, except wet ground, which waits for stage 2. Four spikes run first | AQ-32, AQ-33, AQ-37 |
 
 ## Gas, fire and the fluid sky in short
@@ -418,6 +418,8 @@ Handled like the water list (AQ-36): each is written with the task that needs it
 |---|---|---|
 | Rheo's library is no longer built from vendored source: the game vendors Rheo's release libraries into `game/addons/rheo/bin/` through Git LFS, pinned by SHA-256, and its native CI builds no Rust (RQ-05). Replaces the row "A second native library" above | physics §2, infra §1; interviews 06 and 12 | WP-1032 (was WT-091) |
 | Vendoring: the tree hash in `addons/rheo/VERSION` covers `addons/rheo/` with its libraries; `native/` is not vendored; the determinism lint no longer covers `addons/rheo/core/`, `data/` or `rules/` (they are Rust inside the library, checked in Rheo's CI) | infra §1.1; interviews 12 and 17 | WP-0040 |
+| The game's quality presets map to Rheo's tiers `low`, `medium`, `high`, `very_high`, `ultra`; the Deck preset uses `low` (RQ-39) | render §3; interview 12 | WP-0040 |
+| Game code reaches Rheo through the always-on `Rheo` singleton; Rheo data lives in `res://rheo_data/` unless `rheo/data/folder` says otherwise (RQ-36, RQ-38) | infra; interview 12 | WP-0040 |
 | Rheo needs Godot 4.7 or newer (`compatibility_minimum` 4.7) and a CPU with AVX2 on x86_64 (RQ-04, RQ-17) | render §3, platforms; interview 12 | WP-0040 |
 
 ## What changed in the game plan

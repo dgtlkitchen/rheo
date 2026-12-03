@@ -403,3 +403,9 @@ _2026-12-03, after the handover of TQ-24 (the game's orchestrator created the ga
 - Held, not moved: WT-021 to WT-030 and WT-064 (after v1). The game plan has no checkpoint after C4 (1.0), so their ids stay live here until the user decides where game work after 1.0 is planned.
 - `docs/plans/technical_spec.md`: §2.2, §8.3 and §8.4 are pointer lines to WP-0040, WP-4017 and WP-5017 to WP-5020, with their headings kept; mentions of pending revisions under WT-009, WT-050, WT-055 and WT-072 name the owning `WP` task.
 - `docs/plans/README.md`: moved rows in the task table name their `WP`; the handover table has a "Game task" column and a status note; the pending game-plan revision tables name the owning `WP` task.
+
+## Note from interview 24 (2026-12-03)
+
+[Interview 24](24_stack_and_layout.md) revision R2 changed the tiers:
+
+- **TQ-02** stands: 6 ms of 14 ms on the Steam Deck. The Deck runs the **Low** tier, so the budget is measured on Low; there is no Deck tier (RQ-39).

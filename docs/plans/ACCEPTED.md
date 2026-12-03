@@ -64,8 +64,8 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-204 | Hand-placed cover volumes | stage 2 | For arcades, bridges and deep overhangs | 8.2 | WT-012 |
 | WI-205 | Physics reads cover from baked or authored data only | game | Never from a camera texture | 8.2 | WT-022 |
 | WI-223 | Rain and snow as stateless streaks | stage 2 | On every preset; exact when seeking | 8.3 | WT-015 |
-| WI-201 | Rain ladder | stage 2 | Stateless streaks everywhere; engine particles on top for High and Ultra | 8.3 | WT-015 |
-| WI-213 | Splash pool through one particle system | stage 2 | High and Ultra | 8.3 | WT-015 |
+| WI-201 | Rain ladder | stage 2 | Stateless streaks everywhere; engine particles on top for High and up | 8.3 | WT-015 |
+| WI-213 | Splash pool through one particle system | stage 2 | High and up | 8.3 | WT-015 |
 | WI-217 | Slow-motion rain | stage 2 | Beads and slow splashes in the X-ray slow motion | 8.4 | WT-015 |
 | WI-216 | Lens drops | stage 2 | With an off switch | 8.4 | WT-015 |
 | WI-214 | Drip lines along roof edges | stage 2 | Accepted | 8.4 | WT-014 |
@@ -92,7 +92,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-419 | Visual options never change physics | game | Accepted | 10.4 | WT-030 |
 | WI-420 | Fog and rain never hide the line | stage 2 | A visibility floor near the player | 10.4 | WT-015 |
 | WI-508 | Accessibility options | game | Soft or no flashes, screen rain off, thunder volume | 10.4 | WT-030 |
-| WI-617 | A plain state object, wrapped by a rig node | stage 1 | A rig node in the level; an autoload is optional. The plugin is called **Overcast**, renamed **Rheo** by TQ-19 | 11.1, 11.2 | WT-001 |
+| WI-617 | A plain state object, wrapped by a rig node | stage 1 | A rig node in the level; the always-on `Rheo` singleton is the access point (RQ-38, revising WX-27). The plugin is called **Overcast**, renamed **Rheo** by TQ-19 | 11.1, 11.2 | WT-001 |
 | WI-004 | The surface state is part of the timeline | stage 2 | Stepped once when the day is built, stored as keyframes | 11.3 | WT-010 |
 | WI-008 | Schedule rules as data | stage 2 | Weighted picks, follow rules, limiters, an editor check | 11.3 | WT-010 |
 | WI-009 | Forecast call | stage 2 | The next N spells with start times | 11.3 | WT-010 |
@@ -104,7 +104,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-023 | Seed and date from the player's own UTC clock | stage 1 | Works offline; no server needed, because free skating is never ranked | 11.3 | WT-002 |
 | WI-024 | No save data for weather | stage 1 | Recomputed from the clock | 11.3 | WT-002 |
 | WI-025 | Every module handles a time jump | stage 1 | Replay seek and spot start land on the right values | 11.3 | WT-002 |
-| WI-109 | Fog ladder | stage 1 | Height and distance fog on every preset; volumetric fog on High and Ultra; screen-space moving fog below that in stage 2 | 11.3 | WT-006, WT-018 |
+| WI-109 | Fog ladder | stage 1 | Height and distance fog on every preset; volumetric fog on High and up; screen-space moving fog below that in stage 2 | 11.3 | WT-006, WT-018 |
 | WI-111 | Stepped sky and light updates | stage 1 | Steps come from world time | 11.3 | WT-004 |
 | WI-114 | Lightning visuals in two kinds | stage 2 | Bolt with light and thunder; flash inside clouds; thunder delayed by distance | 11.3 | WT-017 |
 | WI-117 | Darkness signals for the city | stage 1 | Lamps and windows switch on from the light level | 11.3 | WT-004 |
@@ -118,7 +118,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-225 | Ripples and ground splashes in the surface shader | stage 2 | Hashed grid cells with a time phase; seekable | 11.3 | WT-014 |
 | WI-226 | Puddles reflect the probe and the sky | stage 2 | No screen-space reflections needed on the Deck | 11.3 | WT-014 |
 | WI-403 | Dry spots keep full grip | game | From the same cover data as the visuals | 11.3 | WT-023 |
-| WI-510 | Wet streets at night | stage 2 | Probe reflections on the Deck, screen-space reflections on High and Ultra | 11.3 | WT-014 |
+| WI-510 | Wet streets at night | stage 2 | Probe reflections on Low (the Deck), screen-space reflections on High and up | 11.3 | WT-014 |
 | WI-301 | One global wind | stage 1 | Stage 1 uses it for cloud motion; everything else reads it in stage 2 | 11.3 | WT-005, WT-016 |
 | WI-302 | Gust fronts you can see | stage 2 | Sampled by world position from one scrolling pattern | 11.3 | WT-016 |
 | WI-305 | Wind shows before it acts | stage 2 | Litter, leaves and rain slant | 11.3 | WT-016 |
@@ -126,7 +126,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-311 | Wind-sway shader function | stage 2 | For awnings, banners, cables and signs | 11.3 | WT-016 |
 | WI-601 | A headless core and optional modules | stage 1 | The plugin runs with any subset of modules | 11.3 | WT-001 |
 | WI-602 | A curve per module from weather state to strength | stage 2 | Clouds first, rain later, puddles last | 11.3 | WT-010 |
-| WI-603 | Quality tiers per module | stage 1 | Set by the game's presets; cost measured on the Deck profile | 11.3 | WT-007 |
+| WI-603 | Quality tiers per module | stage 1 | Set by the game's presets; cost measured on the Deck profile. Tiers low to ultra; the Deck runs Low (RQ-39) | 11.3 | WT-007 |
 | WI-610 | Determinism test suite | stage 1 | Same seed and tick, same state hash on every platform | 11.3 | WT-003 |
 | WI-611 | Stable ids | stage 1 | Preset ids, value names and shader names are never renamed | 11.3 | WT-001 |
 | WI-612 | No weather sync in multiplayer | game | Every peer computes the same weather; a spot run names its condition id | 11.3 | WT-022 |

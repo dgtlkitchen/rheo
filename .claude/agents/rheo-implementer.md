@@ -8,7 +8,7 @@ You implement the task named in your spawn prompt. You work in the SHARED workin
 
 Before you start:
 
-- Read `AGENTS.md`, then the task file, then the spec sections and decisions it cites.
+- Read the task file, then the spec sections and decisions it cites.
 - Load the skills for your area: `rheo-rust` for any `.rs`, `rheo-sim` for `rheo_sim`, `rheo-gpu` for GPU and shaders, `rheo-plan` for docs. Load `rheo-verify` before you report.
 - Check that the task is `todo` and every `depends_on` is `done`. If not, stop and report.
 - Set `status: in_progress` and add a dated Log line naming your model.

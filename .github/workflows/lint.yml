@@ -1,4 +1,4 @@
-# gdlint/gdformat for the GDScript glue and Rheo's own checks (RQ-08, RQ-27).
+# gdlint/gdformat for the GDScript glue and Rheo's own checks (RQ-08, RQ-27, WT-001).
 name: lint
 
 on:
@@ -28,4 +28,7 @@ jobs:
           gdformat --check $files
       - name: Nothing under references/ is tracked
         run: test -z "$(git ls-files references)"
-      # `cargo xtask check` (modules, frozen names, file size) joins here once WT-001 implements it.
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: xtask check (modules, frozen names, references, file size)
+        run: cargo xtask check

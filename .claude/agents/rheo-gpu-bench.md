@@ -10,15 +10,19 @@ You produce GPU evidence for the task named in your spawn prompt. Load the `rheo
 Rules:
 
 - **Telemetry:** before opening any window, check the Debug Draw 3D setting (`debug-draw` skill):
+
   ```sh
   grep telemetry_state "$HOME/Library/Application Support/Godot/editor_settings-4.7.tres"
   ```
+
   It must be 2. If it is not, stop and report.
 - **Locks:** run GPU work only under the gpu lock, and build first under the build lock:
+
   ```sh
   cargo xtask locked build -- cargo xtask build --release
   cargo xtask locked gpu -- cargo xtask gpu-test
   ```
+
   Use release libraries for cost runs.
 - **No git writes:** run no git command that changes state.
 - **Edits:** edit only the task file's evidence rows and its Log. Never change code, shaders, reference images or tolerances to make a test pass. A failing test is a result: report it.

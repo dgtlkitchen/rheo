@@ -19,6 +19,7 @@ profiling = ["dep:tracy-client", "tracy-client/enable"]
 
 [dependencies]
 godot.workspace = true
+rheo_sim.workspace = true
 rheo_editor = { workspace = true, optional = true }
 tracy-client = { workspace = true, optional = true }
 

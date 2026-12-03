@@ -21,7 +21,7 @@ Fog as weather, and a look that changes indoors.
 ## Work
 
 - [ ] A cheap screen-space moving fog for heavy rain and mist on the presets with no volumetric fog.
-- [ ] Local fog volumes: sprites below High, real fog volumes on High and Ultra.
+- [ ] Local fog volumes: sprites below High, real fog volumes on High and up.
 - [ ] An inside value from the cover data that lowers fog and sky light in arcades and car parks.
 
 ## Done when
@@ -34,3 +34,4 @@ Fog as weather, and a look that changes indoors.
 
 - 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-03 — Tiers are low, medium, high, very_high and ultra (RQ-39, RQ-40): real fog volumes stay on High and up (High, Very High, Ultra).

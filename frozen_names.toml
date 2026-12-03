@@ -12,6 +12,18 @@ name = "rheo"                                # RQ-12
 
 [frozen.shader]
 global_prefix = "rheo_" # spec §2.4
+includes = [ # WT-001 (done 2026-12-03)
+    "res://addons/rheo/shaders/globals.gdshaderinc",
+    "res://addons/rheo/shaders/field.gdshaderinc",
+    "res://addons/rheo/shaders/view_slot.gdshaderinc",
+]
+
+[frozen.settings]
+prefix = "rheo/" # RQ-35; groups: general, quality, data, accessibility, debug
+names = [
+    "rheo/quality/default_tier", # RQ-36; WT-007 and WT-008 consume it
+    "rheo/data/folder", # RQ-36; WT-077 consumes it, handed to physics by rig
+]
 
 [frozen.classes]
 # Accepted in interview 24 (rounds 10 to 14) and WT-090.
@@ -29,6 +41,7 @@ names = [
     "RheoWeather",
     "RheoDebug",
     "RheoEditorPlugin",
+    "Rheo", # RQ-38: the always-on engine singleton and its class (rheo::rig::autoload)
 ]
 
 [frozen.data_kinds]
@@ -37,16 +50,17 @@ names = ["WVOL", "FCON", "SPIL", "FIRE", "SPOT", "GRND"] # spec §4.2
 # ---------------------------------------------------------------------------------------------
 # Provisional: used by the scaffold, not yet agreed. Frozen by the named task, or renamed first.
 
+[provisional.classes]
+names = []
+
 [provisional.library]
 entry_symbol = "rheo_init" # WT-090
 
 [provisional.shader]
-includes = [ # WT-001
-    "res://addons/rheo/shaders/globals.gdshaderinc",
-    "res://addons/rheo/shaders/field.gdshaderinc",
-    "res://addons/rheo/shaders/view_slot.gdshaderinc",
-]
 instance_uniforms = ["rheo_view_slot"] # WT-078
+globals = [ # WT-001 registers them; WT-078 and WT-035 fill and freeze them
+    "rheo_view_state",
+]
 
 [provisional.state]
 # RheoRig's authored start state (RQ-25); property names fixed by WT-004.

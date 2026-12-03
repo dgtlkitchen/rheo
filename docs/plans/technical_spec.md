@@ -98,7 +98,16 @@ Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) wh
   - `set_tier(tier_id: StringName)`.
 - **Batches are structures of arrays.** `RheoDisturbers` is one `PackedFloat32Array` of 16 floats per segment (start xyz, end xyz, radius, velocity xyz, strength, kind, flags, reserved) plus a `PackedInt32Array` of owner ids. `RheoEvents` is a `PackedInt32Array` of 8 integers per event (tick, kind, event id, owner id, size class, flags, two parameters) plus a `PackedFloat32Array` of 8 floats per event (position xyz, direction xyz, magnitude, radius). Each kind has a frozen `snake_case` id and an integer code; the table is versioned (§2.4).
 - **`RheoPhysics`** (`Node`, `rheo::physics`): the environment physics and its extension API (§8.2).
+- **`Rheo`** (`Object`, `rheo/src/rig/autoload.rs`): an always-on engine singleton, registered when the library loads, so game code names it bare (RQ-38). It holds no state. Now `version()`; WT-008 adds the active rig, `set_clock` and `set_tier` forwarded to it, and a relay of its signals.
 - **Out:** signals for audio and camera cues (`audio_cue`, `camera_cue`) with a size class and a position. Besides those and the environment events of `RheoPhysics` (§8.2), nothing leaves the plugin, and nothing reads the field back for gameplay (AQ-06, FQ-05).
+
+### 2.3.1 Project settings (RQ-35 to RQ-37)
+
+- Keys live under `rheo/`, grouped by concern: `general`, `quality`, `data`, `accessibility`, `debug`. Each is basic or advanced. They are registered with initial values when the library loads and when the plugin is enabled, so `project.godot` holds only the values a project changed; disabling the plugin removes none.
+- `rheo/quality/default_tier` (enum of the tier ids, default `medium`): the tier a new rig starts in until `set_tier`.
+- `rheo/data/folder` (folder, default `res://rheo_data/`): where `.ovcd` data and bakes are loaded from. `rig` reads it and hands it to `physics`.
+- `rheo/debug/` is reserved; WT-008 and WT-047 name its keys. They act only in debug builds.
+- No setting changes what the simulation computes. Only `rig`, `debug`, `authoring` and the crate root read settings (§2.1, `cargo xtask check modules`).
 
 ### 2.4 Versioning
 
@@ -113,7 +122,7 @@ Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) wh
 - **Build.** One Cargo workspace (§2.1); `cargo xtask build` builds `librheo` for the host into `addons/rheo/bin/`. Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"` so gdext can catch a panic, line tables for crash symbols. Targets: Windows x64, macOS universal (arm64 and x86_64), Linux x64; x86_64 builds use `target-cpu=x86-64-v3` (AVX2), so CPUs without it cannot load Rheo (RQ-17). The Steam Deck uses the Linux build.
 - **Floats.** Rust has no fast-math flag and never fuses a multiply and an add unless the code calls `mul_add`, so the strict-float flag checks of the C++ plan fall away. The rules are integer anyway (§3); floats appear only in `physics/quantise.rs` and in presentation code (RQ-16).
 - **Checks** in the plugin's CI on all three platforms: `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (licences, advisories, the crate allow-list of RQ-07), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, and the headless Godot runs of `rheo_itest` and GdUnit4 (RQ-15).
-- **Dependencies.** An allow-list, each addition logged: `godot`, `sha2`, `ruzstd`, `thiserror`, `bytemuck`, `smallvec`, `tracy-client` (feature `profiling`), `clap` (xtask only); dev: `proptest`, `insta`, `divan`, `criterion` (RQ-07, RQ-20, RQ-21, RQ-27).
+- **Dependencies.** An allow-list, each addition logged: `godot`, `sha2`, `ruzstd`, `thiserror`, `bytemuck`, `smallvec`, `tracy-client` (feature `profiling`), `clap` (xtask only), `sha2` also in xtask for the tree hash; dev: `proptest`, `insta`, `divan`, `criterion` (RQ-07, RQ-20, RQ-21, RQ-27, RQ-32).
 - **Releases.** `cargo xtask package` builds a release zip with the libraries for the three platforms, `LICENSE` (Apache-2.0) and `NOTICE`, attached to a GitHub Release (RQ-02).
 - **Our game (RQ-05, revises TQ-14).** The game vendors Rheo's release libraries into `game/addons/rheo/bin/` through Git LFS, pinned by SHA-256, like its other GDExtension addons. It builds no Rust and vendors no `native/`. WP-1032 (was WT-091) changes accordingly.
 - **One implementation (TQ-15).** There is no GDScript copy of the rules.
@@ -200,11 +209,11 @@ Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 1
 | Layer | Format | Algorithm | Stability |
 |---|---|---|---|
 | Ripples | `R16G16_SFLOAT` (height, previous height) | Damped explicit wave equation on a 5-point stencil | Courant number c·Δt/Δx ≤ 0.5. The wave speed is clamped from Δt and Δx each step |
-| Velocity | `R16G16_SFLOAT` | Semi-Lagrangian advection; on High and Ultra a MacCormack correction clamped to the neighbour range | Semi-Lagrangian is unconditionally stable; the clamp keeps MacCormack bounded |
+| Velocity | `R16G16_SFLOAT` | Semi-Lagrangian advection; on High and up a MacCormack correction clamped to the neighbour range | Semi-Lagrangian is unconditionally stable; the clamp keeps MacCormack bounded |
 | Pressure | `R32_SFLOAT`, plus divergence in `R32_SFLOAT` | **Default:** red-black successive over-relaxation, warm-started from the last step, with `GRND` obstacle cells as walls (§5.3.1): 8 iterations on Deck and Low, 12 on Medium, 16 on High, 24 on Ultra [target, WT-031]. **Measured option (TQ-16):** a warm-started separable filter step, one horizontal and one vertical pass of a wide filter that we fit ourselves from the published Poisson filters [R13], with a leak below one; adopted per tier only where WT-031 shows it saves real cost and its wall leaks look acceptable. **Measured option (TQ-18):** pressure on a half-resolution grid on Deck and Low | Red and black passes are separate dispatches, so there is no write race |
 | Foam, dye, blood paint | `R8G8B8A8_UNORM` | Advected by velocity, made at fast flow and impacts, faded at a set rate | — |
 | Flood patches | depth `R32_SFLOAT`, outflow to four neighbours `R32G32B32A32_SFLOAT`, ground from `GRND` | Virtual-pipe shallow water (Mei, Decaudin and Hu 2007) with the clamps of Chentanez and Müller 2010: depth ≥ 0, a wet-and-dry threshold of 1 mm, outflow scaled so a cell never goes below zero | Substeps n = ceil(Δt / Δt_max), Δt_max = 0.5·Δx / (u_max + √(g·h_max)), at most 4 per step; beyond that, speed is clamped and the overflow is counted in the budget view |
-| Gas | density and temperature `R16G16_SFLOAT`, velocity `R16G16_SFLOAT`, pressure `R32_SFLOAT` | As velocity, plus buoyancy (up force from temperature minus a weight from density), dissipation per second, and vorticity confinement on High and Ultra | As velocity |
+| Gas | density and temperature `R16G16_SFLOAT`, velocity `R16G16_SFLOAT`, pressure `R32_SFLOAT` | As velocity, plus buoyancy (up force from temperature minus a weight from density), dissipation per second, and vorticity confinement on High and up | As velocity |
 | Thick-liquid pool (blood) | `R16_SFLOAT` height | Thin-film spreading: flux grows with the cube of height along the slope of height plus ground | Explicit; Δt ≤ Δx² / (4·D_max), substepped |
 
 - **Why 32-bit for pressure and flood depth:** pressure needs the precision to converge, and flood water must conserve volume; half floats lose millimetres at metre depths. The other layers carry looks only, and half floats halve their bandwidth.
@@ -222,13 +231,13 @@ Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 1
 
 | Tier | Window | Cell | Step rate | Containers (atlas) | Flood patches active | Floaters |
 |---|---|---|---|---|---|---|
-| Deck | 256² | 0.25 m | 30 Hz | 512² atlas | 1 | 256 |
-| Low | 256² | 0.2 m | 60 Hz | 512² | 1 | 512 |
-| Medium | 256² | 0.2 m | 60 Hz | 1024² | 2 | 1024 |
-| High | 512² | 0.125 m | 60 Hz | 1024² | 3 | 2048 |
+| Low (the Steam Deck) | 256² | 0.25 m | 30 Hz | 512² | 1 | 256 |
+| Medium | 256² | 0.2 m | 60 Hz | 512² | 1 | 512 |
+| High | 256² | 0.2 m | 60 Hz | 1024² | 2 | 1024 |
+| Very High | 512² | 0.125 m | 60 Hz | 2048² | 3 | 2048 |
 | Ultra | 512² | 0.1 m | 60 Hz | 2048² | 4 | 2048 |
 
-All of these are **[target]** values. WT-031 sets the final ones from measurements (window size, cell size and whether the window must lead the anchor at 10 to 15 m/s). WT-031 also decides, per tier, the pressure method, half-resolution pressure, downhill flow and the cheap floater mode (TQ-16, TQ-18).
+The tier ids are `low`, `medium`, `high`, `very_high` and `ultra` (RQ-39). Low is the tier the Steam Deck runs, so every Deck budget of §5.11 is a Low budget. Tiers change only GPU and presentation costs, never what the simulation computes (RQ-37). All of these are **[target]** values. WT-031 sets the final ones from measurements (window size, cell size and whether the window must lead the anchor at 10 to 15 m/s). WT-031 also decides, per tier, the pressure method, half-resolution pressure, downhill flow and the cheap floater mode (TQ-16, TQ-18).
 
 ### 5.5 The follow window
 
@@ -292,7 +301,7 @@ All of these are **[target]** values. WT-031 sets the final ones from measuremen
 
 Until a Deck or a Deck-profile machine exists, these figures are only targets (TQ-05). The M1 numbers are recorded beside them as relative numbers.
 
-**GPU memory** [target]: Rheo 128 MB or less on the Deck tier. Rough shares: clouds 40 MB (noise and loops), field and atlas 24 MB, gas 8 MB, water textures and flipbooks 32 MB, spills and other baked playback 24 MB. Every module reports its allocation through `get_memory_usage` and its own counters in the budget view.
+**GPU memory** [target]: Rheo 128 MB or less on the Low tier (the Deck). Rough shares: clouds 40 MB (noise and loops), field and atlas 24 MB, gas 8 MB, water textures and flipbooks 32 MB, spills and other baked playback 24 MB. Every module reports its allocation through `get_memory_usage` and its own counters in the budget view.
 
 **CPU, main thread** [target]: Rheo 0.5 ms or less per frame at p95 on the Deck profile (rig, packing, events, globals, sky update), inside the 2.0 ms gameplay-script budget of physics §8. Until that machine exists, the proxy target is 0.2 ms on the M1.
 

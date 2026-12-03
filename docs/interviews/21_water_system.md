@@ -314,3 +314,9 @@ _2026-12-02 and 2026-12-03._
 
 - **AQ-17** The generic water rules are no longer game code. Water volumes, jets, spills and valves are plug-and-play rules in Overcast, for any Godot physics server; game-only rules (skip, splash scores, specials) build on the plugin's extension API (TQ-11).
 - **AQ-31** "GDScript and shaders only" no longer holds for those rules: they are a C++ GDExtension inside Overcast (TQ-13). The field, the surfaces and the tools stay GDScript and compute shaders.
+
+## Note from interview 24 (2026-12-03)
+
+[Interview 24](24_stack_and_layout.md) revision R2 changed the tiers:
+
+- **AQ-12** stands in substance: the Deck runs the live field at low resolution and a lower rate. That tier is now called **Low**; there is no Deck tier (RQ-39).

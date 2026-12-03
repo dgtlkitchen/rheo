@@ -26,7 +26,7 @@ The exact layout of the `godot-rheo` repository, with every directory and file a
 | Crate | Version | Used in | Why |
 |---|---|---|---|
 | `godot` | =0.5.6, `api-4-7` | `rheo`, `rheo_editor`, `rheo_itest` | the bindings |
-| `sha2` | 0.11 | `rheo_sim` | file hashes, tree hash |
+| `sha2` | 0.11 | `rheo_sim`, `xtask` | file hashes; the VERSION tree hash in `xtask` |
 | `ruzstd` | 0.9 | `rheo_sim` | `.ovcd` compression, pure Rust |
 | `thiserror` | 2 | all library crates | error enums |
 | `bytemuck` | 1.25 | `rheo` | Pod buffers for RenderingDevice uploads |
@@ -265,7 +265,7 @@ godot-rheo/
 │       ├── main.rs  godot.rs  build.rs  package.rs  test.rs  gpu_test.rs  locked.rs
 │       ├── bench.rs  hash.rs  new_example.rs
 │       ├── check.rs
-│       ├── check/modules.rs  names.rs  references.rs  file_size.rs
+│       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs
 │       ├── generate.rs             (`gen` is reserved in edition 2024)
 │       └── generate/noise.rs  audio.rs  trig_table.rs  checker.rs
 │

@@ -43,7 +43,7 @@ The catalogue of Rheo's example scenes (TQ-22 to TQ-25, interview 23 revision R5
 |---|---|---|---|
 | EX-301 | Weather fog and the inside look | Distance fog and mist, and the smooth change when walking into an arcade | WT-018 |
 | EX-302 | Ground mist parted by a walker | A flat mist layer on the ground that a walking body and a rolling ball stir and part; the gap closes behind them | WT-096 |
-| EX-303 | A misty valley at dawn | A large ground mist in low sun, lit from one light, on Deck and Ultra (**cost**) | WT-096 |
+| EX-303 | A misty valley at dawn | A large ground mist in low sun, lit from one light, on Low and Ultra (**cost**) | WT-096 |
 | EX-304 | Steam from a manhole † | A steam plume that a passer-by cuts and swirls, with no visible jump when the view circles it | WT-066, WT-067 |
 
 ### 400 · Water

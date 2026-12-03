@@ -15,7 +15,7 @@ Rules: [docs/rust_style.md](../../../docs/rust_style.md). Layout: [repository_la
 | `rheo` | cdylib + rlib | `godot`, `rheo_sim`, `rheo_editor` (feature `editor`) | The library Godot loads (`addons/rheo/rheo.gdextension`, entry `rheo_init`) |
 | `rheo_editor` | rlib | `godot`, `rheo_sim` | Never `rheo` (that would be a cycle). Reaches runtime classes through Godot's object API |
 | `rheo_itest` | cdylib | `godot` | Never links `rheo`: Rheo's classes would register twice. Talks to Rheo through `ClassDB` |
-| `xtask` | bin | `clap` | Dev only |
+| `xtask` | bin | `clap`, `sha2` (RQ-32) | Dev only |
 
 Inside `rheo`, module dependencies follow spec §2.1: `gpu` uses nothing above it; `field`, `sky`, `clouds`, `water`, `gas`, `floaters`, `fire`, `weather` may use `gpu`, `field` and `rheo_sim`; `rig` uses every runtime module; `authoring` and `debug` may use runtime modules. `cargo xtask check modules` will enforce it.
 
