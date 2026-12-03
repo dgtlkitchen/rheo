@@ -270,3 +270,92 @@ Asked in the WT-002 session; relayed verbatim.
 - Then asked "Keep free roam on a saved game clock, with a time sync at multiplayer join?" (options "Yes, saved clock" / "Use shared UTC"), with the trade-off explained: a saved clock needs the host to send one start time (world ms) when a player joins; UTC needed none. Answer: "Yes, saved clock".
 
 **WX-14 is revised:** free roam runs on a persistent game clock that the game saves and that may run faster than real time, not on the player's UTC clock. Weather stays a pure function of the seed and the world time. In multiplayer, the host sends one start time (world ms) at join, and peers derive world time from the shared session tick through `ticks_to_world_ms`; there is still no weather sync after that. The core ships both `GameClock` and `UtcClock`. Spots keep their authored time, and replays are unchanged. WI-023 ("seed and date from the player's own UTC clock") is superseded.
+
+## Revision R2: cirrus from the field, and cloud styles (2026-12-03)
+
+Asked in the research session for [research 14](../plans/research/14_unreal_volumetric_clouds.md) (the Unreal cloud study).
+
+**The user's words.**
+
+> "Once our rheo clouds are properly implemented based on the same field simulation we are able to create actual cirrus clouds easily. here is a few examples from the original live-2 attached."
+
+The user attached four screenshots of FluidNinja LIVE-2: cross-section defined dynamic clouds (a mushroom cloud and a storm wall), multi-layer clouds (volcano smoke and mountain-side mist), and a cyclone. Then:
+
+> "log the cirrus direction as a decision. We also need to consider the flexibility of styling the clouds entirely differently for example in a studio ghibli anime style."
+
+**Facts used.**
+- WX-19: the sky look is stylized and authored. WX-20: clouds are ray-marched on every preset, with no 2D fallback. FQ-04: cloud shapes come from loops baked with our own solver (WT-065).
+- Research 05's idea 11 ("high cirrus as 2D") and the 2D cirrus layers of Nubis and Red Dead Redemption 2 conflict with WX-20 (research 05 §9, research 14 §3).
+- Research 14 §3.10 describes field-driven layers. Each layer is a baked 2D field, plus a vertical cross-section whose base and top heights follow from density and type, plus detail noise moved by the flow. Cirrus is a thin, high layer and costs few steps. The cross-section gives 3D column bounds for empty-space skipping.
+- Unreal makes clouds flexible through a material graph that runs per sample (research 14 §1.2). Rheo's spec has one fixed density function (spec §6).
+- The screenshots are the user's reference images of a third-party product. Nothing from them enters Rheo; research 12 and 13 already describe the technique in our words.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R2.1 | Cirrus and layered skies | Given by the user as a direction, not asked | (none) | "log the cirrus direction as a decision" |
+| R2.2 | How flexible should Rheo's cloud styling be? | Style resource plus hooks; parameters and ramps only; full custom shader | Style resource plus hooks | "Full custom shader" |
+| R2.3 | Should Rheo ship a painted anime-style cloud preset next to the physically based one? | Yes, preset plus example; later; no, game side only | Yes, preset plus example | "Yes, preset + example (Recommended)" |
+
+**Reading.**
+
+- **R2.1.** Cirrus is not a 2D layer. It is a thin, ray-marched layer with its own altitude band, driven by its own loops from the same solver, baked with strong shear so it streaks. The sky can hold several such layers, each with its own band, loop or map channel, and cross-section profiles. The ray marches them in order and composites them, and the cloud shadow map takes all of them into account. WX-20 stands: there is still one cloud-map source, now with a channel or loop per layer. Research 05's idea 11 is superseded.
+- **R2.2.** A project can replace the cloud's density and shading code completely, as Unreal's cloud material allows. Rheo keeps everything around it:
+  - the passes, the shadow map, reconstruction and history, empty-space skipping, budgets and time.
+  - The code is GLSL written against a small interface that Rheo defines: density at a point, from the layer's map, profile and noise; and shading of a sample, from its light transmittance, ambient light and the view and sun angles.
+  - The code is compiled into the compute passes. It runs as fast as the built-in code, unlike a graph interpreted per sample.
+  - A custom shader may also give a conservative bound, a function that is zero wherever its density is surely zero. Without one, empty-space skipping is off for that style, and the budget view says so. Performance then becomes the project's responsibility, as the option said.
+  - Custom code never reads `TIME` (E15); time reaches it through the same globals.
+- **R2.3.** Rheo ships two styles written against that same interface: the physically based one and a painted one. The painted style has crisp, billowy shapes, two-tone light from colour ramps, coloured shadow sides and a rim light. It comes with an example scene and an image test. Writing both against one interface proves the custom path from the start. The preset has a generic name ("painted"); no studio or product name enters code, names or docs.
+
+**Agreed:**
+
+- **WX-28** Cirrus and layered skies come from the same field simulation as the other clouds. Each layer is ray-marched, with its own altitude band, its own loops or map channel, and cross-section profiles driven by the field. Cirrus is a thin, high, sheared layer. There are no 2D cloud layers (WX-20 stands). Supersedes research 05's idea 11.
+- **WX-29** Cloud styles are full custom shaders. A project can replace the density and shading code completely, through a GLSL interface that Rheo defines and compiles into its compute passes. Rheo keeps the passes, shadow map, reconstruction, skipping, budgets and time. A style may give a conservative bound; without one, empty-space skipping is off for it and the budget view reports it.
+- **WX-30** Rheo ships a physically based style and a painted, anime-style style, both written against the WX-29 interface. The painted style gets its own example scene with an image test (EX-106), built in WT-005. The style carries a generic name.
+
+**Applied edits** (2026-12-03, by the research session):
+- This revision.
+- [ideas/02_sky_atmosphere.md](../plans/ideas/02_sky_atmosphere.md): WI-620, WI-621, WI-622.
+- [ACCEPTED.md](../plans/ACCEPTED.md): three rows.
+- [research 14](../plans/research/14_unreal_volumetric_clouds.md): §2.2, §3.10, §3.11, §4.3.
+- [examples.md](../plans/examples.md): EX-106 and EX-107.
+- Tasks: [WT-005](../plans/tasks/WT-005-volumetric-clouds.md) (Work, Done when, Log), [WT-065](../plans/tasks/WT-065-baked-fluid-sky.md) (Work, Done when, Log), [WT-081](../plans/tasks/WT-081-cloud-cost-probe.md) (Log).
+- **Hot files, applied the same day at the user's request** ("apply the hot-file edits too"):
+  - [technical spec](../plans/technical_spec.md): the status line, and §6 (layers, the style interface, own reconstruction, the bake's cross-section data, a pointer to research 14);
+  - [plan README](../plans/README.md): the interview line, two rows in the concept table, open risk 1, and the research table (research 14).
+  - `repository_layout.md` is unchanged. It lists only files that exist. The style shaders and the EX-106 and EX-107 scenes are added to it by WT-005 and WT-065 when they create them.
+
+## Revision R3 from WT-010: calendar, temperature unit, forecast type, modular presets (2026-12-03)
+
+Asked in the WT-010 session's User Briefing; the answers are verbatim.
+
+**Facts used.**
+- WX-09: season and temperature are inputs from the start; "a calendar comes later". WX-15: spells of about 5 to 15 real minutes. WX-06: bad weather is short and rarer than mild weather. WX-18: the first weather version's types are authored by WT-011.
+- At the game's rate (36, a 40-minute day) a spell of 5 to 15 real minutes lasts 3 to 9 game hours, and a transition of 1 to 2 real minutes lasts 36 to 72 game minutes.
+- RQ-35: no project setting changes what the simulation computes.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R3.1 | Which calendar gives the season? | 30 game days per season; a real calendar | 30 game days per season | "Lets use a real calendar and begin in the year 2027 in June 01." |
+| R3.2 | Which temperature unit? | `CentiC` (hundredths of a °C) | `CentiC` | "Default is C° but we need to offer F° in the settings." |
+| R3.3 | What does `forecast` return? | `Array[RheoSpell]`; `Array[Dictionary]` | `Array[RheoSpell]` | "I like the forecase return type." |
+| R3.4 | Are spell lengths stored in world ms, derived from the game rate? | Yes | Yes | "Spell lengths are reasonable." |
+| R3.5 | Target shares for the year test: mild at least 70 %, storm at most 3 %, all bad weather at most 20 %, with seasonal shifts? | Yes | Yes | "target shares are nice." |
+| R3.6 | The schedule check as a core function plus `RheoCore.check_schedule()` now, the editor panel in WT-008? | Yes | Yes | "editor check is reasonable." |
+| R3.7 | Keep the eight presets and leave the rain split to WT-011? | Yes | Yes | "For now those 8 presets are fine but we need to build the preset system modular so that adding new presets is a breeze later." |
+
+**Reading.**
+
+- **R3.1.** The user went past the recommendation. Day 0 of world time is 1 June 2027 in the Gregorian calendar, and one game day is one calendar day, so a year lasts 365 or 366 game days. The season follows the month (northern: March to May spring, June to August summer, September to November autumn, December to February winter); a host may flip the hemisphere, move the start date or pin the season.
+- **R3.2.** The core computes in hundredths of a degree Celsius. A project setting picks the unit shown to the player; it changes no computed value (RQ-35). `RheoState` offers the temperature in both units.
+- **R3.7.** Schedule code never names a preset or assumes eight of them. A preset is one table entry with its state, schedule data and tags; follow rules speak in tags. A preset set can be extended at run time with presets under new stable ids.
+
+**Agreed:**
+
+- **WX-31** World time has a real calendar: day 0 is 2027-06-01 (Gregorian), one game day per calendar day. Seasons follow the month. The start date and the hemisphere are configuration; a host may pin the season. Revises WX-09's "a calendar comes later".
+- **WX-32** Temperature is computed in hundredths of a degree Celsius (`CentiC`). The setting `rheo/general/temperature_unit` (`celsius`, default, or `fahrenheit`) picks the displayed unit only.
+- **WX-33** `RheoCore.forecast(seed, day, time_of_day_ms, count)` returns an `Array` of `RheoSpell`, a `RefCounted` snapshot class.
+- **WX-34** Spell and transition lengths are stored in world milliseconds: spells of 3 to 9 game hours (bad weather 3 to 6), transitions of 36 to 72 game minutes. Target shares over a year: mild weather (clear, partly cloudy, overcast) at least 70 % of the time, storm at most 3 %, all bad weather (rain, storm, snow, dust) at most 20 %; snow only in the cold months, dust mostly in summer.
+- **WX-35** The preset system is modular: one table entry per preset (state, schedule data, tags), follow rules by tag, and a preset set that takes further presets. The eight frozen presets stay; WT-011 adds the first weather version's types as entries.
+
+**Applied edits** (2026-12-03, by the WT-010 session): this revision; [WT-010](../plans/tasks/WT-010-weather-schedule.md) (Log). The spec, the plan README and `frozen_names.toml` follow when the code lands (listed in the task's Log).
