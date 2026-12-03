@@ -435,3 +435,61 @@ WT-079 investigated, reading Godot's source: 4.7.2's Metal driver stubs out time
 - **TQ-26** Godot 4.7.2's Metal driver has no GPU timestamps (spec E23). Until Godot 4.8, `cargo xtask bench` defaults to `--driver vulkan` on macOS, and Mac cost rows are labelled as MoltenVK figures. Kernel and image tests stay on Metal. The default is removed with the 4.8 upgrade (comment in `xtask/src/bench.rs`), and Metal cost runs are then rerun.
 
 **Applied edits:** `docs/plans/technical_spec.md` (E11, new E23, §12); `AGENTS.md` (Commands); `.claude/agents/rheo-gpu-bench.md` and `.claude/skills/rheo-verify/SKILL.md` (cost runs default to MoltenVK until 4.8).
+
+## Revision R7: studying Unreal's cloud renderer through a clean-room split
+
+_2026-12-03, from the research session for [research 14](../plans/research/14_unreal_volumetric_clouds.md)._
+
+**The request, relayed by the parent session.** The user is an Unreal Engine contributor. They asked for a separate research session to study the source of Unreal's cloud renderer and to write a concept as close as possible to Unreal's, aimed at better performance than Unreal's own. It was not to be a direct port, and the implementer was never to see Unreal code.
+
+**The user's answers in the research session, verbatim:**
+- To where to read the source: "Sparse clone (Recommended)".
+- To which branch: "Latest release (Recommended)".
+- Later: "Mention the unreal source as an inspiration still in the research document."
+- On this revision: "yes, log TQ-27 too".
+
+**How the study was done.**
+- The user has licensed access to the private `EpicGames/UnrealEngine` repository.
+- A shallow, sparse clone of the `release` branch (5.8.4) sits at `~/Repos/UnrealEngine`, outside both repositories. It holds only:
+  - the cloud shaders;
+  - the cloud and volumetric render-target renderer code;
+  - the cloud component;
+  - the scalability profile.
+- Nothing in it was compiled or run.
+- The reader session read it together with Epic's docs and the public talks. With the user's approval it also downloaded and read the Nubis, Frostbite and Red Dead Redemption 2 decks.
+- It wrote research 14 in its own words.
+
+**Licence.** Unreal's source is under Epic's EULA, which limits distribution of engine code. So the study stays at the level of concepts. It holds no code, no pseudo-code taken from source, no shader text, constants or tuned defaults, no console-variable names, and no function, type or mode identifiers. A provenance section lists the file paths as pointers only. Unreal's cloud renderer is credited as the inspiration for Rheo's clouds, as the user asked.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R7.1 | Record the clean-room study of Unreal's source as a decision? | Asked as "log TQ-27 too" after the draft was shown | Log it | "yes, log TQ-27 too" |
+
+**Reading.** This follows revision R3, the FluidNinja study. Here the split between reader and implementer is explicit, because the source is under a licence that limits distribution.
+
+**Agreed:**
+- **TQ-27** Unreal Engine source may be studied for Rheo's clouds only through a reader/implementer split:
+  - The reader writes concepts into a research file (research 14). The implementer (WT-081, WT-005, WT-065) builds from that file and from public material only, never opens the Unreal checkout, and never asks the reader for code.
+  - No Unreal code, shader, constant, default, identifier or asset enters Rheo, the game or `references/`. Public sources are cited where the same idea is public.
+  - The checkout stays outside both repositories and is never vendored.
+  - Unreal's cloud renderer is credited as the inspiration for Rheo's cloud design, in ideas, never in code.
+  - Studying any other Unreal subsystem needs the user's approval again.
+
+**Applied edits:** this revision; the [technical spec](../plans/technical_spec.md)'s clean-room paragraph; the [plan README](../plans/README.md)'s line for this interview; [research 14](../plans/research/14_unreal_volumetric_clouds.md)'s clean-room section; Log lines in WT-081 and WT-005.
+
+## Revision R8: removed examples and the demo adapter (WT-092, 2026-12-03)
+
+Asked in the WT-092 User Briefing and its follow-up in the WT-092 session.
+
+Facts used: the [examples catalogue](../plans/examples.md) kept a dropped example as a row marked dropped. WT-092 and WT-036 both listed a demo adapter for Godot's physics bodies; nothing can receive disturbers before WT-036, and `RheoPhysics` packs them for registered bodies (WT-084).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R8.1 | How is a removed example recorded? | Marked dropped; deleted entirely | Marked dropped | "if an example is removed, it should just be gone and not marked removed, full on code removal." |
+| R8.2 | Which task builds the demo adapter? | WT-092 now; WT-036 | WT-036 | "I approve of all defaults except GdUnit removal in a separate task. YOU should remove it before you begin 092 in one turn." |
+
+**Agreed:**
+- **TQ-28** A removed example is deleted entirely: scene, docs page, reference images and catalogue row. Its number is still never reused. Revises the catalogue's "dropped, not deleted" rule.
+- **TQ-29** The demo adapter for Godot's own physics bodies (AQI-512) is built by WT-036 alone; it leaves WT-092's Work list.
+
+Applied edits: `docs/plans/examples.md` (rules); tasks WT-092, WT-036.

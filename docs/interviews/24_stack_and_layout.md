@@ -522,3 +522,70 @@ Agreed:
 - **RQ-52** Golden reference values are inline Rust in `rheo_sim/tests/vectors/math.rs` and `rng.rs`, included by `math_vectors.rs` and `rng_vectors.rs`.
 
 Applied edits: `docs/plans/technical_spec.md` §2.3; `docs/plans/repository_layout.md` (vectors, `core_api.rs`); tasks WT-003 and WT-008 (Log lines).
+
+## Revision R5: the `.ovcd` container of WT-077 (2026-12-03)
+
+Asked in the WT-077 User Briefing and through the question tool in the WT-077 session.
+
+Facts used: spec §4.1 and §4.2 give field lists but no byte layouts; WT-034 owns SPIL's grid and keyframe rate; `units.rs` has no Q14 type; spec §4.1 (`content/data/...`), WT-080 (`addons/rheo/data/`) and RQ-36 (`res://rheo_data/`) name three data folders; WT-034, WT-040 and spec §4.2 describe SPIL as height, "height, velocity and foam" and depth and velocity; the logs of WT-084 to WT-088 still say C++ (TQ-13, before RQ-03).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R5.1 | Build each kind's header and payload now, from the §4.2 field lists, at version 1.0? | Build now; leave to the consumer tasks | Build now, versions provisional | "build each kind now so they exist when 034 takes over eventually." |
+| R5.2 | Add a Q14 unit type for the FCON axis? | Add; keep a bare integer | Add | "Add the q14 type." |
+| R5.3 | Where do GDScript's `.ovcd` loading calls live? | Methods on `RheoPhysics`; a new `RheoData` class | `RheoPhysics` | "New RheoData class" |
+| R5.4 | How is the bake date stored in provenance? | `YYYYMMDD` u32; days since 1970; Unix seconds | `YYYYMMDD` | "YYYYMMDD u32 (Recommended)" |
+| R5.5 | Crates, the shared error file, the plan leftovers | — | — | "run "cargo add" to add ruszstd." "edit error.rs as 010 is currently waiting for my go so you are good to go." "You can add more crates you think would help performance reasonably and prove those with microbenchmarks." "We should also unify the data folder so lets settle on res://rheo_data. Lets settle the SPIL differences so its all unified. Lets fix 084 to 088 C++ mentions, that is a leftover from when the project was planned as c++ earlier." |
+| R5.6 | Keep `RheoData`'s 64-bit arrays for `u32`-stored id lists and the device name as a `String`? | Keep; 32-bit and bytes only | Keep | "keep the 64-bit arrays and the String device name" |
+
+Reading: the container, every kind and the loader are built now; consumer tasks extend a kind only by a minor version (fields at the end) or a major version with a revision here. `RheoData` is a `RefCounted` class that GDScript creates with `RheoData.new()`, so tools, tests and the game's simulation code can load data without a physics node. SPIL holds simulation data only, the water depth and velocity of spec §4.2; foam and colour belong to the bake's picture textures. So that a minor version can add fields without breaking older readers, each kind's unit table is append-only (a new field's code goes at its end) and every list of fixed-size records carries its record size (WVOL volumes, FCON cones and strength entries, SPIL rectangles, FIRE nodes, SPOT water level, valve and cycle records); a per-cell array or plain index list (spill cells, grid cells, drag tables, neighbours, burning node and cell indices) changes its layout only with a major version. No decoded payload may exceed 256 MiB, so a crafted header cannot make a reader allocate without bound.
+
+Agreed:
+- **RQ-53** All six kinds (`WVOL`, `FCON`, `SPIL`, `FIRE`, `SPOT`, `GRND`) are built by WT-077 at kind version 1.0. Their versions are listed under `[provisional]` in `frozen_names.toml` until the consumer task of each kind lands (WT-085, WT-086, WT-034/WT-087, WT-088, WP-5017, WT-038).
+- **RQ-54** `rheo_sim::units::Q14` (16384 = 1.0) joins the unit newtypes, for unit vectors such as the FCON axis.
+- **RQ-55** GDScript loads `.ovcd` files through `RheoData`, a `RefCounted` class in `rheo::physics::data_load`. It takes the folder as an argument and reads no setting; `rig` hands it `rheo/data/folder` (RQ-36). It returns only integers, `PackedInt32Array` for fields stored in 32 bits or fewer, `PackedInt64Array` for fields stored as `u32` (id lists, phases), `PackedByteArray`, the kind's four letters and the device name as a `String`, and Dictionaries and Arrays of those; never a float, a `Resource` or a `Node`. The user confirmed the `PackedInt64Array` and `String` cases in R5.6.
+- **RQ-56** Provenance stores the bake date as a `YYYYMMDD` u32, checked for a valid month and day on read. The writer is given the date and never reads a clock.
+- **RQ-57** Every `.ovcd` file lives under `res://rheo_data/` (the default of `rheo/data/folder`, RQ-36), for example `res://rheo_data/spots/<spot_id>/`. Revises spec §4.1's `content/data/...` example and WT-080's `addons/rheo/data/`.
+- **RQ-58** `SPIL` holds keyframed water depth (u16 mm) and velocity (i16, 1/64 mm per tick) only. Foam and other looks are picture textures of the same bake run, not simulation data. "Height" in WT-034 and WT-054 and "foam" in WT-040's data file are revised to this.
+- **RQ-59** `ruzstd` joins `rheo_sim`'s dependencies. More crates may be added for performance only when a microbenchmark proves the gain, each logged here.
+
+Applied edits: `docs/plans/technical_spec.md` §4.1, §4.2; `docs/plans/README.md` (pending game-plan revision); `frozen_names.toml`; `docs/plans/repository_layout.md`; tasks WT-034, WT-040, WT-054, WT-077, WT-080, WT-084 to WT-088 (Log lines; the C++ wording of TQ-13 is superseded by Rust, RQ-03).
+
+## Revision R6: one headless test setup, layout edits, frozen rig names, the examples menu (WT-092, 2026-12-03)
+
+Asked in the WT-092 User Briefing and its follow-up in the WT-092 session.
+
+Facts used: GdUnit4 carried 4 test files (about 150 lines) for a 2.7 MB vendored addon, enabled as a plugin; `test_physics_jolt.gd` ran on the default engine, because the project sets none [M1]. The rig's `cover_q16` means cloud cover, while `RheoState` calls it `cloud_q16` and WT-012 uses "cover" for shelter; `wind_dir8` of the rig ran 0..7, so it could not say calm, which `RheoState` reports as −1. A fresh project with any GDExtension crashes Godot 4.7.2 on its first one-shot headless import (upstream godot#111645) [M1]. `application/config/project_settings_override` pointing at a `user://` file selects the physics engine at the next start [M1].
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R6.1 | Keep both GdUnit4 and `rheo_itest`? | Remove GdUnit4 in a separate task; keep both | Remove, separate task | "I approve of all defaults except GdUnit removal in a separate task. YOU should remove it before you begin 092 in one turn." |
+| R6.2 | Who edits the layout? | The orchestrator only; the implementing agent for its own files | Pattern rows for example scenes and pages | "Yes, every future example will need a layout edit. We need to allow that the implementing agents edit the layout themselves so they dont pester the main session orchestrator." |
+| R6.3 | Freeze the provisional names now, with `cover_q16` → `cloud_q16` and `wind_dir8` −1..7? | Freeze with the two changes; wait | Freeze | "I approve of all defaults except GdUnit removal in a separate task. YOU should remove it before you begin 092 in one turn." (asked after "Lets also work through the provisional names, maybe we can do the names already?") |
+| R6.4 | What does the examples start scene read, and how is it navigated? | A generated JSON; the catalogue Markdown; the scenes themselves | First a generated JSON; after the answer, the scenes | "The start scene should not read a json nor an md file. We will design a proper menu UI with collapsibles and all in the menu so we can freely navigate example scenes. Each scene will have a back button and ideally a quick navigation as well." then "I approve of all defaults except GdUnit removal in a separate task. YOU should remove it before you begin 092 in one turn." |
+| R6.5 | How is the physics engine selected, and what about the first-import crash? | A menu dropdown through a `user://` settings override; a documented one-time CI step | Both | "I approve of all defaults except GdUnit removal in a separate task. YOU should remove it before you begin 092 in one turn." |
+
+Reading: the headless integration tests have one home, `rheo_itest` and its runner. Rust tests and plain GDScript test files run in the same Godot process.
+
+Agreed:
+- **RQ-60** GdUnit4 is removed (addon, plugin entry, `tests/gdunit/`, CI steps). Headless integration tests are `rheo_itest` (Rust) and `tests/itest/test_*.gd` (GDScript), both run by `tests/itest/runner.tscn`; any unexpected engine or script error fails the run. The physics tests run once per engine, and the runner fails if the active engine is not the one asked for. Revises RQ-08, RQ-15 and RQ-28.
+- **RQ-61** The implementing session of a task edits `repository_layout.md` itself, for the files it creates, removes or renames, with small targeted edits; it does not ask the orchestrator. Every other hot file keeps its rule.
+- **RQ-62** Frozen: the entry symbol `rheo_init`, the instance uniform `rheo_view_slot`, and `RheoRig`'s properties `seed`, `day`, `time_of_day_ms`, `weather_preset`, `cloud_q16` (was `cover_q16`), `wind_dir8` (now −1..7, −1 = calm), `wind_mm_per_tick` and `tier`. `rheo_view_state` stays provisional (WT-078, WT-035). How these override a preset is WT-004's.
+- **RQ-63** `examples/main.tscn` is a menu with collapsible families, search and a physics engine dropdown. It lists the example scenes that exist, reading each scene's own id and title; it reads no JSON or Markdown file. Each example has back, previous, next and quick navigation. The dropdown writes `user://rheo_examples_override.cfg`, named by `application/config/project_settings_override` in `project.godot`, restarts and reopens the example.
+- **RQ-64** The first-import crash is documented in `addons/rheo/README.md` with the one-time step for headless imports of a fresh checkout (write `.godot/extension_list.cfg` first), until Godot ships a fix.
+
+Applied edits: `frozen_names.toml`; `AGENTS.md`; `.claude/skills/rheo-verify/SKILL.md`; `.github/workflows/{godot,release,lint}.yml`; `project.godot`; `.gitignore`; `clippy.toml`; `addons/README.md`; `docs/plans/repository_layout.md`, `technical_spec.md` §2.3, §8.2, §12, `README.md`; tasks WT-092, WT-036; `.claude/agents/rheo-implementer.md`; `addons/rheo/README.md` and `VERSION`; `docs/gpu_tests.md`.
+
+## Revision R7: task sessions commit, record decisions and edit hot files themselves (2026-12-03)
+
+Asked in a separate main session, after task sessions kept asking the user to forward commits and approvals to the orchestrator.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R7.1 | May a task session commit, record decisions and edit shared files without going through the orchestrator? | Change the rule; keep it | Change it, going to the orchestrator only where a sibling's work could be overwritten | "Do the fix now." |
+
+Agreed:
+- **RQ-65** When the user asks a main or task session to commit or push, that session does it itself, staging only its own changes. It takes the user's decisions and approvals directly and records them itself. It never asks the user to forward anything to another session.
+- **RQ-66** Any main or task session edits hot files itself, with small targeted edits. It messages the other session or the orchestrator itself only when its edit would overwrite or conflict with another session's uncommitted change. Revises the last sentence of RQ-61.
+
+Applied edits: `AGENTS.md`.
