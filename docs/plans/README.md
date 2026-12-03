@@ -111,7 +111,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 16. **Burns reopen the signed-off injury model (FQ-08).** The revision to interview 03 is written in WT-073.
 17. **Rheo's 6 ms leaves the game 8 ms on the Deck (TQ-02).** The game's own scene cost is not measured either.
 18. **Rheo ships a Rust library (TQ-13, RQ-03).** Its repository needs a build and a release on three platforms; our game vendors the release libraries (RQ-05). The x86_64 builds need AVX2 (x86-64-v3, RQ-17). The library's own cost at the caps is unmeasured until WT-089.
-19. **Mac only (TQ-05).** No other GPU is measured before v1; the user accepted the risk. Two engine details are unverified: whether work queued in `frame_pre_draw` is drawn in the same frame (WT-078), and whether a changed global refreshes the sky's radiance (WT-081, WT-005).
+19. **Mac only (TQ-05).** No other GPU is measured before v1; the user accepted the risk. One engine detail is unverified: whether work queued in `frame_pre_draw` is drawn in the same frame (WT-078). A changed global never refreshes the sky's radiance; a sky material uniform does (E24, WT-081). Mac per-pass timestamps are unreliable (E25).
 
 ## Assumption to confirm
 
