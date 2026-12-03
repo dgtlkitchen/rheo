@@ -1,5 +1,6 @@
 # Installs the pinned official Godot release for the runner's OS (Linux x86_64, macOS universal, Windows x64),
-# cached and checksum checked, and sets GODOT to its path. Used by godot.yml and gpu-lavapipe.yml.
+# cached and checksum checked, and sets GODOT to its path. Switches the Godot MCP dev addon off in the
+# checkout. Used by godot.yml and release.yml.
 # Needs the repository checked out first.
 # This is the only place the Godot version is pinned. Bump it deliberately, in its own change.
 name: setup-godot
@@ -93,6 +94,24 @@ runs:
         printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' \
           'debug_draw_3d/settings/telemetry_state = 2' > "$settings"
         cat "$settings"
+
+    # The Godot MCP dev addon starts a Node sidecar in every editor run, the headless import included. A
+    # sidecar that ends makes Godot on Windows print `ERROR:` lines about its pipes, which fail the import.
+    # Nothing in CI uses it. The editor ignores override.cfg for this, so the checkout's project.godot is
+    # edited; the copy lets a later step check that Godot changed nothing more.
+    - name: Switch off the Godot MCP dev addon in this checkout
+      shell: bash
+      run: |
+        set -euo pipefail
+        sed -E -e '/^godot_mcp=/d' \
+          -e '/^enabled=/ { s#"res://addons/godot_mcp/plugin\.cfg"(, )?##; s#, \)#)#; }' \
+          project.godot > "$RUNNER_TEMP/project.godot.ci"
+        if grep -q 'addons/godot_mcp' "$RUNNER_TEMP/project.godot.ci"; then
+          echo "::error::project.godot still names the Godot MCP addon"
+          exit 1
+        fi
+        cp "$RUNNER_TEMP/project.godot.ci" project.godot
+        git diff --stat -- project.godot
 
     - name: Check the Godot version
       shell: bash
