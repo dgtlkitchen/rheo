@@ -13,8 +13,17 @@ const MULTIPLIER: u64 = 6_364_136_223_846_793_005;
 /// Stream ids, one per system that draws numbers. Never reuse or renumber one: a changed id
 /// changes every value that system produces.
 pub mod streams {
-    /// The weather timeline (`core::timeline`).
+    /// The keyframe timeline of WT-002, replaced by the spell schedule (WT-010). Retired; the
+    /// id stays taken.
     pub const TIMELINE: u64 = 1;
+    /// The anchor spell at each day's start (`core::schedule`).
+    pub const ANCHOR: u64 = 2;
+    /// The spells of a day after its anchor (`core::schedule`).
+    pub const SCHEDULE: u64 = 3;
+    /// The temperature offset of a day (`core::climate`).
+    pub const CLIMATE: u64 = 4;
+    /// The ambience schedule (`core::ambience`).
+    pub const AMBIENCE: u64 = 5;
 }
 
 /// One PCG32 stream.

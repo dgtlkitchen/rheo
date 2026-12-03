@@ -149,12 +149,23 @@ godot-rheo/
 │       │   │   ├── core.rs
 │       │   │   ├── core/clock.rs
 │       │   │   ├── core/world_time.rs
-│       │   │   ├── core/timeline.rs
+│       │   │   ├── core/calendar.rs    dates and seasons; day 0 is 2027-06-01 (WX-31, WT-010)
+│       │   │   ├── core/timeline.rs    DayTimeline, Weather: one day's spells, climate and surface keyframes
 │       │   │   ├── core/state.rs       RheoState
-│       │   │   ├── core/presets.rs
-│       │   │   ├── core/schedule.rs
+│       │   │   ├── core/presets.rs     Preset, ScheduleData, Tags, FollowRule, PresetSet (WX-35)
+│       │   │   ├── core/schedule.rs    Config, Spell, Mix, DaySchedule: the spell generator (WT-010)
+│       │   │   ├── core/schedule/generate.rs  the anchor and the chain of spells after it
+│       │   │   ├── core/schedule/rules.rs  what may follow what
+│       │   │   ├── core/schedule/check.rs  dead ends, unreachable presets, spell lengths (WI-008)
+│       │   │   ├── core/climate.rs     temperature, rain-to-snow shift (WI-014, WI-015)
+│       │   │   ├── core/surface.rs     wetness, puddles, snow cover: the step (WI-002, WI-004)
+│       │   │   ├── core/curves.rs      Curve; the order of change within a transition (WI-602)
+│       │   │   ├── core/sources.rs     the fixed order of sources, pins (WI-010)
+│       │   │   ├── core/signals.rs     signals with hysteresis, rain classes (WI-017, WI-018)
+│       │   │   ├── core/values.rs      game-defined values (WI-019)
+│       │   │   ├── core/ambience.rs    the ambience layer (WI-020)
 │       │   │   ├── core/forecast.rs
-│       │   │   ├── core/state_at.rs
+│       │   │   ├── core/state_at.rs    state_at, weather_at, Core
 │       │   │   ├── data.rs
 │       │   │   ├── data/container.rs   OVCD front fields, versions, SHA-256 trailer, split/read/write (WT-077)
 │       │   │   ├── data/reader.rs      bounds-checked little-endian reads, each naming its field
@@ -185,6 +196,8 @@ godot-rheo/
 │       │   │   ├── rules_valve.rs      rules_fire.rs      determinism.rs
 │       │   │   ├── hash_properties.rs  SHA-256 proptest and insta snapshot (WT-090)
 │       │   │   ├── vectors/math.rs  rng.rs   inline golden reference values, included by math_vectors.rs and rng_vectors.rs via #[path] (WT-002)
+│       │   │   ├── schedule_year.rs    a simulated year: shares per weather type, no forbidden jump; prints the table (WT-010)
+│       │   │   ├── forecast_exact.rs   the forecast for the next hour against every tick (WT-010)
 │       │   │   └── snapshots/hash_properties__known_digests.snap   insta snapshot, committed (CI writes none) (WT-090)
 │       │   └── benches/
 │       │       ├── rules_at_caps.rs    divan
@@ -205,7 +218,7 @@ godot-rheo/
 │       │       ├── frozen.rs           frozen paths and names
 │       │       ├── tier.rs
 │       │       ├── profiling.rs        tracy zones (feature profiling)
-│       │       ├── core_api.rs         RheoCore, RheoState (RefCounted snapshot)
+│       │       ├── core_api.rs         RheoCore, RheoState (RefCounted snapshot), RheoSpell (forecast spell, WX-33)
 │       │       ├── gpu.rs
 │       │       ├── gpu/driver.rs  device.rs  resource.rs  texture.rs  buffer.rs
 │       │       ├── gpu/pipeline.rs  kernels.rs  dispatch.rs  probe.rs
@@ -306,7 +319,7 @@ godot-rheo/
 ├── tests/
 │   ├── itest/runner.tscn  runner.gd  rheo_itest.gdextension   headless tests: rheo_itest, then every test_*.gd (RQ-28, RQ-60)
 │   │   itest/rheo_test.gd              base of a GDScript test file
-│   │   itest/test_plugin_enable.gd  test_core_api.gd (RheoCore, RheoState: WT-002)  test_physics.gd (once per engine)
+│   │   itest/test_plugin_enable.gd  test_core_api.gd (RheoCore, RheoState, RheoSpell: WT-002, WT-010)  test_physics.gd (once per engine)
 │   │   itest/test_examples.gd          the menu and every example (WT-092)
 │   │   itest/physics_engine.gd         selects the engine of the next run (tests, CI)
 │   └── gpu/runner.tscn  runner.gd          windowed GPU test runner (WT-079)
