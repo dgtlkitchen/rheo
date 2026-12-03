@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Incremental data is useless from one runner to the next and would fill the cache.
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   headless:
     runs-on: ${{ inputs.os || 'ubuntu-latest' }}
@@ -26,6 +30,16 @@ jobs:
           lfs: true
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
+      - uses: ./.github/actions/rust-cache
+        id: cache
+        with:
+          mode: restore
+          name: godot
+          # The two triples are the universal macOS build.
+          targets: |
+            target/debug/
+            target/aarch64-apple-darwin/
+            target/x86_64-apple-darwin/
       - uses: ./.github/actions/setup-godot
       - name: Build librheo
         run: cargo xtask build
@@ -39,14 +53,28 @@ jobs:
       - name: Build rheo_itest
         run: |
           set -euo pipefail
-          cargo build --package rheo_itest --locked
-          mkdir -p tests/itest/bin
+          # On macOS the universal build used --target, which has a build folder of its own. Without
+          # the same --target here, the whole godot stack compiles once more.
+          out=target/debug
+          flags=()
           case "$RUNNER_OS" in
             Linux) lib=librheo_itest.so ;;
-            macOS) lib=librheo_itest.dylib ;;
+            macOS)
+              lib=librheo_itest.dylib
+              out=target/aarch64-apple-darwin/debug
+              flags=(--target aarch64-apple-darwin) ;;
             Windows) lib=rheo_itest.dll ;;
           esac
-          cp "target/debug/$lib" tests/itest/bin/
+          cargo build --package rheo_itest --locked ${flags[@]+"${flags[@]}"}
+          mkdir -p tests/itest/bin
+          cp "$out/$lib" tests/itest/bin/
+      # Saved before Godot runs, so a failing test keeps the build.
+      - uses: ./.github/actions/rust-cache
+        if: steps.cache.outputs.hit != 'true'
+        with:
+          mode: save
+          key: ${{ steps.cache.outputs.key }}
+          paths: ${{ steps.cache.outputs.paths }}
       - name: Import the project (fails on any engine or script error)
         run: |
           set -euo pipefail

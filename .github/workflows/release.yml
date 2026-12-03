@@ -39,12 +39,24 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest@${{ env.NEXTEST_VERSION }}
+      # Downloads only: what a release ships is compiled from the sources, never from cached objects.
+      - uses: ./.github/actions/rust-cache
+        id: cache
+        with:
+          mode: restore
+          name: release
       - name: Tests in the release profile (overflow behaves differently than in debug)
         run: cargo nextest run --workspace --release --locked --profile ci --no-tests=pass
       - name: clippy, the release variant without editor code
         run: cargo clippy -p rheo --no-default-features --locked -- -D warnings
       - name: Build both libraries of this platform
         run: cargo xtask package
+      - uses: ./.github/actions/rust-cache
+        if: steps.cache.outputs.hit != 'true'
+        with:
+          mode: save
+          key: ${{ steps.cache.outputs.key }}
+          paths: ${{ steps.cache.outputs.paths }}
       - uses: ./.github/actions/setup-godot
       - name: Load the editor-enabled library in headless Godot
         timeout-minutes: 15
