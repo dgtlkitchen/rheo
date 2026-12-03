@@ -26,8 +26,8 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 - [x] cargo-deny with the crate allow-list (RQ-07, RQ-20, RQ-21).
 - [x] cargo-nextest with `.config/nextest.toml` (default and ci profiles, JUnit), doctests, a first proptest and insta test in `rheo_sim` (RQ-15).
 - [x] `rheo_itest` loaded by `tests/itest/runner.tscn` in headless Godot (RQ-28).
-- [ ] CI on Windows x64, macOS universal and Linux x64, debug and release: fmt, clippy, deny, nextest, `cargo xtask check`, and a headless Godot run that loads the library.
-- [ ] A release job (`cargo xtask package`) that attaches the libraries for the three platforms with `LICENSE` (Apache-2.0) and `NOTICE` (RQ-02). The game vendors these (RQ-05).
+- [x] CI on Windows x64, macOS universal and Linux x64, debug and release: fmt, clippy, deny, nextest, `cargo xtask check`, and a headless Godot run that loads the library.
+- [x] A release job (`cargo xtask package`) that attaches the libraries for the three platforms with `LICENSE` (Apache-2.0) and `NOTICE` (RQ-02). The game vendors these (RQ-05).
 - [x] Frozen class names in `frozen_names.toml`: `RheoPhysics`, `RheoEnvEvents`.
 
 ## Done when
@@ -131,6 +131,19 @@ Not run in CI: `release.yml` (release-profile tests, release libraries, `xtask p
 
 All six attempts succeeded. All Actions caches of the repository together: 1930 MB. Not measured: macOS and Windows with a cache.
 
+### Release run (commit aafdb16, `release.yml`, tag `v0.1.0`)
+
+https://github.com/dgtlkitchen/rheo/actions/runs/47178695813: success on all jobs. This supersedes "Not run in CI: `release.yml`" above.
+
+| Job | Time | Release-profile nextest | Editor-enabled library, headless Godot | Release library, headless Godot |
+|---|---|---|---|---|
+| `libraries (ubuntu-22.04)` | 627 s | 77 of 77 | `rheo_itest` 0 failures, GdUnit4 14 cases 0 failures | `rheo_itest` 0 failures, GdUnit4 physics 1 case 0 failures |
+| `libraries (windows-latest)` | 1075 s | 77 of 77 | same | same |
+| `libraries (macos-latest)` | 1994 s | 77 of 77 | same | same |
+| `package` | 45 s | | `rheo-0.1.0.zip`, 79 files, from the three platforms' libraries | |
+
+Draft release https://github.com/dgtlkitchen/rheo/releases/tag/untagged-0fa6f83e34904f931e4d, target aafdb16, assets: `rheo-0.1.0.zip` (22583563 bytes, SHA-256 `27c786d0f5cda26a6529a70f1fdae6192c37ad9de83e7a7ea039135abd99751c`), `rheo-0.1.0.zip.sha256`, `SHA256SUMS`. `LICENSE` and `NOTICE` are tracked in `addons/rheo/`, and `package` packs every tracked file there. The assets were not downloaded, so the zip's contents were not opened. The Windows log has no `PeekNamedPipe` line. Also green on aafdb16: `rust`, `godot`, `lint`, `gpu-lavapipe`. The debug-profile Windows and macOS workflows last ran at 64dfc2e.
+
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R2 (TQ-13).
@@ -149,3 +162,4 @@ All six attempts succeeded. All Actions caches of the repository together: 1930 
 - 2026-12-03 — Claude Sonnet 5.5: after the orchestrator's push, started `windows.yml` and `macos.yml`; all runs pass (one macOS job rerun for runner capacity). Ticked the first Done-when. Stays `in_review`: Work 7 (release leg), Work 8 and the second Done-when are not proven in CI.
 - 2026-12-03 — Claude Sonnet 5.5: on the user's request, Rust caching in CI, in a window granted by the orchestrator: new `actions/rust-cache` (restore and save, `actions/cache@v4`); `rust.yml`, `godot.yml` and `gpu-lavapipe.yml` cache downloads and debug builds, `release.yml` downloads only. Also fixed: on macOS `rheo_itest` was built without `--target` and compiled gdext a third time (453 s of the 1326 s job in run 47165424777; 805 s was the two-slice `librheo`; on Linux the itest step took 1.9 s). actionlint and `xtask check` pass; `docker compose config` shows the lavapipe volume override. Not yet run in CI: no cache save or hit and no macOS timing is proven.
 - 2026-12-03 — Claude Sonnet 5.5: release run 47174461381 (`v0.1.0`, b9c001b) failed on Windows in the headless import of the editor-enabled library: the `godot_mcp` dev addon starts a Node sidecar in the editor, and Godot on Windows printed `ERROR:` lines (`PeekNamedPipe`, `sidecar.gd`) when it polled the pipes, which the step's log check rejects. Linux passed. The log does not say why the sidecar's pipes broke. The `windows` run 47165417944 had the same addon on and no such line, so it is intermittent and can hit that workflow too. Fix, not yet run in CI: `setup-godot` removes the addon's plugin and autoload from the checkout's `project.godot`; `godot.yml` compares with that copy after the import. `override.cfg` was tried first and the editor ignored it. Local, scratch project, M1, Godot 4.7.2: sidecar start reached once without the edit, not at all with it, `project.godot` unchanged by the import; actionlint passes.
+- 2026-12-03 — Claude Sonnet 5.5: release run 47178695813 on aafdb16 passed and created the draft release `v0.1.0`; Work 7 and 8 ticked. Stays `in_review`: the second Done-when (planted violations fail CI) has run only locally.
