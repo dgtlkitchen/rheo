@@ -1,0 +1,129 @@
+# GPU tests and the evidence protocol
+
+How Rheo checks its GPU code, and how a task records a GPU result (WT-079; technical spec §12; TQ-03, TQ-05, TQ-07, TQ-21).
+
+Headless Godot has no rendering device (spec E13). Kernel tests, image tests and cost runs therefore need a window and a GPU: the Apple Silicon Mac (TQ-03), or Linux on Mesa's lavapipe software Vulkan for correctness only (TQ-21).
+
+## Commands
+
+Always run them under the `gpu` lock. `gpu-test` and `bench` take the `godot` lock themselves, so the lock order is always `gpu`, then `godot`. Both rules are enforced:
+- `cargo xtask locked` names the locks it holds in `RHEO_HELD_LOCKS` for the command it starts;
+- `gpu-test` and `bench` refuse to run unless `gpu` is held;
+- `acquire` refuses a lock its caller already holds, instead of waiting for itself (for example `locked godot -- ... locked godot`).
+
+```sh
+cargo xtask locked build -- cargo xtask build                          # librheo must be built first
+cargo xtask locked gpu -- cargo xtask gpu-test                         # kernels and images, host driver
+cargo xtask locked gpu -- cargo xtask gpu-test --driver vulkan         # the same on MoltenVK (macOS)
+cargo xtask locked gpu -- cargo xtask gpu-test --bless                 # rewrite this back end's references
+cargo xtask locked gpu -- cargo xtask bench --driver vulkan            # cost run: 60 warm-up + 300 frames, 3 repeats
+docker compose -f docker/compose.yaml run --rm linux-gpu-test          # Linux, lavapipe, under Xvfb
+```
+
+What `gpu-test` does:
+
+1. It checks that `debug_draw_3d/settings/telemetry_state = 2` is set in the editor settings. It only reads the file. No window opens without the opt-out.
+2. It builds `rheo_itest`, and checks that `librheo` is built.
+3. Under the `godot` lock, it copies the `rheo_itest` library to `tests/itest/bin/`, imports the project headless (so new kernels are imported), and starts `tests/gpu/runner.tscn` with a 640×360 window that stays on top. An image run also gets `--fixed-fps 60`, so each frame advances the scene by exactly 1/60 s; a cost run never does.
+4. The runner fails at once if Godot runs another driver than the one asked for (a silent fallback, such as Vulkan to OpenGL 3).
+
+The runner prints one `PASS`, `FAIL` or `BLESSED` line per test. `BLESSED` means `--bless` wrote the reference instead of comparing; it is not a pass. The runner exits with the failure count, clamped to 255. It writes a JSON report to `$TMPDIR/rheo-gpu/<unix time>-<suites>.json`, or to the path given with `--out`. The report is outside the repository.
+
+`--driver` is `metal`, `vulkan` or `d3d12`. The default is the host's: Metal on macOS, D3D12 on Windows, Vulkan on Linux. The back end name in reports and reference files is one of these:
+
+- `metal`;
+- `moltenvk`: Vulkan on macOS;
+- `vulkan`;
+- `lavapipe`: Mesa's software Vulkan;
+- `d3d12`.
+
+## The suites
+
+| Suite | What it checks | Where |
+|---|---|---|
+| `kernels` | One kernel runs on a local device, is read back, and is compared with a CPU reference in Rust within a stated tolerance | Kernels in `tests/gpu/kernels/` (test-only) or `addons/rheo/shaders/compute/`; tests in `native/crates/rheo_itest/src/gpu/kernels.rs` |
+| `images` | A fixed scene renders into a 320×180 `SubViewport` for 12 frames and is compared with `tests/gpu/reference/<test>.<backend>.png` | Scenes in `tests/gpu/images/` or `examples/`; the list in `rheo_itest/src/gpu/images.rs` |
+| `cost` (`bench`) | Main-device timestamps per pass group; p50 and p95 over a fixed number of frames after a warm-up; repeated | `rheo_itest/src/gpu/cost.rs` |
+
+### Kernel tests
+
+- A kernel test names its tolerance in code, and the tolerance is printed in the result.
+- The bench's own kernel, `tests/gpu/kernels/wave_step.glsl` (16 damped wave steps on 64×64), uses 1e-5 absolute. Breaking it on purpose fails the test (WT-079 evidence).
+- WT-078 adds tests for the real kernels here, one function each, with the same pattern:
+  1. create a local device;
+  2. load the `RDShaderFile` and check the compile error;
+  3. dispatch, `submit`, `sync`, `buffer_get_data`;
+  4. compare with the reference.
+
+### Image tests
+
+- **One reference per test and back end.** `--bless` overwrites the file in place, so there is never more than one per pair. Review the new image before committing it.
+- **Where a failed capture goes:** a failed comparison writes the capture next to the report as `<test>.<backend>.actual.png`. It is overwritten on the next run and never lands in the repository.
+- **Tolerances:** the mean absolute channel difference (RGB, 0 to 255) and the share of pixels whose largest channel difference is over 8.
+  - Metal, MoltenVK, Vulkan and D3D12: mean ≤ 0.5, ≤ 0.1% of pixels.
+  - lavapipe: mean ≤ 1.5, ≤ 1% of pixels. [unverified] This tolerance has no measured basis yet. The planted 0.2 m box move measured 1.0174% on Metal, just over 1%, so lavapipe may miss changes that size. Set it from the first real CI difference.
+- **Test scenes:** nothing in them may depend on wall time or `TIME` (E15). A scene runs at the time set in the scene and is captured after a fixed number of frames.
+- **A reference that will not load:** if the file is a Git LFS pointer (never pulled), the failure says to run `git lfs pull` first, not `--bless`.
+- **Storage:** `tests/gpu/reference/` holds a `.gdignore`, so Godot does not import the PNGs. Git stores them through LFS (RQ-09, RQ-28).
+
+### Cost runs
+
+- **How the run records its work:** from `RenderingServer.frame_pre_draw` through `call_on_render_thread`. Each pass group is bracketed with `capture_timestamp("rheo:<group>:begin")` and `"rheo:<group>:end"`. Godot reports a frame's timestamps a few frames later (E5); each reported frame is read once.
+- **Drawn frames only:** a covered or minimised window draws no frames. Godot then stops resetting its timestamp list (observed as a 256-entry overflow after the first repeat, before the run moved to `frame_pre_draw` and the window stayed on top [M1]), so the run captures only in drawn frames, and the window stays on top.
+- **Metal has no timestamps in Godot 4.7.2.** Every GPU timestamp on the Metal driver reads 0 [M1, 2026-12-03]. The runner detects this and fails with a message.
+  - MoltenVK on the same M1 (`--driver vulkan`) reports real timestamps. **Until Godot 4.8, `bench` defaults to `--driver vulkan` on macOS** (the user, 2026-12-03: MoltenVK now, native Metal timestamps with 4.8). `--driver metal` still runs Metal, which fails with the zero-timestamp message. Remove the default when the project moves to Godot 4.8.
+  - **The cause:** Godot 4.7.2's Metal driver does not implement timestamps. `command_timestamp_write` is empty and the results are zero-filled (`drivers/metal/rendering_device_driver_metal.cpp`, 4.7.2-stable).
+  - **The fix upstream:** Godot `master` adds them with stage-boundary counter sampling (milestone 4.8). The M1 supports that sampling point.
+  - The M1 figures are MoltenVK figures until Godot's Metal driver reports timestamps.
+- **Scenes [unverified]:** `bench --scene res://...` opens a scene and measures every `rheo:<group>` pair it captures. As of 2026-12-03 it has run only with a scene that captures none, where it failed as intended. No scene with real pass groups has been measured yet.
+- **Frames:** the Frames column is the smallest number of frames any repeat actually measured. A group whose repeat measured fewer than `--frames` fails.
+- **Output:** p50 and p95 per pass group per repeat, the median over the repeats, and the spread of p50 across repeats. A spread of 10% or more is printed and must be written down.
+- **Rows:** the run prints rows in the cost-table format of WT-007:
+
+  | Pass group | Tier | p50 | p95 | Frames | Warm-up | Ratio to share |
+  |---|---|---|---|---|---|---|
+
+  - "Ratio to share" divides the M1 p50 by the module's Deck share in spec §5.11 (for example "0.4× of 1.8 ms").
+  - M1 figures are relative numbers. They never go in a Deck column (TQ-05).
+
+## The evidence protocol
+
+A GPU check that cannot run in CI records its result in the task file before the matching **Done when** box is ticked (spec §12).
+
+1. **Add one row per run** to the task's Evidence section:
+
+   | Machine | OS | GPU / driver | Godot | Commit | Command | Result |
+   |---|---|---|---|---|---|---|
+   | MacBookPro17,1 (M1) | macOS 27.3.0 | Apple M1, Metal 4.0 | 4.7.2-stable | `abc1234 + uncommitted` | `cargo xtask gpu-test` | 3 of 3 pass; kernel max error 3.4e-7 (tol 1e-5) |
+
+2. **Copy the values from the run.** The machine, OS, GPU, driver, Godot version, commit and command come from the run's `rheo_gpu:` lines or its JSON report. Do not retype them from memory.
+   - The commit is `git rev-parse --short HEAD`, with "+ uncommitted" if the working copy has changes.
+   - The result holds the numbers: errors against tolerances, image differences, p50 and p95.
+3. **A back end with no machine** gets a row whose Result reads **"not run: no machine (TQ-05)"**. Today that is D3D12, Windows Vulkan, the Steam Deck and Intel Macs (MoltenVK on x86_64, best effort, TQ-07). A Done-when item that needs such a back end is ticked only with that row, and its risk stays open.
+4. **A lavapipe result** proves correctness on Linux only, never speed (TQ-21).
+5. **A failing test is a result.** Record it. Never change a tolerance, a reference image or a kernel to make a run pass without saying so in the task's Log.
+
+## Linux: the Docker image
+
+`docker/linux.Dockerfile` is the reusable Linux test image, and `docker/compose.yaml` runs it. The image holds:
+
+- Ubuntu 24.04 on linux/amd64, the CI architecture, emulated on the Mac;
+- Mesa lavapipe, forced with `VK_ICD_FILENAMES`;
+- Xvfb;
+- Godot 4.7.2, with the same checksum as `.github/actions/setup-godot`;
+- Rust 1.100.0;
+- the Debug Draw 3D opt-out.
+
+How it runs:
+
+- The repository is mounted read-only and copied inside the container. The container never writes the host's `.godot/`, `target/` or libraries.
+- Reports go to `$RHEO_GPU_OUT`, which defaults to `$TMPDIR/rheo-gpu`.
+- `--bless` copies only `*.lavapipe.png` back to `tests/gpu/reference/`.
+- The CI job `gpu-lavapipe.yml` builds the same image and runs the same entry point.
+
+## Adding a test
+
+- **A kernel test:** a function in `rheo_itest/src/gpu/kernels.rs` that returns a `TestResult`, added to `run_all`. Give it a CPU reference and a stated tolerance, and check that a planted bug fails it.
+- **An image test:** a scene in `tests/gpu/images/` (or an example, TQ-22), added to `TESTS` in `images.rs`. Run `--bless` on each back end you have, review the images, and commit them through LFS.
+- **A pass group for cost runs:** capture `rheo:<group>:begin` and `rheo:<group>:end` on the main device in a drawn frame.
+- **A new file:** add it to `repository_layout.md` first (RQ-31).

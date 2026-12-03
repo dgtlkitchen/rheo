@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bmdshyb0ti4sa"
+path="res://.godot/imported/wave_step.glsl-13f99e0b919b76808f9bbda1c592562d.res"
+
+[deps]
+
+source_file="res://tests/gpu/kernels/wave_step.glsl"
+dest_files=["res://.godot/imported/wave_step.glsl-13f99e0b919b76808f9bbda1c592562d.res"]
+
+[params]
+

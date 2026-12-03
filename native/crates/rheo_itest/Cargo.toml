@@ -1,6 +1,6 @@
 [package]
 name = "rheo_itest"
-description = "Rust integration tests run inside headless Godot (RQ-28). Never shipped. Talks to Rheo through Godot's class API only, so it never registers Rheo's classes twice."
+description = "Rust integration tests run inside Godot (RQ-28): headless tests, and windowed GPU tests (WT-079). Never shipped. Talks to Rheo through Godot's class API only, so it never registers Rheo's classes twice."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

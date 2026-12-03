@@ -42,10 +42,47 @@ enum Command {
     },
     /// Run nextest, doctests, `GdUnit4` and `rheo_itest`.
     Test,
-    /// Run the windowed kernel and image tests.
-    GpuTest,
-    /// Run CPU benches and GPU cost runs.
-    Bench,
+    /// Run the windowed kernel and image tests (run under `locked gpu`).
+    GpuTest {
+        /// Suites, comma-separated: kernels, images.
+        #[arg(long, default_value = "kernels,images")]
+        suite: String,
+        /// The rendering driver (default: metal on macOS, d3d12 on Windows, vulkan on Linux).
+        #[arg(long, value_enum)]
+        driver: Option<gpu_test::Driver>,
+        /// Overwrite the reference images of this back end with fresh captures.
+        #[arg(long)]
+        bless: bool,
+        /// The JSON report path (default: $TMPDIR/rheo-gpu/<time>-<suites>.json).
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
+    /// Run GPU cost runs (run under `locked gpu`), or the CPU benches with `--cpu`.
+    Bench {
+        /// Run the divan and criterion benches instead of the GPU cost run.
+        #[arg(long)]
+        cpu: bool,
+        /// The rendering driver (default: the host's, except on macOS, where it is vulkan, i.e.
+        /// `MoltenVK`, until Godot 4.8: 4.7.2's Metal driver has no GPU timestamps).
+        #[arg(long, value_enum)]
+        driver: Option<gpu_test::Driver>,
+        /// Frames measured per repeat.
+        #[arg(long, default_value_t = 300)]
+        frames: u32,
+        /// Frames run before measuring.
+        #[arg(long, default_value_t = 60)]
+        warmup: u32,
+        /// Repeats of the measurement.
+        #[arg(long, default_value_t = 3)]
+        repeats: u32,
+        /// A scene to measure (every `rheo:<group>:begin/end` timestamp pair it captures)
+        /// instead of the bench's own kernel.
+        #[arg(long)]
+        scene: Option<String>,
+        /// The JSON report path (default: $TMPDIR/rheo-gpu/<time>-cost.json).
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
     /// Recompute the VERSION tree hash and write addons/rheo/VERSION.
     Hash {
         /// Compare VERSION with a fresh computation instead of writing it.
@@ -89,7 +126,50 @@ fn main() -> std::process::ExitCode {
         Command::Hash { check } => hash::run(&root, check),
         Command::Package { from } => package::run(&root, from.as_deref()),
         Command::Check { which } => check::run(&root, which),
-        Command::Test | Command::GpuTest | Command::Bench | Command::Gen | Command::NewExample => {
+        Command::GpuTest {
+            suite,
+            driver,
+            bless,
+            out,
+        } => gpu_test::run(
+            &root,
+            &gpu_test::Options {
+                suites: suite,
+                driver,
+                bless,
+                out,
+                extra: Vec::new(),
+                command: typed_command(),
+            },
+        ),
+        Command::Bench {
+            cpu,
+            driver,
+            frames,
+            warmup,
+            repeats,
+            scene,
+            out,
+        } => bench::run(
+            &root,
+            cpu,
+            &gpu_test::Options {
+                suites: "cost".to_owned(),
+                driver,
+                bless: false,
+                out,
+                extra: vec![
+                    format!("--frames={frames}"),
+                    format!("--warmup={warmup}"),
+                    format!("--repeats={repeats}"),
+                ]
+                .into_iter()
+                .chain(scene.map(|s| format!("--scene={s}")))
+                .collect(),
+                command: typed_command(),
+            },
+        ),
+        Command::Test | Command::Gen | Command::NewExample => {
             Err("not implemented yet; see docs/plans/repository_layout.md".to_owned())
         }
         Command::Locked { .. } => unreachable!("handled above"),
@@ -101,4 +181,10 @@ fn main() -> std::process::ExitCode {
             std::process::ExitCode::FAILURE
         }
     }
+}
+
+/// The command as typed, `cargo xtask ...`, for evidence rows.
+fn typed_command() -> String {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    format!("cargo xtask {}", args.join(" "))
 }

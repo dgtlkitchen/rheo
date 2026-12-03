@@ -1,0 +1,30 @@
+# The reusable Linux test image (TQ-21, WT-079). From the repository root:
+#
+#   docker compose -f docker/compose.yaml build linux-gpu-test
+#   docker compose -f docker/compose.yaml run --rm linux-gpu-test             # kernels and images
+#   docker compose -f docker/compose.yaml run --rm linux-gpu-test --bless     # write *.lavapipe.png
+#
+# Reports go to $RHEO_GPU_OUT (default: $TMPDIR/rheo-gpu, the same folder as on the Mac).
+# The cargo target and registry live in named volumes, so rebuilds are incremental.
+
+name: rheo
+
+services:
+  linux-gpu-test:
+    image: rheo-linux-gpu-test:4.7.2
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: linux.Dockerfile
+      platforms:
+        - linux/amd64
+    volumes:
+      - ..:/src:ro
+      - ../tests/gpu/reference:/refs
+      - ${RHEO_GPU_OUT:-${TMPDIR:-/tmp}/rheo-gpu}:/out
+      - linux-target:/cache/target
+      - linux-cargo-registry:/usr/local/cargo/registry
+
+volumes:
+  linux-target:
+  linux-cargo-registry:
