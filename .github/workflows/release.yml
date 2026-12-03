@@ -1,0 +1,38 @@
+# Builds the release libraries for three platforms and attaches them to a GitHub Release (RQ-05, RQ-17).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+          - os: windows-latest
+          - os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo xtask build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rheo-${{ matrix.os }}
+          path: addons/rheo/bin/release/
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      # `cargo xtask package` is a stub until WT-090; this job fails until then.
+      - run: cargo xtask package

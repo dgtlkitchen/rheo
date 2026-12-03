@@ -1,0 +1,1 @@
+//! Splash kit from events.

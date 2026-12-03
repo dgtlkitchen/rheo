@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bys1to724yht2"
+path="res://.godot/imported/floaters.glsl-1cdfeefe61c4ba85160feab64eff8c94.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/floaters.glsl"
+dest_files=["res://.godot/imported/floaters.glsl-1cdfeefe61c4ba85160feab64eff8c94.res"]
+
+[params]
+

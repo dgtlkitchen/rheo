@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ceqy1q1svok65"
+path="res://.godot/imported/advect.glsl-663879466f15ee729d4088e98e2e4f6f.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/advect.glsl"
+dest_files=["res://.godot/imported/advect.glsl-663879466f15ee729d4088e98e2e4f6f.res"]
+
+[params]
+

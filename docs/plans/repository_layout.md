@@ -1,0 +1,303 @@
+# Rheo repository layout
+
+The exact layout of the `godot-rheo` repository, with every directory and file agreed in [interview 24](../interviews/24_stack_and_layout.md) (`RQ-xx`). Each file below exists as a stub after scaffolding. A file that a later task fills in keeps its name. A new file is added here first.
+
+- **Status:** signed off 2026-12-03 (RQ-31).
+- **Conventions:** Rust modules use `foo.rs` + `foo/` (no `mod.rs`). Shader file names carry no `rheo_` prefix, but global shader parameter names do. Godot classes are `Rheo*`. Example scenes are `ex_nnn_<slug>.tscn`.
+
+## Stack in one table
+
+| Part | Choice | RQ |
+|---|---|---|
+| Engine | Godot 4.7.2 official, SHA-512 pinned in `.github/actions/setup-godot` | settled |
+| CPU code | Rust, edition 2024, toolchain 1.100.0 (`rust-toolchain.toml`), `godot =0.5.6` with `api-4-7` | RQ-03, RQ-04, RQ-14 |
+| GPU code | GLSL compute (`.glsl` imported as `RDShaderFile`, includes as `.glslinc`) and Godot shaders | RQ-10 |
+| GDScript | `plugin.gd`, example scripts, GdUnit4 tests only | RQ-03 |
+| CPU baseline | x86-64-v3 on x86_64, default on arm64; macOS universal | RQ-17 |
+| Release profile | opt-level 3, fat LTO, codegen-units 1, panic unwind, line tables | RQ-17 |
+| Tooling | `cargo xtask` (clap) | RQ-07, RQ-27 |
+| Tests | cargo-nextest, doctests, proptest, insta, divan, criterion, `rheo_itest` in headless Godot, GdUnit4 6.2.3, windowed GPU tests | RQ-15, RQ-20, RQ-28 |
+| Lints | rustfmt, clippy all+pedantic with deny lists, cargo-deny, gdtoolkit 4.3.3, xtask checks | RQ-16, RQ-18, RQ-27 |
+| Binaries | Git LFS from day one; release libraries on GitHub Releases | RQ-09 |
+| Licence | Apache-2.0 with NOTICE | RQ-02 |
+
+## Allow-listed crates
+
+| Crate | Version | Used in | Why |
+|---|---|---|---|
+| `godot` | =0.5.6, `api-4-7` | `rheo`, `rheo_editor`, `rheo_itest` | the bindings |
+| `sha2` | 0.11 | `rheo_sim` | file hashes, tree hash |
+| `ruzstd` | 0.9 | `rheo_sim` | `.ovcd` compression, pure Rust |
+| `thiserror` | 2 | all library crates | error enums |
+| `bytemuck` | 1.25 | `rheo` | Pod buffers for RenderingDevice uploads |
+| `smallvec` | 1.16 | `rheo_sim`, `rheo` | small lists in hot paths |
+| `tracy-client` | 0.19 | `rheo` (feature `profiling`) | CPU zones |
+| `clap` | 4 | `xtask` only | CLI |
+| `proptest` | 1.12 | dev | property tests |
+| `insta` | 1.49 | dev | snapshot tests |
+| `divan` | 0.1 | dev | micro-benches |
+| `criterion` | 0.8 | dev | statistical benches |
+
+Dev tools installed outside Cargo: `cargo-nextest` 0.9.152, `cargo-deny` 0.22.3, gdtoolkit 4.3.3 (CI only).
+
+## The tree
+
+```
+godot-rheo/
+├── .cargo/config.toml              alias xtask = "run -p xtask --", target-cpu per target
+├── .config/nextest.toml            default + ci profiles, JUnit output
+├── .editorconfig
+├── .gitattributes                  LFS patterns (RQ-09)
+├── .gitignore                      + /target/, addons/rheo/bin/*, /.agent_locks/, /reports/
+├── .mcp.json                       godot_mcp client config (served while the editor is open)
+├── .claude/
+│   ├── settings.json               PostToolUse hook: rustfmt after every .rs edit
+│   ├── hooks/rustfmt_on_edit.sh
+│   ├── skills/rheo-rust/SKILL.md   gdext patterns, crate boundaries, gdext API lookup
+│   ├── skills/rheo-sim/SKILL.md    determinism, units, data, vectors
+│   ├── skills/rheo-gpu/SKILL.md    RenderingDevice, shaders, globals, GPU tests, evidence
+│   ├── skills/rheo-verify/SKILL.md the exact check commands
+│   ├── skills/rheo-plan/SKILL.md   plan process, ids, revisions, task files
+│   ├── skills/debug-draw/SKILL.md  Debug Draw 3D use and telemetry check
+│   ├── skills/godot-mcp            symlink -> addons/godot_mcp/skills/godot-mcp
+│   └── agents/rheo-scout.md  rheo-implementer.md  rheo-reviewer.md  rheo-gpu-bench.md
+├── AGENTS.md                       shared rules for every agent and role (loaded by Claude Code; no CLAUDE.md)
+├── .github/
+│   ├── actions/setup-godot/action.yml      pinned Godot 4.7.2, DD3D telemetry opt-out
+│   └── workflows/
+│       ├── rust.yml                fmt, clippy, nextest, doctests, deny (3 OS)
+│       ├── godot.yml               build lib, GdUnit4 + rheo_itest headless (3 OS)
+│       ├── gpu-lavapipe.yml        kernel + image tests on Linux software Vulkan
+│       ├── lint.yml                gdlint/gdformat, xtask check (modules, names, references, size)
+│       └── release.yml             build 3 platforms, package, attach to GitHub Release
+├── Cargo.toml                      workspace: members, [workspace.package], [workspace.lints], profiles
+├── Cargo.lock
+├── rust-toolchain.toml             1.100.0, clippy, rustfmt, rust-src, rust-analyzer, 4 targets
+├── rustfmt.toml
+├── clippy.toml                     disallowed-methods / disallowed-types
+├── deny.toml                       licences, advisories, bans (allow-list)
+├── frozen_names.toml               classes, paths, globals, event kinds, data kinds (RQ-12)
+├── project.godot                   the one root project (RQ-01)
+├── icon.svg
+├── LICENSE                         Apache-2.0
+├── NOTICE
+├── README.md
+│
+├── addons/
+│   ├── README.md                   pins of the dev addons, telemetry opt-out, MCP note
+│   ├── rheo/                       shipped; covered by the VERSION tree hash
+│   │   ├── plugin.cfg
+│   │   ├── plugin.gd               enable/disable -> RheoEditorPlugin (RQ-29)
+│   │   ├── rheo.gdextension        librheo per platform, compatibility_minimum 4.7
+│   │   ├── VERSION                 version, commit, tree hash
+│   │   ├── LICENSE
+│   │   ├── NOTICE
+│   │   ├── README.md
+│   │   ├── bin/.gitkeep            build output (git-ignored): bin/debug/ (with editor tools), bin/release/ (without)
+│   │   ├── icons/rheo_rig.svg
+│   │   ├── textures/noise/.gitkeep generated by `cargo xtask gen noise`
+│   │   ├── audio/.gitkeep          generated by `cargo xtask gen audio`
+│   │   └── shaders/
+│   │       ├── globals.gdshaderinc
+│   │       ├── field.gdshaderinc
+│   │       ├── view_slot.gdshaderinc
+│   │       ├── sky.gdshader
+│   │       ├── water_surface.gdshader
+│   │       ├── gas_card.gdshader
+│   │       ├── flame_card.gdshader
+│   │       ├── precipitation.gdshader
+│   │       ├── floater.gdshader
+│   │       └── compute/
+│   │           ├── include/common.glslinc
+│   │           ├── include/layout.glslinc
+│   │           ├── shift.glsl          inject.glsl        ripples.glsl
+│   │           ├── advect.glsl         maccormack.glsl    divergence.glsl
+│   │           ├── pressure_rb.glsl    pressure_filter.glsl project.glsl
+│   │           ├── vorticity.glsl      scalars.glsl       flood_flux.glsl
+│   │           ├── flood_depth.glsl    film.glsl          binning.glsl
+│   │           ├── floaters.glsl       publish.glsl
+│   │           └── cloud_raymarch.glsl cloud_accumulate.glsl
+│   ├── gdUnit4/                    6.2.3, dev only, not vendored (RQ-08)
+│   ├── debug_draw_3d/              dev only, telemetry opt-out required
+│   └── godot_mcp/                  dev only, copied from godot-mcp
+│
+├── native/
+│   ├── README.md
+│   └── crates/
+│       ├── rheo_sim/               pure: no godot dependency (RQ-06)
+│       │   ├── Cargo.toml
+│       │   ├── src/
+│       │   │   ├── lib.rs
+│       │   │   ├── units.rs            Mm, MmPerTick, Tick, WorldMs, Q16, Turn16, Dir8, BodyId, OwnerId
+│       │   │   ├── error.rs            SimError
+│       │   │   ├── math.rs
+│       │   │   ├── math/int.rs         floor_div, posmod, checked/wrapping helpers
+│       │   │   ├── math/q16.rs
+│       │   │   ├── math/ivec.rs
+│       │   │   ├── math/trig.rs        integer sin/cos/atan2 over Turn16 (generated table)
+│       │   │   ├── math/isqrt.rs
+│       │   │   ├── rng.rs              PCG32 streams
+│       │   │   ├── hash.rs
+│       │   │   ├── hash/fnv.rs
+│       │   │   ├── hash/sha256.rs
+│       │   │   ├── core.rs
+│       │   │   ├── core/clock.rs
+│       │   │   ├── core/world_time.rs
+│       │   │   ├── core/timeline.rs
+│       │   │   ├── core/state.rs       RheoState
+│       │   │   ├── core/presets.rs
+│       │   │   ├── core/schedule.rs
+│       │   │   ├── core/forecast.rs
+│       │   │   ├── core/state_at.rs
+│       │   │   ├── data.rs
+│       │   │   ├── data/container.rs   OVCD header, versions, SHA-256 trailer
+│       │   │   ├── data/reader.rs
+│       │   │   ├── data/writer.rs
+│       │   │   ├── data/provenance.rs
+│       │   │   ├── data/compress.rs    none | zstd (ruzstd)
+│       │   │   ├── data/kind.rs
+│       │   │   ├── data/kinds.rs
+│       │   │   ├── data/kinds/wvol.rs  fcon.rs  spil.rs  fire.rs  spot.rs  grnd.rs
+│       │   │   ├── rules.rs            Rule trait, fixed order
+│       │   │   ├── rules/body.rs       QuantBody, Proxy
+│       │   │   ├── rules/registry.rs
+│       │   │   ├── rules/step.rs
+│       │   │   ├── rules/impulse.rs
+│       │   │   ├── rules/events.rs     EnvEvent, kind table v1
+│       │   │   ├── rules/env_state.rs
+│       │   │   ├── rules/caps.rs
+│       │   │   ├── rules/water_volume.rs
+│       │   │   ├── rules/force_cone.rs
+│       │   │   ├── rules/spill.rs
+│       │   │   ├── rules/valve.rs
+│       │   │   ├── rules/fire.rs
+│       │   │   ├── rules/fire/heat.rs  spread.rs  extinguish.rs  exposure.rs
+│       │   │   └── rules/queries.rs
+│       │   ├── tests/
+│       │   │   ├── math_vectors.rs     rng_vectors.rs     container_roundtrip.rs
+│       │   │   ├── rules_water_volume.rs  rules_force_cone.rs  rules_spill.rs
+│       │   │   ├── rules_valve.rs      rules_fire.rs      determinism.rs
+│       │   │   ├── vectors/.gitkeep    cross-platform golden vectors (*.toml)
+│       │   │   └── snapshots/.gitkeep  insta
+│       │   └── benches/
+│       │       ├── rules_at_caps.rs    divan
+│       │       ├── container_io.rs     criterion
+│       │       └── rng_hash.rs         divan
+│       │
+│       ├── rheo/                   the cdylib (crate-type cdylib + rlib; features editor, profiling)
+│       │   ├── Cargo.toml
+│       │   └── src/
+│       │       ├── lib.rs              crate docs, module list, links rheo_editor
+│       │       ├── entry.rs            the gdext entry point (unsafe impl, allowed here only)
+│       │       ├── prelude.rs
+│       │       ├── error.rs            RheoError -> godot_error!/godot_warn!
+│       │       ├── settings.rs         project settings
+│       │       ├── globals.rs          rheo_* global shader parameters
+│       │       ├── frozen.rs           frozen paths and names
+│       │       ├── tier.rs
+│       │       ├── profiling.rs        tracy zones (feature profiling)
+│       │       ├── core_api.rs         RheoCore
+│       │       ├── gpu.rs
+│       │       ├── gpu/driver.rs  device.rs  resource.rs  texture.rs  buffer.rs
+│       │       ├── gpu/pipeline.rs  kernels.rs  dispatch.rs  probe.rs
+│       │       ├── gpu/timestamps.rs  memory.rs  local.rs
+│       │       ├── field.rs            RheoField service
+│       │       ├── field/config.rs  layers.rs  window.rs  clock.rs  step.rs
+│       │       ├── field/ripples.rs  velocity.rs  pressure.rs  scalars.rs
+│       │       ├── field/flood.rs  film.rs  obstacles.rs
+│       │       ├── field/inputs.rs
+│       │       ├── field/inputs/disturbers.rs  events.rs  binning.rs
+│       │       ├── field/atlas.rs  publish.rs  view_slots.rs  rebuild.rs
+│       │       ├── sky.rs              RheoSky
+│       │       ├── sky/sun_moon.rs  stars.rs  atmosphere.rs  material.rs
+│       │       ├── sky/ambient.rs  fog.rs  lights.rs
+│       │       ├── clouds.rs           RheoClouds
+│       │       ├── clouds/cloud_map.rs  loops.rs  raymarch.rs  accumulate.rs
+│       │       ├── clouds/history.rs  shadows.rs  noise.rs  probe.rs
+│       │       ├── water.rs            RheoWater
+│       │       ├── water/surface.rs  bodies.rs  open_water.rs  river.rs
+│       │       ├── water/underwater.rs  splash.rs  jets.rs  wakes.rs
+│       │       ├── water/spill_play.rs  thick.rs
+│       │       ├── gas.rs              RheoGas
+│       │       ├── gas/containers.rs  cards.rs  loops.rs  presets.rs  mist.rs
+│       │       ├── floaters.rs         RheoFloaters
+│       │       ├── floaters/buffer.rs  spawn.rs  multimesh.rs  cheap_mode.rs
+│       │       ├── fire.rs             RheoFire (drawing only; rules in rheo_sim)
+│       │       ├── fire/flames.rs  sparks.rs  ground_fire.rs  scorch.rs
+│       │       ├── weather.rs          RheoWeather (stage 2)
+│       │       ├── weather/precipitation.rs  cover.rs  wind.rs  wetness.rs
+│       │       ├── weather/frost.rs  lightning.rs  audio.rs  tracks.rs
+│       │       ├── physics.rs          RheoPhysics
+│       │       ├── physics/bodies.rs  quantise.rs  step.rs  apply.rs
+│       │       ├── physics/env_events.rs  queries.rs  state_io.rs
+│       │       ├── physics/custom_rules.rs  disturbers.rs  data_load.rs
+│       │       ├── rig.rs              RheoRig (tool class; seed, day, time, weather, cover, wind, tier saved as authored start)
+│       │       ├── rig/node.rs  module.rs  children.rs  clock_input.rs  views.rs
+│       │       ├── rig/batches.rs  history.rs  cues.rs  autoload.rs
+│       │       ├── authoring.rs
+│       │       ├── authoring/water_volume.rs  force_cone.rs  spill_source.rs
+│       │       ├── authoring/valve.rs  gas_container.rs  fire_area.rs
+│       │       ├── authoring/floater_area.rs  ground_chunk.rs  water_body.rs
+│       │       ├── authoring/presets.rs
+│       │       ├── debug.rs            RheoDebug
+│       │       └── debug/budget_view.rs  field_viewer.rs  wire.rs  counters.rs  readback.rs
+│       │
+│       ├── rheo_editor/            linked into the cdylib under feature `editor`
+│       │   ├── Cargo.toml
+│       │   └── src/
+│       │       ├── lib.rs
+│       │       ├── plugin.rs           RheoEditorPlugin
+│       │       ├── studio.rs           main-screen "Rheo" studio
+│       │       ├── studio/sim_view.rs  controls.rs  takes.rs  bake_view.rs  budget.rs
+│       │       ├── panel.rs            bottom panel: bakes, staleness, bake-all
+│       │       ├── inspector.rs        bake / open-in-studio buttons, status, thumbnails
+│       │       ├── gizmos.rs
+│       │       ├── bake.rs             job queue, spread over frames
+│       │       └── bake/spill.rs  loops.rs  ground.rs  fire_graph.rs  provenance.rs
+│       │
+│       └── rheo_itest/             Rust tests inside headless Godot (never shipped)
+│           ├── Cargo.toml
+│           └── src/lib.rs  entry.rs  runner.rs  physics.rs  rig.rs  data_load.rs
+│
+├── xtask/
+│   ├── Cargo.toml
+│   └── src/
+│       ├── main.rs  godot.rs  build.rs  package.rs  test.rs  gpu_test.rs  locked.rs
+│       ├── bench.rs  hash.rs  new_example.rs
+│       ├── check.rs
+│       ├── check/modules.rs  names.rs  references.rs  file_size.rs
+│       ├── generate.rs             (`gen` is reserved in edition 2024)
+│       └── generate/noise.rs  audio.rs  trig_table.rs  checker.rs
+│
+├── examples/                       scenes only; docs pages in docs/examples/ (RQ-11)
+│   ├── main.tscn                   start scene listing every example
+│   ├── main.gd
+│   ├── _template/ex_template.tscn
+│   ├── _template/ex_template.gd    fixed camera path, start time, seed, title card
+│   ├── shared/checker.png          generated
+│   ├── shared/placeholder_materials.tres
+│   ├── 100_sky/ex_101_day_in_one_minute.tscn   stub (WT-092)
+│   ├── 200_weather/.gitkeep
+│   ├── 300_fog/.gitkeep
+│   ├── 400_water/.gitkeep
+│   ├── 500_thick_liquids/.gitkeep
+│   ├── 600_foliage_street/.gitkeep
+│   ├── 700_snow_sand/.gitkeep
+│   ├── 800_steam_smoke_dust/.gitkeep
+│   ├── 900_fire/.gitkeep
+│   └── 1000_tools/.gitkeep
+│
+├── tests/
+│   ├── itest/runner.tscn  runner.gd  rheo_itest.gdextension
+│   ├── gdunit/test_plugin_enable.gd  test_physics_godot.gd  test_physics_jolt.gd
+│   └── gpu/kernels/.gitkeep  images/.gitkeep  reference/.gitkeep
+│
+├── docs/
+│   ├── rust_style.md               code rules of RQ-16, RQ-18, RQ-19
+│   ├── examples/_template.md
+│   ├── examples/EX-101.md
+│   ├── interviews/                 20 to 24
+│   └── plans/                      plan, spec, tasks, research, ideas, this file
+│
+└── references/                     git-ignored, .gdignore (never committed)
+```

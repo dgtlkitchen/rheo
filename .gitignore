@@ -1,0 +1,21 @@
+# Third-party reference material we own but must never commit or ship.
+/references/
+
+# Godot
+.godot/
+*.import.tmp
+.DS_Store
+
+# Rust
+/target/
+
+# Built libraries (release libraries go to GitHub Releases, RQ-09)
+/addons/rheo/bin/*
+!/addons/rheo/bin/.gitkeep
+/tests/itest/bin/
+
+# Test and bench output
+junit.xml
+/.bench/
+/reports/
+/.agent_locks/

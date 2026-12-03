@@ -1,0 +1,31 @@
+[package]
+name = "rheo_sim"
+description = "Rheo's pure deterministic core: units, integer maths, core, data and environment rules. No Godot dependency."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+insta.workspace = true
+divan.workspace = true
+criterion.workspace = true
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "rules_at_caps"
+harness = false
+
+[[bench]]
+name = "container_io"
+harness = false
+
+[[bench]]
+name = "rng_hash"
+harness = false

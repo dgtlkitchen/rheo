@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bjx7ni45hp7ts"
+path="res://.godot/imported/ripples.glsl-2e1135d6fd207220036ab6e80624be3e.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/ripples.glsl"
+dest_files=["res://.godot/imported/ripples.glsl-2e1135d6fd207220036ab6e80624be3e.res"]
+
+[params]
+

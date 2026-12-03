@@ -1,0 +1,31 @@
+# gdlint/gdformat for the GDScript glue and Rheo's own checks (RQ-08, RQ-27).
+name: lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GDTOOLKIT_VERSION: "4.3.3"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install "gdtoolkit==${GDTOOLKIT_VERSION}" "setuptools<81"
+      - name: gdlint and gdformat (our GDScript only)
+        run: |
+          set -euo pipefail
+          files=$(git ls-files -- '*.gd' ':!addons/gdUnit4' ':!addons/debug_draw_3d' ':!addons/godot_mcp')
+          gdlint $files
+          gdformat --check $files
+      - name: Nothing under references/ is tracked
+        run: test -z "$(git ls-files references)"
+      # `cargo xtask check` (modules, frozen names, file size) joins here once WT-001 implements it.

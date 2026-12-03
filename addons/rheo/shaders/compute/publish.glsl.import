@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bg73ymkwnt07k"
+path="res://.godot/imported/publish.glsl-58094a0cfc97f69330ba2c1e4a61ab62.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/publish.glsl"
+dest_files=["res://.godot/imported/publish.glsl-58094a0cfc97f69330ba2c1e4a61ab62.res"]
+
+[params]
+

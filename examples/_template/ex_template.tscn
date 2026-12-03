@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://examples/_template/ex_template.gd" id="1"]
+
+[node name="ExTemplate" type="Node3D"]
+script = ExtResource("1")
+
+[node name="RheoRig" type="RheoRig" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 2, 8)
+
+[node name="Ground" type="CSGBox3D" parent="."]
+size = Vector3(40, 0.2, 40)
+
+[node name="TitleCard" type="Label" parent="."]
+text = "EX-000 · Example"

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bp3s6hiextfn5"
+path="res://.godot/imported/vorticity.glsl-c75ec74fea5bbd3369b1a165d3bc739d.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/vorticity.glsl"
+dest_files=["res://.godot/imported/vorticity.glsl-c75ec74fea5bbd3369b1a165d3bc739d.res"]
+
+[params]
+

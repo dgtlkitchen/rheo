@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b17pkexygwk7o"
+path="res://.godot/imported/scalars.glsl-29ec30a3e85533e13c28bc9cf6dc5a39.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/scalars.glsl"
+dest_files=["res://.godot/imported/scalars.glsl-29ec30a3e85533e13c28bc9cf6dc5a39.res"]
+
+[params]
+

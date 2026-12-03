@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ceiyc56x6dh3c"
+path="res://.godot/imported/pressure_filter.glsl-b9beeb109f6b823775f9de30f1e2ad92.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/pressure_filter.glsl"
+dest_files=["res://.godot/imported/pressure_filter.glsl-b9beeb109f6b823775f9de30f1e2ad92.res"]
+
+[params]
+

@@ -1,0 +1,67 @@
+# Rheo Cargo workspace (interview 24, RQ-03 to RQ-31). Layout: docs/plans/repository_layout.md.
+[workspace]
+resolver = "3"
+members = [
+    "native/crates/rheo_sim",
+    "native/crates/rheo",
+    "native/crates/rheo_editor",
+    "native/crates/rheo_itest",
+    "xtask",
+]
+default-members = ["native/crates/rheo_sim", "native/crates/rheo", "native/crates/rheo_editor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+publish = false
+
+# The allow-list (RQ-07, RQ-20, RQ-21, RQ-27). Adding a crate is a logged decision.
+# Crates are listed here ahead of use; a crate manifest adds one when its task needs it.
+[workspace.dependencies]
+godot = { version = "=0.5.6", features = ["api-4-7"] }
+sha2 = "0.11"
+ruzstd = "0.9"
+thiserror = "2"
+bytemuck = { version = "1.25", features = ["derive"] }
+smallvec = "1.16"
+tracy-client = { version = "0.19", default-features = false }
+clap = { version = "4", features = ["derive"] }
+proptest = "1.12"
+insta = "1.49"
+divan = "0.1"
+criterion = "0.8"
+rheo_sim = { path = "native/crates/rheo_sim" }
+rheo_editor = { path = "native/crates/rheo_editor" }
+
+# RQ-16. rheo_sim adds its own deny list in src/lib.rs.
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Enabled only in rheo_sim (crate attribute); floats are fine elsewhere.
+disallowed_methods = "allow"
+disallowed_types = "allow"
+# gdext generates many small accessors; #[must_use] on each is noise.
+must_use_candidate = "allow"
+
+# RQ-17.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+debug = "line-tables-only"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"

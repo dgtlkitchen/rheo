@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dr05v35h3ay33"
+path="res://.godot/imported/flood_flux.glsl-099f99d1755736a8a213bfe5da991067.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/flood_flux.glsl"
+dest_files=["res://.godot/imported/flood_flux.glsl-099f99d1755736a8a213bfe5da991067.res"]
+
+[params]
+

@@ -1,0 +1,26 @@
+[package]
+name = "rheo"
+description = "Rheo's Godot extension: GPU driver, field, sky, clouds, water, gas, floaters, fire, weather, physics adapter, rig, authoring and debug."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["editor"]
+# Links rheo_editor's classes into this library (RQ-24).
+editor = ["dep:rheo_editor"]
+# Tracy CPU zones (RQ-20). Off in release packages.
+profiling = ["dep:tracy-client", "tracy-client/enable"]
+
+[dependencies]
+godot.workspace = true
+rheo_editor = { workspace = true, optional = true }
+tracy-client = { workspace = true, optional = true }
+
+[lints]
+workspace = true

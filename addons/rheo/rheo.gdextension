@@ -1,0 +1,18 @@
+[configuration]
+
+entry_symbol = "rheo_init"
+compatibility_minimum = 4.7
+reloadable = true
+
+[libraries]
+
+macos.debug = "res://addons/rheo/bin/debug/librheo.dylib"
+macos.release = "res://addons/rheo/bin/release/librheo.dylib"
+windows.debug.x86_64 = "res://addons/rheo/bin/debug/rheo.dll"
+windows.release.x86_64 = "res://addons/rheo/bin/release/rheo.dll"
+linux.debug.x86_64 = "res://addons/rheo/bin/debug/librheo.so"
+linux.release.x86_64 = "res://addons/rheo/bin/release/librheo.so"
+
+[icons]
+
+RheoRig = "res://addons/rheo/icons/rheo_rig.svg"

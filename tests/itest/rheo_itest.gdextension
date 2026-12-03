@@ -1,0 +1,10 @@
+[configuration]
+
+entry_symbol = "rheo_itest_init"
+compatibility_minimum = 4.7
+
+[libraries]
+
+macos.debug = "res://tests/itest/bin/librheo_itest.dylib"
+windows.debug.x86_64 = "res://tests/itest/bin/rheo_itest.dll"
+linux.debug.x86_64 = "res://tests/itest/bin/librheo_itest.so"
