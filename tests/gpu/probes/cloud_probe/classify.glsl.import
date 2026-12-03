@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bj0wigda72btd"
+path="res://.godot/imported/classify.glsl-895b1c99873f9822462265466d09e45f.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/cloud_probe/classify.glsl"
+dest_files=["res://.godot/imported/classify.glsl-895b1c99873f9822462265466d09e45f.res"]
+
+[params]
+

@@ -304,6 +304,12 @@ godot-rheo/
 │       gpu/images/img_smoke.tscn           fixed synthetic image scene
 │       gpu/reference/<test>.<backend>.png  LFS; one per test per back end, overwritten in place by `gpu-test --bless`
 │       gpu/reference/.gdignore             Godot never imports the reference images
+│       gpu/probes/cloud_probe/probe.tscn  probe.gd           cloud cost probe scene, settings from env RHEO_CLOUD_PROBE (WT-081)
+│       gpu/probes/cloud_probe/probe_effect.gd                CompositorEffect: shadow map, classify, trace, reconstruct, timestamps
+│       gpu/probes/cloud_probe/probe_sky.gdshader             sky shader that composites the clouds by screen position
+│       gpu/probes/cloud_probe/noise.glsl  shadow.glsl  classify.glsl  trace.glsl  reconstruct.glsl
+│       gpu/probes/cloud_probe/style.glslinc  common.glslinc  density/bound/shading in the WX-29 interface shape
+│       gpu/probes/cloud_probe/radiance_check.tscn  radiance_check.gd   does a changed global refresh sky radiance? (spec §15.3)
 │
 ├── docs/
 │   ├── rust_style.md               code rules of RQ-16, RQ-18, RQ-19

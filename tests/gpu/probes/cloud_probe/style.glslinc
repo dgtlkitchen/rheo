@@ -1,0 +1,107 @@
+// Cloud cost probe (WT-081): the cloud "style", in the shape of the WX-29 interface:
+// a conservative bound, a density at a point, and the shading of a sample.
+// Our own code (research 14 §3.11, §4.1; TQ-27). Include after common.glslinc.
+
+layout(set = 0, binding = 1) uniform sampler3D noise_tex; // tiles every NOISE_TILE m
+layout(set = 0, binding = 2) uniform sampler2D coverage_tex; // tiles every COVERAGE_TILE m
+layout(set = 0, binding = 3) uniform sampler2D flow_tex; // tiles every FLOW_TILE m
+
+const float NOISE_TILE = 4000.0;
+const float COVERAGE_TILE = 30000.0;
+const float FLOW_TILE = 8000.0;
+const float SIGMA = 0.03; // extinction per m at density 1
+
+// Counters for the stats mode (debug only).
+uint g_noise_reads = 0u;
+
+// The 2D map: coverage in [0, 1] after the cover setting.
+float map_coverage(vec2 xz, float scale) {
+	float c = textureLod(coverage_tex, xz / (COVERAGE_TILE * scale), 0.0).r;
+	float cover = p.misc.y;
+	float threshold = 1.0 - cover;
+	return clamp((c - threshold) / max(cover, 0.01), 0.0, 1.0);
+}
+
+// Conservative bound: zero wherever the density is surely zero. Main layer: the column rises
+// higher where coverage is denser, so thin cover is a flat sheet near the base.
+float style_bound(float cov, float h) {
+	float top = mix(0.15, 1.0, cov);
+	float base_ramp = smoothstep(0.0, 0.07, h);
+	float top_ramp = 1.0 - smoothstep(top * 0.7, top, h);
+	return cov * base_ramp * top_ramp;
+}
+
+float read_noise(vec3 uvw) {
+	g_noise_reads += 1u;
+	vec4 n = textureLod(noise_tex, uvw, 0.0);
+	if (p.f_misc.y == 1) {
+		// Four channels combined here: shape plus three detail octaves.
+		return dot(n, vec4(0.55, 0.25, 0.13, 0.07));
+	}
+	return n.r; // pre-combined at generation
+}
+
+// Detail noise, optionally moved by the flow map with two phases blended (Vlachos 2010).
+float detail_noise(vec3 wp, vec3 stretch) {
+	vec3 uvw = wp * stretch / NOISE_TILE;
+	if (p.f_skip.y == 0) {
+		return read_noise(uvw);
+	}
+	vec2 flow = textureLod(flow_tex, wp.xz / FLOW_TILE, 0.0).rg * 0.05;
+	float t0 = fract(p.cam_pos.w * 0.05);
+	float t1 = fract(t0 + 0.5);
+	float w = abs(1.0 - 2.0 * t0);
+	float a = read_noise(uvw + vec3(flow.x, 0.0, flow.y) * t0);
+	float b = read_noise(uvw + vec3(flow.x, 0.0, flow.y) * t1 + 0.37);
+	return mix(a, b, w);
+}
+
+// Extinction per m at a point, given its bound and height fraction.
+float style_density(vec3 wp, float bound) {
+	if (bound <= 0.0) {
+		return 0.0;
+	}
+	float n = detail_noise(wp, vec3(1.0));
+	float d = clamp((n - (1.0 - bound)) / max(bound, 1e-3), 0.0, 1.0) * bound;
+	return d * SIGMA;
+}
+
+// The second, thin, high layer (WX-28 stand-in): a fixed sheet profile and stretched noise.
+float layer2_bound(vec3 wp, float h) {
+	float cov = map_coverage(wp.xz + vec2(9100.0, 3700.0), 2.0);
+	return cov * smoothstep(0.0, 0.3, h) * (1.0 - smoothstep(0.7, 1.0, h));
+}
+
+float layer2_density(vec3 wp, float bound) {
+	if (bound <= 0.0) {
+		return 0.0;
+	}
+	float n = read_noise(wp * vec3(0.25, 2.0, 1.0) / NOISE_TILE);
+	return clamp(n - (1.0 - bound), 0.0, 1.0) * SIGMA * 0.2;
+}
+
+// Henyey-Greenstein phase, mixed from a forward and a backward lobe.
+float hg(float cos_t, float g) {
+	float g2 = g * g;
+	return (1.0 - g2) / (12.566371 * pow(max(1.0 + g2 - 2.0 * g * cos_t, 1e-4), 1.5));
+}
+
+float phase(float cos_t) {
+	return mix(hg(cos_t, -0.25), hg(cos_t, 0.75), 0.75);
+}
+
+// Light scattered toward the viewer by one sample (per unit extinction).
+vec3 style_shade(float t_sun, float h, float cos_t, float local_od) {
+	vec3 sun_light = vec3(1.0, 0.97, 0.92) * p.sun.w;
+	vec3 ambient = mix(vec3(0.22, 0.27, 0.36), vec3(0.62, 0.68, 0.78), h);
+	float single = t_sun * phase(cos_t);
+	float multi;
+	if (p.f_misc.x == 0) {
+		// One extra octave: weaker extinction, flatter phase, less energy.
+		multi = 0.5 * pow(t_sun, 0.25) * mix(hg(cos_t, -0.12), hg(cos_t, 0.37), 0.75);
+	} else {
+		// Shape-based: brighter toward the top of the column and inside dense parts.
+		multi = 0.35 * h * (1.0 - exp(-local_od));
+	}
+	return sun_light * (single + multi) + ambient;
+}
