@@ -6,7 +6,11 @@
 //!   saves [`GameClock::world_ms`] and restores it on the next start. This is the clock for the
 //!   game's free roam.
 //! - [`UtcClock`]: world time derived from a UTC time the host passes in, so that every player
-//!   sees the same moment (WX-14). Offered as the default for hosts that want a shared world.
+//!   sees the same moment without any sync. An option for hosts that want a shared UTC world
+//!   (WX-14 before its revision R1 in interview 20).
+//!
+//! In multiplayer free roam, the host sends one start time (world ms) at join, and peers derive
+//! world time from the shared session tick through [`ticks_to_world_ms`] (WX-14 revision R1).
 //!
 //! Spots use an authored time; replays derive world time from their stored start and the replay
 //! tick through [`ticks_to_world_ms`]. All of them reach the core as plain integers.

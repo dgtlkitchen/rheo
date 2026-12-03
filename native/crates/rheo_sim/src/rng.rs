@@ -25,8 +25,8 @@ pub struct Pcg32 {
 }
 
 impl Pcg32 {
-    /// A stream seeded with `seed` on stream `stream`. Two streams with different `stream` ids
-    /// never overlap. Input range: any `seed` and `stream`.
+    /// A stream seeded with `seed` on stream `stream`. Only the low 63 bits of `stream` count:
+    /// ids that differ there give different sequences. Input range: any `seed` and `stream`.
     ///
     /// ```
     /// use rheo_sim::rng::Pcg32;

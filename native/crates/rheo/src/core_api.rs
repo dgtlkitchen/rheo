@@ -69,8 +69,10 @@ impl RheoCore {
 
 /// A read-only snapshot of the weather state (WI-001). Fractions are Q16 (65536 = 1.0); the wind
 /// is in millimetres per tick, Godot axes (`x` east, `z` south).
+///
+/// It has no constructor in GDScript: only `RheoCore` makes one (RQ-50).
 #[derive(GodotClass)]
-#[class(init, base = RefCounted)]
+#[class(no_init, base = RefCounted)]
 pub struct RheoState {
     inner: SimState,
 }

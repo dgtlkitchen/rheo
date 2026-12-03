@@ -16,7 +16,11 @@ use crate::units::{Dir8, MmPerTick, Q16, WorldMs};
 /// Keyframes per game day, one every three game hours.
 pub const KEYS_PER_DAY: usize = 8;
 /// Game milliseconds between keyframes.
-pub const KEY_SPACING: WorldMs = WorldMs(WorldMs::DAY.0 / 8);
+pub const KEY_SPACING: WorldMs = WorldMs(WorldMs::DAY.0 / KEYS_PER_DAY_I64);
+/// [`KEYS_PER_DAY`] as an `i64` and a `u64`, for the maths below.
+const KEYS_PER_DAY_I64: i64 = 8;
+const KEYS_PER_DAY_U64: u64 = 8;
+const _: () = assert!(KEYS_PER_DAY_I64 == 8 && KEYS_PER_DAY_U64 == 8 && KEYS_PER_DAY == 8);
 /// How far a keyframe's fractions stray from its preset: ±8 % (in Q16).
 const FRACTION_JITTER: i32 = 5_243;
 /// How far a keyframe's wind speed strays from its preset: ±25 % (in Q16).
@@ -42,7 +46,7 @@ impl DayTimeline {
             .ok_or(SimError::Overflow("DayTimeline::build"))?;
         let mut keys = [RheoState::default(); KEYS_PER_DAY + 1];
         for (index, slot) in (0_u64..).zip(keys.iter_mut()) {
-            *slot = if index < 8 {
+            *slot = if index < KEYS_PER_DAY_U64 {
                 keyframe(seed, day, index)?
             } else {
                 keyframe(seed, next, 0)?
