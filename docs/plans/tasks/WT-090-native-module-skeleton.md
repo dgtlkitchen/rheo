@@ -1,7 +1,7 @@
 ---
 id: WT-090
 title: "Native workspace: gdext build, determinism lints and CI on three platforms"
-status: in_review
+status: done
 stage: water
 where: ~/Repos/godot-rheo
 depends_on: [WT-001]
@@ -33,7 +33,7 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 ## Done when
 
 - [x] The library loads in a headless Godot run on all three CI platforms, and a trivial `RheoPhysics` node is created from GDScript.
-- [ ] A planted `f32` multiplication in `rheo_sim` and a planted `use godot::` in `rheo_sim` each fail CI.
+- [x] A planted `f32` multiplication in `rheo_sim` and a planted `use godot::` in `rheo_sim` each fail CI.
 
 ## Notes
 
@@ -144,6 +144,15 @@ https://github.com/dgtlkitchen/rheo/actions/runs/47178695813: success on all job
 
 Draft release https://github.com/dgtlkitchen/rheo/releases/tag/untagged-0fa6f83e34904f931e4d, target aafdb16, assets: `rheo-0.1.0.zip` (22583563 bytes, SHA-256 `27c786d0f5cda26a6529a70f1fdae6192c37ad9de83e7a7ea039135abd99751c`), `rheo-0.1.0.zip.sha256`, `SHA256SUMS`. `LICENSE` and `NOTICE` are tracked in `addons/rheo/`, and `package` packs every tracked file there. The assets were not downloaded, so the zip's contents were not opened. The Windows log has no `PeekNamedPipe` line. Also green on aafdb16: `rust`, `godot`, `lint`, `gpu-lavapipe`. The debug-profile Windows and macOS workflows last ran at 64dfc2e.
 
+### Planted violations in CI (branch `ci/wt090-planted-violations` from 9dabb10, since deleted)
+
+The user approved a temporary branch; the orchestrator pushed it from a scratch clone, cancelled its other runs and deleted it. No PR, nothing merged. This supersedes "have run only locally" above.
+
+| Plant in `rheo_sim/src/lib.rs` | Commit | `rust` run | Result |
+|---|---|---|---|
+| `pub fn planted(x: f32) -> f32 { x * 2.0 }` | 31bb4db | https://github.com/dgtlkitchen/rheo/actions/runs/47186765918 | clippy step fails: `disallowed type f32` (twice) and `floating-point arithmetic detected` |
+| `use godot::prelude::*;` (without the float) | 2e8d3f2 | https://github.com/dgtlkitchen/rheo/actions/runs/47186932611 | clippy step fails: `error[E0433]: cannot find module or crate godot` (`rheo_sim` has no `godot` dependency) |
+
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R2 (TQ-13).
@@ -163,3 +172,4 @@ Draft release https://github.com/dgtlkitchen/rheo/releases/tag/untagged-0fa6f83e
 - 2026-12-03 — Claude Sonnet 5.5: on the user's request, Rust caching in CI, in a window granted by the orchestrator: new `actions/rust-cache` (restore and save, `actions/cache@v4`); `rust.yml`, `godot.yml` and `gpu-lavapipe.yml` cache downloads and debug builds, `release.yml` downloads only. Also fixed: on macOS `rheo_itest` was built without `--target` and compiled gdext a third time (453 s of the 1326 s job in run 47165424777; 805 s was the two-slice `librheo`; on Linux the itest step took 1.9 s). actionlint and `xtask check` pass; `docker compose config` shows the lavapipe volume override. Not yet run in CI: no cache save or hit and no macOS timing is proven.
 - 2026-12-03 — Claude Sonnet 5.5: release run 47174461381 (`v0.1.0`, b9c001b) failed on Windows in the headless import of the editor-enabled library: the `godot_mcp` dev addon starts a Node sidecar in the editor, and Godot on Windows printed `ERROR:` lines (`PeekNamedPipe`, `sidecar.gd`) when it polled the pipes, which the step's log check rejects. Linux passed. The log does not say why the sidecar's pipes broke. The `windows` run 47165417944 had the same addon on and no such line, so it is intermittent and can hit that workflow too. Fix, not yet run in CI: `setup-godot` removes the addon's plugin and autoload from the checkout's `project.godot`; `godot.yml` compares with that copy after the import. `override.cfg` was tried first and the editor ignored it. Local, scratch project, M1, Godot 4.7.2: sidecar start reached once without the edit, not at all with it, `project.godot` unchanged by the import; actionlint passes.
 - 2026-12-03 — Claude Sonnet 5.5: release run 47178695813 on aafdb16 passed and created the draft release `v0.1.0`; Work 7 and 8 ticked. Stays `in_review`: the second Done-when (planted violations fail CI) has run only locally.
+- 2026-12-03 — Claude Sonnet 5.5: checked the logs of both planted-violation runs and that only `main` is left on the remote. Ticked the second Done-when and set `done`, as the orchestrator asked.
