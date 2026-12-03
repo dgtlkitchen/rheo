@@ -1,0 +1,18 @@
+# The Rust and headless Godot checks on macOS. Started by hand only: gh workflow run macos.yml
+name: macos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    uses: ./.github/workflows/rust.yml
+    with:
+      os: macos-latest
+  godot:
+    uses: ./.github/workflows/godot.yml
+    with:
+      os: macos-latest

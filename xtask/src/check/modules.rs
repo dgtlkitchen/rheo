@@ -4,7 +4,9 @@
 //! resolves each `crate::`, `super::` and `self::` path to the top-level module it names. A path
 //! into a module that the table does not allow is a violation. `rheo_editor::` may appear in
 //! `rheo` only at the crate root (`lib.rs`, `entry.rs`), and `rheo::physics` may name no engine
-//! server but `PhysicsServer3D`.
+//! server but `PhysicsServer3D`. `rheo_sim` may not name `f32` or `f64`, nor anything ending in
+//! `_f32` or `_f64`: a suffixed literal (`1.5_f32`) or a method that returns an inferred float
+//! (`as_secs_f64`) gets past clippy's type ban (spec §3).
 
 use std::path::{Path, PathBuf};
 
@@ -138,6 +140,15 @@ fn check_file(root: &Path, src: &Path, file: &Path, table: &Table, out: &mut Vio
         ));
     }
 
+    if table.src == RHEO_SIM.src {
+        for (offset, word) in words(&code).into_iter().filter(|(_, w)| is_float(w)) {
+            let line = line_of(&code, offset);
+            out.push(format!(
+                "{shown}:{line}: no floats in `rheo_sim` (found `{word}`, spec §3)"
+            ));
+        }
+    }
+
     if table.src == RHEO.src {
         if !is_root_file {
             for offset in find_word(&code, "rheo_editor") {
@@ -159,6 +170,16 @@ fn check_file(root: &Path, src: &Path, file: &Path, table: &Table, out: &mut Vio
             }
         }
     }
+}
+
+/// Whether `word` names a float type, ends in `_f32` or `_f64` (`as_secs_f64`, `5_f32`) or is a
+/// literal with a float suffix (`1f64`).
+fn is_float(word: &str) -> bool {
+    let suffixed = word.starts_with(|c: char| c.is_ascii_digit()) && !word.starts_with("0x");
+    ["f32", "f64"].iter().any(|t| {
+        word.strip_suffix(t)
+            .is_some_and(|head| head.is_empty() || head.ends_with('_') || suffixed)
+    })
 }
 
 /// Why `own` may not use `target`, or `None` if it may.
@@ -351,6 +372,23 @@ fn first_segments(after: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{RHEO, Table, forbidden, hidden_references, referenced_top_modules, strip};
+
+    #[test]
+    fn finds_float_types_and_suffixes() {
+        for float in [
+            "f32",
+            "f64",
+            "5_f32",
+            "1f64",
+            "as_secs_f64",
+            "from_secs_f32",
+        ] {
+            assert!(super::is_float(float), "{float}");
+        }
+        for other in ["i32", "0xf32", "buf32", "f320"] {
+            assert!(!super::is_float(other), "{other}");
+        }
+    }
 
     #[test]
     fn reports_aliases_and_macro_imports() {

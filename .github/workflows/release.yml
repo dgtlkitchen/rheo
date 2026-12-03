@@ -1,38 +1,108 @@
-# Builds the release libraries for three platforms and attaches them to a GitHub Release (RQ-05, RQ-17).
+# The release, started by a maintainer by hand: gh workflow run release.yml -f tag=v0.1.0
+# On each platform: release-profile tests, the two libraries of `cargo xtask package` (fat LTO), and a
+# headless Godot run of both. Then one job packs the zip and attaches it to a draft GitHub Release
+# (RQ-02, RQ-05, RQ-17).
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag, v followed by the workspace version.
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  NEXTEST_VERSION: "0.9.152"
 
 jobs:
-  build:
+  libraries:
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-          - os: windows-latest
-          - os: macos-latest
+        # The oldest Ubuntu runner, so that librheo.so needs no newer glibc than it must.
+        os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - name: Toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-      - run: cargo xtask build --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v7
         with:
-          name: rheo-${{ matrix.os }}
-          path: addons/rheo/bin/release/
-  package:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+          lfs: true
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
-      # `cargo xtask package` is a stub until WT-090; this job fails until then.
-      - run: cargo xtask package
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest@${{ env.NEXTEST_VERSION }}
+      - name: Tests in the release profile (overflow behaves differently than in debug)
+        run: cargo nextest run --workspace --release --locked --profile ci --no-tests=pass
+      - name: clippy, the release variant without editor code
+        run: cargo clippy -p rheo --no-default-features --locked -- -D warnings
+      - name: Build both libraries of this platform
+        run: cargo xtask package
+      - uses: ./.github/actions/setup-godot
+      - name: Load the editor-enabled library in headless Godot
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          cargo build --package rheo_itest --locked
+          mkdir -p tests/itest/bin addons/rheo/bin/debug
+          case "$RUNNER_OS" in
+            Linux) lib=librheo_itest.so ;;
+            macOS) lib=librheo_itest.dylib ;;
+            Windows) lib=rheo_itest.dll ;;
+          esac
+          cp "target/debug/$lib" tests/itest/bin/
+          cp target/package/libs/debug/* addons/rheo/bin/debug/
+          "$GODOT" --headless --path . --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|^ERROR:" import.log; then exit 1; fi
+          "$GODOT" --headless --path . res://tests/itest/runner.tscn
+          "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode
+      # The editor binary only loads the `.debug` entries, so the release library is put in that
+      # place. It has no editor classes, so only the runtime tests run.
+      - name: Load the release library in headless Godot
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          rm addons/rheo/bin/debug/*
+          cp target/package/libs/release/* addons/rheo/bin/debug/
+          "$GODOT" --headless --path . res://tests/itest/runner.tscn
+          "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit/test_physics_godot.gd --ignoreHeadlessMode
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rheo-libs-${{ matrix.os }}
+          path: target/package/libs/
+          if-no-files-found: error
+  package:
+    needs: libraries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - name: The tag matches the workspace version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: grep -qxF "version = \"${TAG#v}\"" Cargo.toml && [[ "$TAG" == v* ]]
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rheo-libs-*
+          merge-multiple: true
+          path: target/libs
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo xtask package --from target/libs
+      - name: Attach to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release create "$TAG" --draft --title "Rheo $TAG" --target "$GITHUB_SHA" --generate-notes \
+            target/package/rheo-*.zip target/package/rheo-*.zip.sha256 target/package/SHA256SUMS

@@ -30,9 +30,16 @@ enum Command {
         /// Build with the release profile.
         #[arg(long)]
         release: bool,
+        /// macOS only: build arm64 and `x86_64` and join them into one library (RQ-17).
+        #[arg(long)]
+        universal: bool,
     },
-    /// Package a release for three platforms.
-    Package,
+    /// Build this platform's release libraries, or with `--from` pack the release zip.
+    Package {
+        /// A folder with `release/` and `debug/` libraries of all platforms: write the zip.
+        #[arg(long)]
+        from: Option<std::path::PathBuf>,
+    },
     /// Run nextest, doctests, `GdUnit4` and `rheo_itest`.
     Test,
     /// Run the windowed kernel and image tests.
@@ -45,7 +52,7 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
-    /// Run Rheo's own checks: modules, names, references, size (or one of them, or `all`).
+    /// Run Rheo's own checks: modules, names, references, size, crates (or one, or `all`).
     Check {
         /// One check, or `all` for these plus fmt, clippy, deny and gdtoolkit.
         which: Option<check::Which>,
@@ -78,15 +85,11 @@ fn main() -> std::process::ExitCode {
     }
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let result = match cli.command {
-        Command::Build { release } => build::run(release),
+        Command::Build { release, universal } => build::run(release, universal),
         Command::Hash { check } => hash::run(&root, check),
+        Command::Package { from } => package::run(&root, from.as_deref()),
         Command::Check { which } => check::run(&root, which),
-        Command::Package
-        | Command::Test
-        | Command::GpuTest
-        | Command::Bench
-        | Command::Gen
-        | Command::NewExample => {
+        Command::Test | Command::GpuTest | Command::Bench | Command::Gen | Command::NewExample => {
             Err("not implemented yet; see docs/plans/repository_layout.md".to_owned())
         }
         Command::Locked { .. } => unreachable!("handled above"),
