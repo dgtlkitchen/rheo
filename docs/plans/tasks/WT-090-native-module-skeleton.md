@@ -133,6 +133,8 @@ All six attempts succeeded. All Actions caches of the repository together: 1930 
 
 ### Release run (commit aafdb16, `release.yml`, tag `v0.1.0`)
 
+A pipeline test only. The draft release and the library artifacts of both release runs were removed afterwards at the user's request (see Log), so the draft link below no longer resolves.
+
 https://github.com/dgtlkitchen/rheo/actions/runs/47178695813: success on all jobs. This supersedes "Not run in CI: `release.yml`" above.
 
 | Job | Time | Release-profile nextest | Editor-enabled library, headless Godot | Release library, headless Godot |
@@ -173,3 +175,4 @@ The user approved a temporary branch; the orchestrator pushed it from a scratch 
 - 2026-12-03 — Claude Sonnet 5.5: release run 47174461381 (`v0.1.0`, b9c001b) failed on Windows in the headless import of the editor-enabled library: the `godot_mcp` dev addon starts a Node sidecar in the editor, and Godot on Windows printed `ERROR:` lines (`PeekNamedPipe`, `sidecar.gd`) when it polled the pipes, which the step's log check rejects. Linux passed. The log does not say why the sidecar's pipes broke. The `windows` run 47165417944 had the same addon on and no such line, so it is intermittent and can hit that workflow too. Fix, not yet run in CI: `setup-godot` removes the addon's plugin and autoload from the checkout's `project.godot`; `godot.yml` compares with that copy after the import. `override.cfg` was tried first and the editor ignored it. Local, scratch project, M1, Godot 4.7.2: sidecar start reached once without the edit, not at all with it, `project.godot` unchanged by the import; actionlint passes.
 - 2026-12-03 — Claude Sonnet 5.5: release run 47178695813 on aafdb16 passed and created the draft release `v0.1.0`; Work 7 and 8 ticked. Stays `in_review`: the second Done-when (planted violations fail CI) has run only locally.
 - 2026-12-03 — Claude Sonnet 5.5: checked the logs of both planted-violation runs and that only `main` is left on the remote. Ticked the second Done-when and set `done`, as the orchestrator asked.
+- 2026-12-03 — Claude Sonnet 5.5: the user asked to retire and remove the 0.1.0 release: it only tested the pipeline and nothing is release worthy yet. Deleted the draft release `v0.1.0` with its three assets and the five `rheo-libs-*` artifacts of runs 47174461381 and 47178695813. No git tag had been created. Kept: `release.yml`, the run logs and the workspace version `0.1.0`.
