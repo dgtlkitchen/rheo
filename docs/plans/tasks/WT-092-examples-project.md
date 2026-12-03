@@ -38,3 +38,4 @@ Give Rheo one place where every effect can be seen, copied and tested ([examples
 
 - 2026-12-03 — Written after revision R5 of interview 23 (TQ-22 to TQ-25).
 - 2026-12-03 — Edits after interview 24 (RQ-01, RQ-09, RQ-11, RQ-27).
+- 2026-12-03 — The user made EX-101 (`examples/100_sky/ex_101_day_in_one_minute.tscn`) the project's `run/main_scene` "for now" (WT-079 session: "We need to make the 101 example scene the default scene for this project for now."). This task switches it back to `examples/main.tscn` when the catalogue lists the examples.

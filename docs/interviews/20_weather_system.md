@@ -261,3 +261,12 @@ _2026-12-02._
 [Interview 24](24_stack_and_layout.md) revision R2 changed one decision of this log:
 
 - **WX-27** "an autoload is optional" no longer holds. `Rheo` is an always-on engine singleton, a thin access point for game code with no state of its own; the rig node in the level stays the owner of the modules (RQ-38).
+
+## Revision R1 from WT-002: free roam on a saved game clock (2026-12-03)
+
+Asked in the WT-002 session; relayed verbatim.
+
+- The user, on the briefing: "1. Free roam should have a persistent faster time and not read the players utc real clock if that is what you meant." Also: "2. A spot is perfectly fine configured." and "3. Replays are also very fine this way."
+- Then asked "Keep free roam on a saved game clock, with a time sync at multiplayer join?" (options "Yes, saved clock" / "Use shared UTC"), with the trade-off explained: a saved clock needs the host to send one start time (world ms) when a player joins; UTC needed none. Answer: "Yes, saved clock".
+
+**WX-14 is revised:** free roam runs on a persistent game clock that the game saves and that may run faster than real time, not on the player's UTC clock. Weather stays a pure function of the seed and the world time. In multiplayer, the host sends one start time (world ms) at join, and peers derive world time from the shared session tick through `ticks_to_world_ms`; there is still no weather sync after that. The core ships both `GameClock` and `UtcClock`. Spots keep their authored time, and replays are unchanged. WI-023 ("seed and date from the player's own UTC clock") is superseded.

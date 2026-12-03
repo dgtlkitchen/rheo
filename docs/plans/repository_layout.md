@@ -65,11 +65,13 @@ godot-rheo/
 ├── .github/
 │   ├── actions/setup-godot/action.yml      pinned Godot 4.7.2, DD3D telemetry opt-out
 │   └── workflows/
-│       ├── rust.yml                fmt, clippy, nextest, doctests, deny (3 OS)
-│       ├── godot.yml               build lib, GdUnit4 + rheo_itest headless (3 OS)
-│       ├── gpu-lavapipe.yml        kernel + image tests on Linux software Vulkan
-│       ├── lint.yml                gdlint/gdformat, xtask check (modules, names, references, size)
-│       └── release.yml             build 3 platforms, package, attach to GitHub Release
+│       ├── rust.yml                fmt, clippy (debug + release variant), nextest, doctests, deny, xtask check (Linux; Windows/macOS by hand, RQ-42)
+│       ├── godot.yml               build lib, GdUnit4 + rheo_itest headless (Linux; Windows/macOS by hand, RQ-42)
+│       ├── gpu-lavapipe.yml        kernel + image tests on Linux software Vulkan, in docker/linux.Dockerfile
+│       ├── lint.yml                gdlint/gdformat, xtask check (modules, names, references, size, crates)
+│       ├── release.yml             manual only: build 3 platforms, package, attach to GitHub Release (RQ-41, RQ-42)
+│       ├── windows.yml             manual: rust.yml and godot.yml on Windows (WT-090)
+│       └── macos.yml               manual: rust.yml and godot.yml on macOS (WT-090)
 ├── Cargo.toml                      workspace: members, [workspace.package], [workspace.lints], profiles
 ├── Cargo.lock
 ├── rust-toolchain.toml             1.100.0, clippy, rustfmt, rust-src, rust-analyzer, 4 targets
@@ -82,6 +84,10 @@ godot-rheo/
 ├── LICENSE                         Apache-2.0
 ├── NOTICE
 ├── README.md
+│
+├── docker/
+│   ├── linux.Dockerfile            Ubuntu 24.04 (linux/amd64) + Mesa lavapipe + Xvfb + Godot 4.7.2 + Rust 1.100.0: the Linux GPU test image (TQ-21, WT-079)
+│   └── compose.yaml                `linux-gpu-test` service: runs `cargo xtask gpu-test --driver vulkan` under xvfb
 │
 ├── addons/
 │   ├── README.md                   pins of the dev addons, telemetry opt-out, MCP note
@@ -177,8 +183,9 @@ godot-rheo/
 │       │   │   ├── math_vectors.rs     rng_vectors.rs     container_roundtrip.rs
 │       │   │   ├── rules_water_volume.rs  rules_force_cone.rs  rules_spill.rs
 │       │   │   ├── rules_valve.rs      rules_fire.rs      determinism.rs
-│       │   │   ├── vectors/.gitkeep    cross-platform golden vectors (*.toml)
-│       │   │   └── snapshots/.gitkeep  insta
+│       │   │   ├── hash_properties.rs  SHA-256 proptest and insta snapshot (WT-090)
+│       │   │   ├── vectors/math.rs  rng.rs   inline golden reference values, included by math_vectors.rs and rng_vectors.rs via #[path] (WT-002)
+│       │   │   └── snapshots/hash_properties__known_digests.snap   insta snapshot, committed (CI writes none) (WT-090)
 │       │   └── benches/
 │       │       ├── rules_at_caps.rs    divan
 │       │       ├── container_io.rs     criterion
@@ -196,7 +203,7 @@ godot-rheo/
 │       │       ├── frozen.rs           frozen paths and names
 │       │       ├── tier.rs
 │       │       ├── profiling.rs        tracy zones (feature profiling)
-│       │       ├── core_api.rs         RheoCore
+│       │       ├── core_api.rs         RheoCore, RheoState (RefCounted snapshot)
 │       │       ├── gpu.rs
 │       │       ├── gpu/driver.rs  device.rs  resource.rs  texture.rs  buffer.rs
 │       │       ├── gpu/pipeline.rs  kernels.rs  dispatch.rs  probe.rs
@@ -255,9 +262,10 @@ godot-rheo/
 │       │       ├── bake.rs             job queue, spread over frames
 │       │       └── bake/spill.rs  loops.rs  ground.rs  fire_graph.rs  provenance.rs
 │       │
-│       └── rheo_itest/             Rust tests inside headless Godot (never shipped)
+│       └── rheo_itest/             Rust tests inside Godot, headless and windowed GPU (never shipped)
 │           ├── Cargo.toml
-│           └── src/lib.rs  entry.rs  runner.rs  physics.rs  rig.rs  data_load.rs
+│           ├── src/lib.rs  entry.rs  runner.rs  physics.rs  rig.rs  data_load.rs  gpu.rs
+│           └── src/gpu/kernels.rs  images.rs  cost.rs  report.rs   windowed GPU tests (WT-079)
 │
 ├── xtask/
 │   ├── Cargo.toml
@@ -265,12 +273,12 @@ godot-rheo/
 │       ├── main.rs  godot.rs  build.rs  package.rs  test.rs  gpu_test.rs  locked.rs
 │       ├── bench.rs  hash.rs  new_example.rs
 │       ├── check.rs
-│       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs
+│       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs  crates.rs
 │       ├── generate.rs             (`gen` is reserved in edition 2024)
 │       └── generate/noise.rs  audio.rs  trig_table.rs  checker.rs
 │
 ├── examples/                       scenes only; docs pages in docs/examples/ (RQ-11)
-│   ├── main.tscn                   start scene listing every example
+│   ├── main.tscn                   catalogue listing every example (WT-092); until then `run/main_scene` is EX-101 (user, 2026-12-03)
 │   ├── main.gd
 │   ├── _template/ex_template.tscn
 │   ├── _template/ex_template.gd    fixed camera path, start time, seed, title card
@@ -289,11 +297,16 @@ godot-rheo/
 │
 ├── tests/
 │   ├── itest/runner.tscn  runner.gd  rheo_itest.gdextension
-│   ├── gdunit/test_plugin_enable.gd  test_physics_godot.gd  test_physics_jolt.gd
-│   └── gpu/kernels/.gitkeep  images/.gitkeep  reference/.gitkeep
+│   ├── gdunit/test_plugin_enable.gd  test_physics_godot.gd  test_physics_jolt.gd  test_core_api.gd (RheoCore, RheoState: WT-002)
+│   └── gpu/runner.tscn  runner.gd          windowed GPU test runner (WT-079)
+│       gpu/kernels/wave_step.glsl          test-only kernel for the bench
+│       gpu/images/img_smoke.tscn           fixed synthetic image scene
+│       gpu/reference/<test>.<backend>.png  LFS; one per test per back end, overwritten in place by `gpu-test --bless`
+│       gpu/reference/.gdignore             Godot never imports the reference images
 │
 ├── docs/
 │   ├── rust_style.md               code rules of RQ-16, RQ-18, RQ-19
+│   ├── gpu_tests.md                GPU tests and the evidence protocol (WT-079)
 │   ├── examples/_template.md
 │   ├── examples/EX-101.md
 │   ├── interviews/                 20 to 24

@@ -35,3 +35,4 @@ Prove the core gives the same result on every platform the game ships on.
 - 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
 - 2026-12-03 — Technical edits after interview 23 (TQ-10): headless scope.
 - 2026-12-03 — Edits after interview 24 (RQ-15).
+- 2026-12-03 — Interview 24 R4 (RQ-49, RQ-50): golden state hashes key on (seed, day, time_of_day_ms); `RheoState.checksum()` is the small hash call.

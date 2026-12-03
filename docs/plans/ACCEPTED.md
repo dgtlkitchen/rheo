@@ -101,7 +101,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-013 | Fixed phases each tick | stage 1 | Accepted | 11.3 | WT-002 |
 | WI-017 | Signals with thresholds and hysteresis | stage 2 | Past tense, fixed order | 11.3 | WT-010 |
 | WI-018 | Rain strength in weather-service classes | stage 2 | Drizzle, light, moderate, heavy, storm | 11.3 | WT-010 |
-| WI-023 | Seed and date from the player's own UTC clock | stage 1 | Works offline; no server needed, because free skating is never ranked | 11.3 | WT-002 |
+| WI-023 | Seed and date from the player's own UTC clock | stage 1 | Works offline; no server needed, because free skating is never ranked. Superseded: free roam uses a saved game clock (WX-14 revised, interview 20) | 11.3 | WT-002 |
 | WI-024 | No save data for weather | stage 1 | Recomputed from the clock | 11.3 | WT-002 |
 | WI-025 | Every module handles a time jump | stage 1 | Replay seek and spot start land on the right values | 11.3 | WT-002 |
 | WI-109 | Fog ladder | stage 1 | Height and distance fog on every preset; volumetric fog on High and up; screen-space moving fog below that in stage 2 | 11.3 | WT-006, WT-018 |

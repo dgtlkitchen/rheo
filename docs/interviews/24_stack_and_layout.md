@@ -446,3 +446,79 @@ Reading: the §5.4 grid rows shift as agreed, but feature gates keep their tier 
 
 - Code: `native/crates/rheo/src/settings.rs`, `tier.rs`, `entry.rs`, `rig.rs`, `rig/autoload.rs`, `rig/node.rs`; `tests/gdunit/test_plugin_enable.gd`; `frozen_names.toml`.
 - Plan: `docs/plans/technical_spec.md` (§2.3, §2.3.1 new, §5.4, §5.11), `docs/plans/README.md` (decisions table, pending game-plan revisions), `docs/plans/ACCEPTED.md` (WI-603, WI-617), `docs/plans/examples.md` (EX-303), `docs/plans/ideas/07_plugin_tooling.md` (WI-617 status), interviews 20, 21 and 23 (notes), tasks WT-001 (Work item 2 wording, evidence, Log), WT-006, WT-007, WT-008, WT-014, WT-015, WT-018, WT-044, WT-065, WT-077 and WT-082 (gates and Log lines); `docs/plans/ACCEPTED.md` (WI-109, WI-201, WI-213, WI-510), `docs/plans/README.md` (rain row), spec §5.2 (MacCormack). The idea files keep their wording; the ledger rows carry the change.
+
+## Revision R3: the release package, CI split and tool versions (WT-090, 2026-12-03)
+
+Builds on R2. Asked in the WT-090 User Briefing. The questions were a table in the briefing and the answers a numbered list in the user's next message, not the question tool. Relayed verbatim by the WT-090 session.
+
+Checked before the questions:
+- A game's editor loads the library from `bin/debug/`. A package with release libraries only has nothing there, and the release library carries no `RheoEditorPlugin` (RQ-24, RQ-29).
+- WT-090's CI ran fat-LTO release builds and release-profile tests on every push, on Windows, macOS and Linux.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R3.1 (WT-090 Q1) | "A game's editor looks for `bin/debug/`. A release-only package has nothing there, and the release library has no `RheoEditorPlugin`. What goes in the zip?" | Both; release only | "**Both:** release libraries without editor code for exports, plus optimised editor-enabled ones in `bin/debug/`. This needs a revision in interview 24. The editor libraries are outside the `VERSION` hash, so only the SHA-256 list pins them. The alternative, release only, means the plugin cannot be enabled in the game's editor." | "Q1: Agreed, implement your recommendation." |
+| R3.2 (WT-090 Q2) | How is the crate allow-list enforced? | A cargo-deny rule for `godot` wrappers plus a new `cargo xtask check crates` | That | "Q2: Agreed." |
+| R3.3 (WT-090 Q3) | Install cargo-deny 0.22.3 and cargo-nextest 0.9.152? | Yes; no | Yes | "Q3: Yes. In general I would think the latest versions of all dependencies and a check of each crate's features would be ideal before we dive too deep into the production." |
+| R3.4 (not asked) | CI cost and platforms | — | — | "9. fat LTO and release-profile tests do not need to run in automated CI, that can be a manual step before a maintainer cuts a release." and "10. Running windows and mac in CI should each be its own workflow that needs to be triggered manually instead." |
+
+Reading: the package serves both the game's export and its editor. Automated CI runs on Linux only; Windows and macOS each get a manually triggered workflow, and the release-profile checks become a manual step before a release. The user's remark on dependency versions is a direction for the WT-090 audit, not a bump decided here. Still open, not decided: public or private repository, ARM platforms, dependency trims and bumps, system zip or a zip crate, a manual release trigger.
+
+Agreed (signed off 2026-12-03):
+- **RQ-41** The release zip holds the release libraries (no editor code, for exports) in `bin/release/` and optimised editor-enabled libraries in `bin/debug/`, for every platform. `VERSION`'s tree hash does not cover `bin/debug/`; the package's SHA-256 list pins both sets. Revises the "Releases" line of spec §2.5.
+- **RQ-42** Automated CI runs on Linux. Windows and macOS each have their own manually triggered workflow (`windows.yml`, `macos.yml`). Fat-LTO release builds and release-profile tests are a manual step a maintainer runs before cutting a release. Revises the "Checks … on all three platforms" line of spec §2.5.
+- **RQ-43** The crate allow-list is enforced by cargo-deny (with `wrappers` for `godot`) and by `cargo xtask check crates`. The tools are cargo-deny 0.22.3 and cargo-nextest 0.9.152. Before production, WT-090 audits every dependency for its latest version and its features; each bump or trim is put to the user.
+
+Applied edits:
+- `docs/plans/technical_spec.md` §2.5 (Checks, Releases); `docs/plans/README.md` (the game-build row and a pending game-plan revision).
+- The WT-090 session edits the workflows, `repository_layout.md` rows, the `rheo-verify` skill and its task file.
+
+### Revision R3, round 2 (2026-12-03)
+
+Asked through the question tool in the orchestrator session after WT-090 made both release choices as recommendations.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R3.5 | Does `release.yml` run only when started by hand, and does the package use the system zip tool? | Manual + system zip; tag trigger + system zip; manual + zip crate | Manual + system zip | "Manual + system zip (Recommended)" |
+| R3.6 | Visibility of `dgtlkitchen/rheo`, created with the `gh` CLI once WT-090 is verified | Private; public | Private | "Public" |
+
+Agreed:
+- **RQ-44** `release.yml` runs only through `workflow_dispatch`; no tag starts it. `cargo xtask package` builds the zip with the system `zip` tool; no zip crate is added.
+- **RQ-45** The repository is `dgtlkitchen/rheo` on GitHub, public. The orchestrator creates it and pushes `main` once WT-090 is verified (the user, WT-090 Q6 and R3.6).
+
+Applied edits: `docs/plans/technical_spec.md` §2.5 (Releases).
+
+Also asked in the WT-090 session, relayed verbatim: "Keep the newer GitHub Actions versions I used in the new workflows?" Answer: "Keep them".
+- **RQ-46** The workflows WT-090 wrote use `actions/checkout@v7`, `actions/setup-python@v7`, `actions/upload-artifact@v7` and `actions/download-artifact@v8`. The approval covers only these four; bumping any other action (for example `actions/cache` in `setup-godot`, or the actions in `gpu-lavapipe.yml`) is put to the user (RQ-43).
+
+Asked through the question tool in the orchestrator session after the WT-090 review (2026-12-03):
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R3.7 | Where does the package's `SHA256SUMS` go? | Inside `addons/rheo/`; the zip root | Inside `addons/rheo/` | "Inside addons/rheo/ (Recommended)" |
+| R3.8 | A game's debug export loads the `.debug` entries and so ships the editor-enabled library. Acceptable? | Accept for debug exports; keep editor code out of all exports | Accept | "Accept for debug exports (Recommended)" |
+
+- **RQ-47** The package writes `addons/rheo/SHA256SUMS`, which travels with the addon and stays out of the tree hash like `VERSION`.
+- **RQ-48** A game's debug export may carry the editor-enabled library from `bin/debug/`; release exports carry only `bin/release/` with no editor code (RQ-41).
+
+## Revision R4: the core API of WT-002 (2026-12-03)
+
+Asked in the WT-002 User Briefing; the answers were relayed verbatim by the WT-002 session.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R4.1 | What does `tick` in `state_at(seed, day, tick)` mean: a world tick within the day, at 120 per second…? | — | — | "4. Can we not use the normal godot tick in process? i think we are overcomplicating but i like to be proven wrong." |
+| R4.2 | "Shall the core API take time of day in ms instead of ticks?" | Yes; no | Yes | "Yes, use ms", then "Wait quick check before we use ms. Is this still fully deterministic if we are not using ticks?" and, after the answer, "Handle the implementation of WT-002 but do the ms switch as well." |
+| R4.3 | Is `RheoState` a Dictionary or a class? | RefCounted class; Dictionary | — | "2. I prefer RheoState as a refcounted class." |
+| R4.4 | Where does the Godot preset Resource live? | Core preset tables and `RheoCore` methods now, the Resource class in `authoring/presets.rs` later; all in WT-002 | The first | "1. Do the godot preset resource as recommended." |
+| R4.5 | Where do the golden reference values live? | Inline Rust; TOML files | Inline | "3. I agree with the reference values inline but place them in a nested vectors directory as math.rs and rng.rs." |
+
+Reading: time of day is an integer count of world milliseconds, so the core stays integer-only and deterministic; ticks still drive the simulation, and `ticks_to_world_ms` converts between them.
+
+Agreed:
+- **RQ-49** `RheoCore.state_at(seed: int, day: int, time_of_day_ms: int) -> RheoState`. Time of day is integer world milliseconds; simulation ticks convert through `ticks_to_world_ms`.
+- **RQ-50** `RheoState` is a `RefCounted` snapshot class in `rheo/src/core_api.rs` with integer getters and a `checksum()`.
+- **RQ-51** WT-002 ships the preset tables in `rheo_sim::core::presets` and the `RheoCore` methods. The Godot preset Resource with "save current state as preset" lives in `rheo/src/authoring/presets.rs` and is built by WT-008 (editor preview).
+- **RQ-52** Golden reference values are inline Rust in `rheo_sim/tests/vectors/math.rs` and `rng.rs`, included by `math_vectors.rs` and `rng_vectors.rs`.
+
+Applied edits: `docs/plans/technical_spec.md` §2.3; `docs/plans/repository_layout.md` (vectors, `core_api.rs`); tasks WT-003 and WT-008 (Log lines).

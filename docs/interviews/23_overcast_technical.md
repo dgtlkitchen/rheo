@@ -409,3 +409,29 @@ _2026-12-03, after the handover of TQ-24 (the game's orchestrator created the ga
 [Interview 24](24_stack_and_layout.md) revision R2 changed the tiers:
 
 - **TQ-02** stands: 6 ms of 14 ms on the Steam Deck. The Deck runs the **Low** tier, so the budget is measured on Low; there is no Deck tier (RQ-39).
+
+## Revision R6: Metal gives no GPU timing on Godot 4.7.2
+
+_2026-12-03, found by WT-079._
+
+**Checked before the question.**
+- On the M1 with Godot 4.7.2, the Metal driver returns 0 for every `capture_timestamp` GPU time, and Godot's own `viewport_get_measured_render_time_gpu` also reads 0 [M1, WT-079].
+- On the same M1, Vulkan through MoltenVK (`--rendering-driver vulkan`) returns real timestamps; the viewport timer read 0.35 to 0.54 ms [M1, WT-079].
+- E11 and spec §12 assumed timestamps on the main device work on every back end.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R6.1 | How is the Metal finding recorded? | An engine fact, with Mac cost runs on MoltenVK; the fact only, revisit later | Engine fact and MoltenVK cost runs | "Engine fact + MoltenVK costs (Recommended)" |
+
+The user gave the same answer in the WT-079 session, to "Accept MoltenVK as the M1 cost-run driver while Metal timestamps read 0?": "Yes, use MoltenVK".
+
+The user then revised it in the WT-079 session, verbatim: "I think using vulkan on mac needs to be one benchmark and not the replacement. We need to investigate why the metal gpu reports 0 timestamps first instead of directly adding vulkan only."
+
+WT-079 investigated, reading Godot's source: 4.7.2's Metal driver stubs out timestamps (`drivers/metal/rendering_device_driver_metal.cpp`, lines 2342 to 2355), and the fix is upstream in the 4.8 milestone (PRs #121392 and #125196) [unverified until 4.8 ships]. The user's final answer, verbatim: "MoltenVK and wait for 4.8 but keep vulkan as "-- driver vulkan" but default to it on the mac temporarily as 4.8 is releasing soon. Update AGENTS.md so agents know of that behaviour."
+
+**Reading.** Metal stays a first-class back end. Kernel and image tests run on Metal. Until the project moves to Godot 4.8, `cargo xtask bench` defaults to `--driver vulkan` (MoltenVK) on macOS; `--driver metal` still runs and fails with the zero-timestamp message. Mac cost rows name the driver, so they read as MoltenVK figures.
+
+**Agreed:**
+- **TQ-26** Godot 4.7.2's Metal driver has no GPU timestamps (spec E23). Until Godot 4.8, `cargo xtask bench` defaults to `--driver vulkan` on macOS, and Mac cost rows are labelled as MoltenVK figures. Kernel and image tests stay on Metal. The default is removed with the 4.8 upgrade (comment in `xtask/src/bench.rs`), and Metal cost runs are then rerun.
+
+**Applied edits:** `docs/plans/technical_spec.md` (E11, new E23, §12); `AGENTS.md` (Commands); `.claude/agents/rheo-gpu-bench.md` and `.claude/skills/rheo-verify/SKILL.md` (cost runs default to MoltenVK until 4.8).

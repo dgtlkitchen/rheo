@@ -32,7 +32,7 @@ The engineering contract for Rheo: how the plugin is built, how the game uses it
 | E8 | Global shader parameters can be `sampler2D`, `sampler2DArray`, `sampler3D`, `samplerCube` and external samplers; the globals buffer is 65,536 bytes | [M1] | One include can read the field from any spatial, particle, sky or fog shader |
 | E9 | `RenderingServer.call_on_render_thread`, `is_on_render_thread` and the signals `frame_pre_draw` and `frame_post_draw` exist | [API] | The GPU driver schedules its work once per frame from `frame_pre_draw` (§5.1) |
 | E10 | The project's thread model is "Safe" (value 1 of "Unsafe, Safe, Separate") | [M1] | Code must still work under "Separate": nothing touches the main device outside the render thread |
-| E11 | `RenderingDevice.capture_timestamp` and the timestamp readers exist | [API] | Every GPU cost in this plan comes from timestamps on the main device, not from wall clock |
+| E11 | `RenderingDevice.capture_timestamp` and the timestamp readers exist | [API] | Every GPU cost in this plan comes from timestamps on the main device, not from wall clock. On Metal 4.7.2 they read 0 (E23), so until Godot 4.8 Mac costs are measured on Vulkan through MoltenVK (TQ-26) |
 | E12 | `RenderingServer.multimesh_get_buffer_rd_rid` and `multimesh_get_command_buffer_rd_rid` exist | [API] | Compute can write floater transforms into a MultiMesh directly, with no readback (§5.10) |
 | E13 | Godot started with `--headless`, and also with `--display-driver headless`, has no rendering device; a script run with a window has both a main and a local device | [M1] | GPU tests cannot run in hosted CI. They run on a machine with a GPU and a display (§12) |
 | E14 | Automatic barriers: `RenderingDevice.barrier()` is deprecated and does nothing; `compute_list_add_barrier` exists | [R09], [API] | Dependent dispatches inside one compute list are separated with `compute_list_add_barrier` |
@@ -44,6 +44,7 @@ The engineering contract for Rheo: how the plugin is built, how the game uses it
 | E20 | This Godot build offers four 3D physics engines: `Box3D Physics` (ours), `Jolt Physics`, `GodotPhysics3D` and `Dummy`. `PhysicsServer3D` has `body_get_state`, `body_get_direct_state`, `body_apply_central_impulse` and `body_set_force_integration_callback` | [M1] (editor, 2026-12-03) | The plugin's physics adapter can be tested on Godot Physics and Jolt in its own repository, and on Box3D in the game (TQ-11) |
 | E21 | On the Box3D server, forces applied outside a callback build up while a space is held, and an `Area3D` does not detect trimesh or height-map bodies | `native/box3d-godot/godot/src/server/README.md` | The adapter applies impulses once per step and tests volumes itself; it never relies on `Area3D` (§8.2) |
 | E22 | In GDScript, a Q16 buoyancy-and-drag loop over 2,400 points takes 351 µs per tick, and reading three states and applying one impulse for 300 bodies through `PhysicsServer3D` takes 114 µs per tick: about 0.93 ms per frame, against a 0.2 ms target | [M1] (editor, best of 5, 2026-12-03) | The environment rules are native code (TQ-13) |
+| E23 | Godot 4.7.2's Metal driver has no GPU timestamps: it stubs them out (`rendering_device_driver_metal.cpp`), so every `capture_timestamp` GPU time and `viewport_get_measured_render_time_gpu` read 0. Vulkan through MoltenVK on the same M1 gives real values (viewport 0.35 to 0.54 ms). The fix is in Godot's 4.8 milestone [unverified] | [M1] (WT-079) | Until 4.8, Mac cost runs default to `--driver vulkan` and are labelled MoltenVK; kernel and image tests stay on Metal (TQ-26) |
 
 Measured with a local device on the M1, wall clock around `submit` and `sync`, one wave-equation step on `rgba16f` [M1]:
 
@@ -88,7 +89,7 @@ Moved to the game plan (TQ-24): the game's layer table, the layer rule for `addo
 
 Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) when their task lands, and never renamed after that. Every class is a Rust gdext class in the `rheo` crate (RQ-03).
 
-- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, tick: int) -> RheoState`, `time_of_day_at(...)`, `forecast(...)`. Pure functions; no node, no signal.
+- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, time_of_day_ms: int) -> RheoState` (RQ-49; `RheoState` is a `RefCounted` snapshot with integer getters and `checksum()`, RQ-50), `time_of_day_at(...)`, `forecast(...)`. Pure functions; no node, no signal.
 - **`RheoRig`** (`Node3D`, `rheo::rig`): owns the module nodes. It is a tool class: seed, day, time of day, weather preset, cover, wind and tier are inspector properties, update live in the editor and are saved as the scene's authored start; at run time `set_clock` overrides them (RQ-25). Its calls:
   - `set_clock(sim_tick: int, ticks_per_second: int, world_ms: int)` once per frame;
   - `set_view(slot: int, camera: Camera3D, lead_velocity: Vector3)` per view slot (§5.9);
@@ -116,14 +117,14 @@ Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) wh
 - The event and disturber schemas carry a version. The cosmetic event track of a replay (TQ-09) stores that version, and a newer plugin reads every older one.
 - Frozen names: folder, shader prefix `rheo_`, include paths, global parameter names, preset ids, event kinds, data kinds. The list is `frozen_names.toml` at the repository root, checked against the code by `cargo xtask check names` (RQ-12, WT-001, WT-048).
 
-### 2.5 The native library (TQ-13, revised by RQ-03 to RQ-05, RQ-14 to RQ-21)
+### 2.5 The native library (TQ-13, revised by RQ-03 to RQ-05, RQ-14 to RQ-21, RQ-41 to RQ-43)
 
 - **Language.** Rust, edition 2024, toolchain pinned to 1.100.0 in `rust-toolchain.toml`, on the `godot` crate (gdext) `=0.5.6` with the feature `api-4-7`. `compatibility_minimum` in `addons/rheo/rheo.gdextension` is 4.7. No C++ and no godot-cpp (RQ-03, RQ-04, RQ-14).
 - **Build.** One Cargo workspace (§2.1); `cargo xtask build` builds `librheo` for the host into `addons/rheo/bin/`. Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"` so gdext can catch a panic, line tables for crash symbols. Targets: Windows x64, macOS universal (arm64 and x86_64), Linux x64; x86_64 builds use `target-cpu=x86-64-v3` (AVX2), so CPUs without it cannot load Rheo (RQ-17). The Steam Deck uses the Linux build.
 - **Floats.** Rust has no fast-math flag and never fuses a multiply and an add unless the code calls `mul_add`, so the strict-float flag checks of the C++ plan fall away. The rules are integer anyway (§3); floats appear only in `physics/quantise.rs` and in presentation code (RQ-16).
-- **Checks** in the plugin's CI on all three platforms: `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (licences, advisories, the crate allow-list of RQ-07), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, and the headless Godot runs of `rheo_itest` and GdUnit4 (RQ-15).
+- **Checks** in the plugin's CI, automatically on Linux and through manually triggered `windows.yml` and `macos.yml` (RQ-42): `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (licences, advisories, the crate allow-list of RQ-07), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, and the headless Godot runs of `rheo_itest` and GdUnit4 (RQ-15). The crate allow-list is also checked by `cargo xtask check crates` (RQ-43). Fat-LTO release builds and release-profile tests are a manual step before a release, not automated CI (RQ-42).
 - **Dependencies.** An allow-list, each addition logged: `godot`, `sha2`, `ruzstd`, `thiserror`, `bytemuck`, `smallvec`, `tracy-client` (feature `profiling`), `clap` (xtask only), `sha2` also in xtask for the tree hash; dev: `proptest`, `insta`, `divan`, `criterion` (RQ-07, RQ-20, RQ-21, RQ-27, RQ-32).
-- **Releases.** `cargo xtask package` builds a release zip with the libraries for the three platforms, `LICENSE` (Apache-2.0) and `NOTICE`, attached to a GitHub Release (RQ-02).
+- **Releases.** `cargo xtask package` builds a release zip, attached to a GitHub Release by the manually started `release.yml` and zipped with the system `zip` tool (RQ-44), with `LICENSE` (Apache-2.0) and `NOTICE` and, for the three platforms, both the release libraries without editor code in `bin/release/` and optimised editor-enabled libraries in `bin/debug/`, so the plugin loads in a game's editor (RQ-02, RQ-41). `VERSION` covers `bin/release/` only; the package's SHA-256 list, `addons/rheo/SHA256SUMS` (kept out of the tree hash), pins both sets (RQ-47). A game's debug export may carry the editor-enabled library; release exports never do (RQ-48).
 - **Our game (RQ-05, revises TQ-14).** The game vendors Rheo's release libraries into `game/addons/rheo/bin/` through Git LFS, pinned by SHA-256, like its other GDExtension addons. It builds no Rust and vendors no `native/`. WP-1032 (was WT-091) changes accordingly.
 - **One implementation (TQ-15).** There is no GDScript copy of the rules.
 
@@ -133,7 +134,7 @@ These hold in `rheo_sim` (core, data and rules, in Rust with `i64` and the unit 
 
 1. **Units.** Length in millimetres (`int`), time in simulation ticks (120 per second) and world milliseconds, angles in 1/65536 of a turn, a direction for fire wind in eight steps (FQ-17), speeds in millimetres per tick, fractions in Q16 (65536 = 1.0).
 2. **Floor division and modulo.** Grid indices, window snapping and cell lookup with negative world coordinates use `floor_div(a, b)` and `posmod(a, b)`. The plain `/` and `%` truncate toward zero (E16) and are banned on values that can be negative. The core ships `floor_div` with tests on both signs.
-3. **Overflow.** GDScript `int` is 64-bit and wraps silently (E16); Rust panics on overflow in debug builds and wraps in release, so `rheo_sim` writes every operation that can overflow as `wrapping_*` or `checked_*`. A product of two Q16 values is computed in 64 bits and shifted back. Every helper states its input range; debug builds assert it.
+3. **Overflow.** GDScript `int` is 64-bit and wraps silently (E16); Rust panics on overflow in debug builds and wraps in release, so `rheo_sim` writes every operation that can overflow as `wrapping_*` or `checked_*`. A product of two Q16 values is computed in 64 bits and shifted back. Every helper states its input range; out-of-range input returns an error or clamps, and never panics (RQ-16, AGENTS.md).
 4. **Shifts.** `>>` on a negative value is arithmetic (E16). A logical shift masks the result: `(x >> n) & ((1 << (64 - n)) - 1)`. In Rust, `rheo_sim::rng` (PCG) does its output rotation on `u64`/`u32`, where `>>` is logical, so no mask is needed there.
 5. **Random numbers.** PCG streams seeded per system (physics §6.1 rule 5). Never `randf`, `randi` or `hash()`; `hash()` is not stable across engine versions.
 6. **Order.** Iterate arrays by stable id. No dictionary iteration in state code.
@@ -388,7 +389,7 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 | Clock | Source | Used by |
 |---|---|---|
 | Simulation tick | TimeDirector (physics §4), handed to `RheoPhysics.step()` and the rig; the plugin's own default is the physics tick | the field, splashes, jets and vents, fire, floaters |
-| World time | UTC and the fixed seed (WX-14); a spot's authored time in spot runs | sky, clouds, weather |
+| World time | The game's saved clock and the fixed seed in free roam, synced once at multiplayer join (WX-14 as revised by WT-002); a spot's authored time in spot runs | sky, clouds, weather |
 | Real time | the wall clock | the flash limiter (WT-017), UI fades |
 
 - **Time reaches shaders** as an integer day plus milliseconds within a loop period, split into two floats in the view-state texture, so precision does not drop after hours. Nothing uses `TIME` (E15).
@@ -413,7 +414,7 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 ## 12. Debugging, profiling and testing
 
 **Tools.**
-- Timestamps per pass group (E11) and CPU timers per module, shown in a budget view next to the targets of §5.11 (WT-047, WT-007).
+- Timestamps per pass group (E11; on the Mac through MoltenVK until Godot 4.8, E23, TQ-26) and CPU timers per module, shown in a budget view next to the targets of §5.11 (WT-047, WT-007).
 - Wire boxes for the window, the tiles and the activation ranges.
 - A viewer for every field texture.
 - Counters for capacity overflow (disturbers, tiles, patches, floaters, particles).
@@ -457,7 +458,7 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 | Linux x64 | Vulkan | correctness in CI on software Vulkan (lavapipe), after a spike (TQ-21); speed untested (TQ-05) |
 | Steam Deck | Vulkan (RADV) | untested; the Linux CI covers its code path, not its driver; all Deck budgets are targets (TQ-05, TQ-21) |
 
-The native module (§2.5) is built for Windows x64, macOS universal (arm64 and x86_64) and Linux x64; the Deck runs the Linux build. Its CPU tests are headless and run on every OS in CI; only its cost runs follow TQ-05.
+The native module (§2.5) is built for Windows x64, macOS universal (arm64 and x86_64) and Linux x64; the Deck runs the Linux build. Its CPU tests are headless and run automatically in CI on Linux, and on Windows and macOS through the manually triggered workflows (RQ-42); only its cost runs follow TQ-05.
 
 ## 15. Order, risks and the gaps this analysis found
 
