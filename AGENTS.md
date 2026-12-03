@@ -59,6 +59,24 @@ Navigating:
    - Plain `cargo check`, `clippy`, `nextest` and `fmt` need no lock; Cargo locks its own build directory.
 5. Rust files are formatted by a hook after every edit (`.claude/hooks/rustfmt_on_edit.sh`). If it reports a syntax error, fix it.
 
+## Who builds a task
+
+- The **main session is the orchestrator**. It starts one **nested session per task**, picks its model and effort, relays decisions and commits when the user asks.
+- **The nested session is the implementer.** Nested sessions cannot be spawned as agents, so the `rheo-implementer` agent is not used for task work; a task session follows its brief and this file directly.
+- Task sessions share this working copy (no worktrees). A session that needs a hot file asks the orchestrator first, because sibling sessions run at the same time.
+
+## User Briefing (default before every task)
+
+A task session does not edit anything until the user has approved its User Briefing.
+
+1. **Gain context, read-only.** Read the task file in full, every `depends_on` task, the spec sections and decisions it cites, the layout entries for its paths, and the existing code and neighbouring files in its scope. Use `rheo-scout` agents for wide searches and rust-analyzer for Rust.
+2. **Stop and brief the user** in plain language:
+   - what the task builds and why, with the decision ids;
+   - every file it will create or change, and the neighbouring files it reads but leaves alone;
+   - how it will meet each **Work** and **Done when** item, and what evidence it will record;
+   - hot files it needs, crates or decisions it would need from the user, and its risks and open questions.
+3. **Wait** for the user's go-ahead or corrections, then run the task as below.
+
 ## How a task runs
 
 1. Check that the task is `todo` and that every `depends_on` is `done`. Set `status: in_progress` and add a dated Log line naming your model.
@@ -86,7 +104,7 @@ Navigating:
 | Agent | Model | Does |
 |---|---|---|
 | `rheo-scout` | haiku | Read-only: finds where things are and returns pointers |
-| `rheo-implementer` | the orchestrator's choice | Builds one task in the shared copy |
+| `rheo-implementer` | the orchestrator's choice | Unused for task work: nested task sessions implement (see "Who builds a task") |
 | `rheo-reviewer` | opus | Read-only review of a finished task |
 | `rheo-gpu-bench` | sonnet | Windowed GPU tests on the Mac; writes evidence rows |
 
