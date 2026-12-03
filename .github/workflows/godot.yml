@@ -1,0 +1,33 @@
+# Builds librheo and runs GdUnit4 and rheo_itest in headless Godot (RQ-28). Linux first; macOS and Windows follow WT-001.
+name: godot
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: ./.github/actions/setup-godot
+      - run: cargo xtask build
+      - name: Build rheo_itest
+        run: |
+          cargo build --package rheo_itest
+          mkdir -p tests/itest/bin
+          cp target/debug/librheo_itest.so tests/itest/bin/
+      - name: Import the project
+        run: timeout 600 "$GODOT" --headless --path . --import
+      - name: rheo_itest
+        run: timeout 600 "$GODOT" --headless --path . res://tests/itest/runner.tscn
+      - name: GdUnit4
+        run: timeout 600 "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode
+      # Replaced by `cargo xtask test` once WT-001 implements it.

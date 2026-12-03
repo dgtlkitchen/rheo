@@ -1,0 +1,67 @@
+# Installs the pinned official Godot release for Linux (cached, checksum checked) and sets GODOT to its path.
+# Used by godot.yml and lint.yml (Rheo; copied from the game's action). Needs the repository checked out first.
+# This is the only place the Godot version is pinned. Bump it deliberately, in its own change.
+name: setup-godot
+description: Install the pinned Godot release and set GODOT.
+
+runs:
+  using: composite
+  steps:
+    - name: Set the pinned Godot version and the GODOT path
+      shell: bash
+      env:
+        PINNED_VERSION: "4.7.2"
+        # SHA-512 of Godot_v4.7.2-stable_linux.x86_64.zip, from the official SHA512-SUMS.txt of the 4.7.2-stable release.
+        PINNED_LINUX_SHA512: "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
+      run: |
+        {
+          echo "GODOT_VERSION=$PINNED_VERSION"
+          echo "GODOT_LINUX_SHA512=$PINNED_LINUX_SHA512"
+          echo "GODOT=$RUNNER_TEMP/godot/godot"
+        } >> "$GITHUB_ENV"
+
+    - uses: actions/cache@v4
+      id: godot-cache
+      with:
+        path: ${{ runner.temp }}/godot
+        key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+    - name: Install Godot ${{ env.GODOT_VERSION }} (official release, checksum checked)
+      if: steps.godot-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        dl="$RUNNER_TEMP/godot-download"
+        mkdir -p "$dl" "$RUNNER_TEMP/godot"
+        curl -fsSL -o "$dl/godot.zip" \
+          "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+        echo "${GODOT_LINUX_SHA512}  $dl/godot.zip" | sha512sum -c -
+        unzip -q "$dl/godot.zip" -d "$RUNNER_TEMP/godot"
+        mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$GODOT"
+        chmod +x "$GODOT"
+
+    # The Debug Draw 3D editor library (game/addons/debug_draw_3d) sends usage data unless this per-user editor
+    # setting is 2 ("Refuse to share data"). Written before Godot first runs. Not verified on Linux: whether a
+    # headless run reads it, or whether even 2 sends nothing (see game/addons/README.md).
+    - name: Opt out of Debug Draw 3D telemetry
+      shell: bash
+      run: |
+        set -euo pipefail
+        config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+        settings="$config_dir/editor_settings-$(echo "$GODOT_VERSION" | cut -d. -f1,2).tres"
+        # A runner starts without editor settings. Never overwrite a real user's file.
+        if [ -e "$settings" ]; then
+          echo "::error::$settings already exists. Not overwriting it."
+          exit 1
+        fi
+        mkdir -p "$config_dir"
+        printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' \
+          'debug_draw_3d/settings/telemetry_state = 2' > "$settings"
+        cat "$settings"
+
+    - name: Check the Godot version
+      shell: bash
+      run: |
+        set -euo pipefail
+        "$GODOT" --version
+        "$GODOT" --version | grep -qF "${GODOT_VERSION}.stable"

@@ -1,0 +1,503 @@
+# Rheo technical spec
+
+The engineering contract for Rheo: how the plugin is built, how the game uses it, and how the deterministic simulation side works. It turns the concept of interviews 20, 21 and 22 into rules, interfaces, formats and budgets that tasks can be checked against. It sits beside the [README](README.md), which holds the concept and the task table.
+
+- **Status:** agreed 2026-12-03 (TQ-10), revised the same day by revisions R1 to R5 (TQ-11 to TQ-25); written from [interview 23](../interviews/23_overcast_technical.md) (`TQ-xx`); stack and layout revised by [interview 24](../interviews/24_stack_and_layout.md) (`RQ-xx`, signed off 2026-12-03): all CPU-side code is Rust on gdext, and the file layout is [repository_layout.md](repository_layout.md).
+- **Order of authority:** an agreed decision (`WX-`, `AQ-`, `FQ-`, `TQ-`, `RQ-`) wins over this file. This file wins over a task's wording. A game-plan spec (`docs/plans/mbnb-v1/` in the game repository) wins for the game until its pending revision is written (README, "Pending game-plan revisions"). Tasks marked `moved` are game tasks now (TQ-24): where this file names one, the README's handover table gives its `WP` id.
+- **Clean room.** On 2026-12-03 the owned FluidNinja files were studied for their techniques ([research 13](research/13_fluidninja_source_study.md), revision R3). Nothing here is taken from their code, shaders, kernel weights, constants, presets, assets, parameter names or buffer layouts, and nothing of theirs enters the game repository or the plugin's. The techniques named below are public (papers, books, talks) and are described in our own terms. The parts of their products with a ShareAlike licence header (a separable pressure function, the smoke ray-march modules) are never ported.
+
+**Evidence tags used in this file:**
+
+| Tag | Meaning |
+|---|---|
+| **[M1]** | Run by us on 2026-12-03 in Godot 4.7.2 (official) on an Apple M1, native Metal driver, Forward+ |
+| **[API]** | Read from the ClassDB of the running 4.7.2 editor (`api_describe_class`): the name and signature exist; behaviour not run |
+| **[R09]**, **[R03]**, ... | Taken from a research file; that file says whether it read the source |
+| **[unverified]** | Our reading or from memory; a task must check it before relying on it |
+| **[target]** | A budget or size we set; a task measures against it |
+
+---
+
+## 1. Engine facts the design rests on
+
+| # | Fact | Evidence | Consequence |
+|---|---|---|---|
+| E1 | Compute runs on the native Metal driver. A wave-equation kernel compiled from GLSL at run time (`shader_compile_spirv_from_source`) ran on a local device and its result read back | [M1] | Compute on Apple Silicon is not a blocker. Vulkan, D3D12 and MoltenVK are not checked (TQ-05, TQ-07) |
+| E2 | `R16_SFLOAT`, `R16G16_SFLOAT`, `R16G16B16A16_SFLOAT`, `R32_SFLOAT`, `R32G32_SFLOAT`, `R32G32B32A32_SFLOAT`, `R8_UNORM`, `R8G8B8A8_UNORM`, `R16_UNORM`, `R16G16_SNORM`, `B10G11R11_UFLOAT` are storage images, can be sampled and filtered linearly | [M1] | The format plan in §5.3 holds on Metal. Other back ends are probed at start-up |
+| E3 | Only `R32_UINT` supports image atomics; no float format does | [M1] | No float atomic splats. Inputs are gathered (§5.8); counters use `uint` atomics |
+| E4 | Limits on the M1: 32 KB compute shared memory, 1024 invocations per group, 2D textures up to 16384, 3D up to 2048, 8 bound uniform sets | [M1] | Kernels use 8×8 groups and less than 16 KB shared memory, so they stay portable |
+| E5 | The main device runs `frame_delay` 2 (`frame_queue_size` 2) | [M1] | An asynchronous readback arrives about 2 frames late; nothing displayed may wait on one |
+| E6 | `Texture2DRD`, `Texture3DRD`, `Texture2DArrayRD` and `TextureCubemapRD` exist; `RenderingServer.texture_rd_create` too | [API] | Field textures reach materials without a copy to the CPU |
+| E7 | Textures made on a local device cannot be drawn through `Texture2DRD` | [R09], search summary | Everything displayed lives on the main device. Local devices are for offline bakes and kernel tests |
+| E8 | Global shader parameters can be `sampler2D`, `sampler2DArray`, `sampler3D`, `samplerCube` and external samplers; the globals buffer is 65,536 bytes | [M1] | One include can read the field from any spatial, particle, sky or fog shader |
+| E9 | `RenderingServer.call_on_render_thread`, `is_on_render_thread` and the signals `frame_pre_draw` and `frame_post_draw` exist | [API] | The GPU driver schedules its work once per frame from `frame_pre_draw` (§5.1) |
+| E10 | The project's thread model is "Safe" (value 1 of "Unsafe, Safe, Separate") | [M1] | Code must still work under "Separate": nothing touches the main device outside the render thread |
+| E11 | `RenderingDevice.capture_timestamp` and the timestamp readers exist | [API] | Every GPU cost in this plan comes from timestamps on the main device, not from wall clock |
+| E12 | `RenderingServer.multimesh_get_buffer_rd_rid` and `multimesh_get_command_buffer_rd_rid` exist | [API] | Compute can write floater transforms into a MultiMesh directly, with no readback (§5.10) |
+| E13 | Godot started with `--headless`, and also with `--display-driver headless`, has no rendering device; a script run with a window has both a main and a local device | [M1] | GPU tests cannot run in hosted CI. They run on a machine with a GPU and a display (§12) |
+| E14 | Automatic barriers: `RenderingDevice.barrier()` is deprecated and does nothing; `compute_list_add_barrier` exists | [R09], [API] | Dependent dispatches inside one compute list are separated with `compute_list_add_barrier` |
+| E15 | `TIME` in shaders follows engine time and wraps at 3600 s (`time_rollover_secs` = 3600) | [M1], [R03] | No Rheo shader uses `TIME` (render §2). Time comes in through globals (§10) |
+| E16 | GDScript `int`: `-7 / 2` is `-3` (truncates toward zero), `-7 % 2` is `-1`, `posmod(-7, 2)` is `1`, overflow wraps silently, `>>` on a negative value at run time is arithmetic, and a shift with a constant negative operand is a parse error | [M1] | Integer rules in §3 |
+| E17 | Physics runs at 120 ticks per second with at most 3 steps per frame; the project's 3D engine setting is still `DEFAULT`, because WP-1030 (the switch to the Box3D server) is `todo` | [M1], physics §4 | The simulation side builds on the Box3D server after WP-1030 |
+| E18 | CompositorEffect callbacks run on the render thread at five points (pre-opaque to post-transparent) and see colour, depth and velocity per view | [R09], [R03] | The cloud ray-march and the underwater view use them |
+| E19 | Transparent materials are sorted per object, are not in the normal-roughness buffer and have no half-resolution pass | [R09], [R03] | Gas cards and water surfaces pay full-resolution overdraw (§7, §13) |
+| E20 | This Godot build offers four 3D physics engines: `Box3D Physics` (ours), `Jolt Physics`, `GodotPhysics3D` and `Dummy`. `PhysicsServer3D` has `body_get_state`, `body_get_direct_state`, `body_apply_central_impulse` and `body_set_force_integration_callback` | [M1] (editor, 2026-12-03) | The plugin's physics adapter can be tested on Godot Physics and Jolt in its own repository, and on Box3D in the game (TQ-11) |
+| E21 | On the Box3D server, forces applied outside a callback build up while a space is held, and an `Area3D` does not detect trimesh or height-map bodies | `native/box3d-godot/godot/src/server/README.md` | The adapter applies impulses once per step and tests volumes itself; it never relies on `Area3D` (§8.2) |
+| E22 | In GDScript, a Q16 buoyancy-and-drag loop over 2,400 points takes 351 µs per tick, and reading three states and applying one impulse for 300 bodies through `PhysicsServer3D` takes 114 µs per tick: about 0.93 ms per frame, against a 0.2 ms target | [M1] (editor, best of 5, 2026-12-03) | The environment rules are native code (TQ-13) |
+
+Measured with a local device on the M1, wall clock around `submit` and `sync`, one wave-equation step on `rgba16f` [M1]:
+
+| Grid | Per step |
+|---|---|
+| 256² | about 10 µs |
+| 512² | about 56 µs |
+| 1024² | about 565 µs |
+
+These figures are **indicative only**. The 128² run was slower than 256², so fixed overhead dominates at small sizes, and a local device does not share the frame with rendering. Every budget figure in a task comes from `capture_timestamp` on the main device (E11).
+
+## 2. Plugin architecture
+
+### 2.1 Modules and the dependency rule
+
+The exact tree, with every file, is [repository_layout.md](repository_layout.md) (RQ-31). In short (RQ-03, RQ-06, RQ-22, RQ-23):
+
+- **`addons/rheo/`** holds no module code: `plugin.cfg`, a short `plugin.gd`, `rheo.gdextension`, `VERSION`, the built libraries in `bin/`, generated textures and audio, and `shaders/` (Godot shaders, `.gdshaderinc` readers and GLSL compute kernels in `shaders/compute/`). Shader file names carry no `rheo_` prefix; global parameter names do (RQ-10).
+- **`native/crates/rheo_sim`**: pure Rust with no `godot` dependency. `core` (clock, timeline, state, presets, schedule, forecast), `data` (the `.ovcd` container and kinds), `rules` (the environment physics of §8), plus `units`, `math`, `rng` and `hash`.
+- **`native/crates/rheo`**: the cdylib. The runtime modules of the old GDScript tree are Rust modules: `gpu`, `field`, `sky`, `clouds`, `water`, `gas`, `floaters`, `fire` (was `fire_fx`), `weather`, `physics` (the adapter), `rig`, `authoring` and `debug`.
+- **`native/crates/rheo_editor`**: editor-only classes, linked into the same library under the feature `editor` (RQ-24).
+- **`native/crates/rheo_itest`** (tests in headless Godot, never shipped) and **`xtask`** (all tooling, RQ-27).
+
+| Module | May reference |
+|---|---|
+| `rheo_sim` | `core`: nothing but `units`, `math`, `rng`, `hash`. `data`: `core` and the base. `rules`: `core`, `data` and the base. No `godot` crate, no engine time, no float maths |
+| `rheo::gpu` | `rheo_sim` |
+| `rheo::field`, `sky`, `clouds`, `water`, `gas`, `floaters`, `fire`, `weather` | `rheo_sim`, `gpu`, and `field` (the readers of the field) |
+| `rheo::physics` | `rheo_sim` only, with `PhysicsServer3D` as the only engine server. `physics/quantise.rs` is the only place where floats meet integer rule state |
+| `rheo::authoring` | `rheo_sim` and the module it configures |
+| `rheo::rig`, `rheo::debug` | every runtime module |
+| `rheo_editor` | everything |
+
+- **Enforcement.** Cargo enforces that `rheo_sim` has no `godot` dependency. `cargo xtask check modules` fails on a `use` path that breaks the table inside `rheo`. In `rheo_sim`, clippy denies `float_arithmetic`, the `cast_*` lints, `unwrap_used`, `expect_used`, `panic` and `indexing_slicing`, and `clippy.toml` lists `f32`/`f64` maths and transcendentals as disallowed methods and types (RQ-16). This replaces the GDScript banned-call list (`randf`, `sin(`, `Time.`, ...) of the earlier GDScript design.
+- **No Box3D crate, no other GDExtension, no game code** in any crate.
+
+### 2.2 How the game uses it
+
+Moved to the game plan (TQ-24): the game's layer table, the layer rule for `addons/rheo/` and the determinism-lint change are work items of [WP-0040](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/infra/tasks/WP-0040-vendor-into-the-game.md), which copied this section. What stays here is the plugin's side: of the modules in §2.1, only `rheo_sim` (core, data, rules) and the `RheoPhysics` adapter are deterministic and headless, so a game's simulation may use only those (through `RheoCore` and `RheoPhysics`); the runtime modules, `rig/` and `editor/` belong to its presentation and tools.
+
+### 2.3 Public API shape
+
+Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) when their task lands, and never renamed after that. Every class is a Rust gdext class in the `rheo` crate (RQ-03).
+
+- **`RheoCore`** (`RefCounted`, `rheo/src/core_api.rs`, wrapping `rheo_sim::core`): `state_at(seed: int, day: int, tick: int) -> RheoState`, `time_of_day_at(...)`, `forecast(...)`. Pure functions; no node, no signal.
+- **`RheoRig`** (`Node3D`, `rheo::rig`): owns the module nodes. It is a tool class: seed, day, time of day, weather preset, cover, wind and tier are inspector properties, update live in the editor and are saved as the scene's authored start; at run time `set_clock` overrides them (RQ-25). Its calls:
+  - `set_clock(sim_tick: int, ticks_per_second: int, world_ms: int)` once per frame;
+  - `set_view(slot: int, camera: Camera3D, lead_velocity: Vector3)` per view slot (§5.9);
+  - `submit_disturbers(batch: RheoDisturbers)` once per simulation tick that moved anything;
+  - `submit_events(batch: RheoEvents)` once per tick with events;
+  - `seek(sim_tick: int, history: RheoHistory)` on a replay seek or a cut;
+  - `set_tier(tier_id: StringName)`.
+- **Batches are structures of arrays.** `RheoDisturbers` is one `PackedFloat32Array` of 16 floats per segment (start xyz, end xyz, radius, velocity xyz, strength, kind, flags, reserved) plus a `PackedInt32Array` of owner ids. `RheoEvents` is a `PackedInt32Array` of 8 integers per event (tick, kind, event id, owner id, size class, flags, two parameters) plus a `PackedFloat32Array` of 8 floats per event (position xyz, direction xyz, magnitude, radius). Each kind has a frozen `snake_case` id and an integer code; the table is versioned (§2.4).
+- **`RheoPhysics`** (`Node`, `rheo::physics`): the environment physics and its extension API (§8.2).
+- **Out:** signals for audio and camera cues (`audio_cue`, `camera_cue`) with a size class and a position. Besides those and the environment events of `RheoPhysics` (§8.2), nothing leaves the plugin, and nothing reads the field back for gameplay (AQ-06, FQ-05).
+
+### 2.4 Versioning
+
+- The plugin uses semantic versions. The game vendors an exact commit (WT-009). `addons/rheo/VERSION` holds the version, the commit and a hash of the vendored tree, `addons/rheo/` with its release libraries (RQ-05); `cargo xtask hash` writes it, and a game check recomputes it, so a hand edit in `game/addons/rheo/` fails CI.
+- Each data kind (§4) has its own major and minor version. A reader accepts its own major only. A minor version adds fields at the end and never changes old ones.
+- The event and disturber schemas carry a version. The cosmetic event track of a replay (TQ-09) stores that version, and a newer plugin reads every older one.
+- Frozen names: folder, shader prefix `rheo_`, include paths, global parameter names, preset ids, event kinds, data kinds. The list is `frozen_names.toml` at the repository root, checked against the code by `cargo xtask check names` (RQ-12, WT-001, WT-048).
+
+### 2.5 The native library (TQ-13, revised by RQ-03 to RQ-05, RQ-14 to RQ-21)
+
+- **Language.** Rust, edition 2024, toolchain pinned to 1.100.0 in `rust-toolchain.toml`, on the `godot` crate (gdext) `=0.5.6` with the feature `api-4-7`. `compatibility_minimum` in `addons/rheo/rheo.gdextension` is 4.7. No C++ and no godot-cpp (RQ-03, RQ-04, RQ-14).
+- **Build.** One Cargo workspace (§2.1); `cargo xtask build` builds `librheo` for the host into `addons/rheo/bin/`. Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"` so gdext can catch a panic, line tables for crash symbols. Targets: Windows x64, macOS universal (arm64 and x86_64), Linux x64; x86_64 builds use `target-cpu=x86-64-v3` (AVX2), so CPUs without it cannot load Rheo (RQ-17). The Steam Deck uses the Linux build.
+- **Floats.** Rust has no fast-math flag and never fuses a multiply and an add unless the code calls `mul_add`, so the strict-float flag checks of the C++ plan fall away. The rules are integer anyway (§3); floats appear only in `physics/quantise.rs` and in presentation code (RQ-16).
+- **Checks** in the plugin's CI on all three platforms: `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (licences, advisories, the crate allow-list of RQ-07), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, and the headless Godot runs of `rheo_itest` and GdUnit4 (RQ-15).
+- **Dependencies.** An allow-list, each addition logged: `godot`, `sha2`, `ruzstd`, `thiserror`, `bytemuck`, `smallvec`, `tracy-client` (feature `profiling`), `clap` (xtask only); dev: `proptest`, `insta`, `divan`, `criterion` (RQ-07, RQ-20, RQ-21, RQ-27).
+- **Releases.** `cargo xtask package` builds a release zip with the libraries for the three platforms, `LICENSE` (Apache-2.0) and `NOTICE`, attached to a GitHub Release (RQ-02).
+- **Our game (RQ-05, revises TQ-14).** The game vendors Rheo's release libraries into `game/addons/rheo/bin/` through Git LFS, pinned by SHA-256, like its other GDExtension addons. It builds no Rust and vendors no `native/`. WP-1032 (was WT-091) changes accordingly.
+- **One implementation (TQ-15).** There is no GDScript copy of the rules.
+
+## 3. Integer rules (core, data, simulation side)
+
+These hold in `rheo_sim` (core, data and rules, in Rust with `i64` and the unit newtypes of `units.rs`, RQ-18), and in the GDScript simulation code of the game. The rules follow physics §6.1 in addition. Where a rule below names GDScript behaviour (E16), Rust code states the operation instead: `div_euclid`/`rem_euclid` or our `floor_div`/`posmod`, and `wrapping_*` or `checked_*` calls, never a bare `as` cast (RQ-18).
+
+1. **Units.** Length in millimetres (`int`), time in simulation ticks (120 per second) and world milliseconds, angles in 1/65536 of a turn, a direction for fire wind in eight steps (FQ-17), speeds in millimetres per tick, fractions in Q16 (65536 = 1.0).
+2. **Floor division and modulo.** Grid indices, window snapping and cell lookup with negative world coordinates use `floor_div(a, b)` and `posmod(a, b)`. The plain `/` and `%` truncate toward zero (E16) and are banned on values that can be negative. The core ships `floor_div` with tests on both signs.
+3. **Overflow.** GDScript `int` is 64-bit and wraps silently (E16); Rust panics on overflow in debug builds and wraps in release, so `rheo_sim` writes every operation that can overflow as `wrapping_*` or `checked_*`. A product of two Q16 values is computed in 64 bits and shifted back. Every helper states its input range; debug builds assert it.
+4. **Shifts.** `>>` on a negative value is arithmetic (E16). A logical shift masks the result: `(x >> n) & ((1 << (64 - n)) - 1)`. In Rust, `rheo_sim::rng` (PCG) does its output rotation on `u64`/`u32`, where `>>` is logical, so no mask is needed there.
+5. **Random numbers.** PCG streams seeded per system (physics §6.1 rule 5). Never `randf`, `randi` or `hash()`; `hash()` is not stable across engine versions.
+6. **Order.** Iterate arrays by stable id. No dictionary iteration in state code.
+7. **Checksums.** Stream checksums are FNV-1a 64 over little-endian integers. It is written with wrapping 64-bit multiplies (`wrapping_mul` in Rust, free in GDScript). File hashes are SHA-256 through the `sha2` crate in Rust and `HashingContext` in GDScript.
+8. **No floats in state.** Floats appear only in presentation (shaders, the rig). The clippy deny lists of `rheo_sim` enforce this (§2.1).
+
+## 4. Data formats
+
+### 4.1 The container
+
+Every file the simulation reads is an `.ovcd` file in one container format, written by Rheo's bakers and read by `data/`:
+
+| Field | Size | Content |
+|---|---|---|
+| magic | 4 | `OVCD` |
+| container version | 2 + 2 | major, minor |
+| kind | 4 | four letters, below |
+| kind version | 2 + 2 | major, minor |
+| header size | 4 | bytes |
+| payload size | 4 | bytes, after compression |
+| compression | 1 | none or zstd frames, read and written with `ruzstd` (pure Rust, RQ-21) |
+| reserved | 7 | zero |
+| header | variable | per kind: ids, grid sizes, units, the bake's provenance (tool version, parameter hash, date) |
+| payload | variable | little-endian integers only |
+| hash | 32 | SHA-256 over everything before it |
+
+- The game adds every `.ovcd` hash to the content hash (physics §6.1 rule 8). A replay of a run with another file fails verification, as it should.
+- `.ovcd` files are not Godot resources. The export presets must include `*.ovcd` as non-resource files (a work item of the game task WP-0040; `export_presets.cfg` is a hot file there).
+- They live under the owning simulation data folder, for example `content/data/world/spots/<spot_id>/` (infra §1.1).
+
+### 4.2 Kinds
+
+| Kind | Holds | Reader | Task |
+|---|---|---|---|
+| `WVOL` | water volumes: shape, level, depth class, drag table, current vector or flow grid | native module: water volumes | WT-085, WT-050 |
+| `FCON` | force cones for jets and vents: apex, axis (Q14 unit vector), length, half-angle as a Q16 tangent, strength table by distance, cycle in ticks | native module: force cones | WT-086, WT-051, WT-070 |
+| `SPIL` | a baked spill: grid, cell size, origin, keyframe interval, then per keyframe the depth (u16 mm) and velocity (i16, 1/64 mm per tick) of the active rectangle | native module: spills | WT-034, WT-040, WT-087, WT-054 |
+| `FIRE` | flammable nodes (id, position, fuel, ignition threshold, burn ticks), neighbour lists baked by distance, a ground fuel grid (u8 per cell) | native module: fire | WT-088, WT-072 |
+| `SPOT` | a spot's fixed environment: water levels, valve states, jet and vent phases, fire state, wind (direction in eight steps and strength), time of day | `game/sim/world/spots/` | WT-080 |
+| `GRND` | ground height (u16 mm above the chunk base) and obstacle bits per chunk, with the cover height in stage 2 | `field/` (as a texture) and, from stage 2, the simulation | WT-038, WT-012 |
+
+A spill's file size target is **4 MB or less** for 20 to 40 seconds [target]. WT-034 sets the grid, the keyframe rate and whether zstd is needed.
+
+## 5. The GPU field
+
+### 5.1 Devices, threads and the frame driver
+
+- **Everything displayed runs on the main device** (E7). A local device is used for offline bakes (spills, gas loops, cloud loops) and for kernel tests with readback (E1).
+- **One frame driver** in `gpu/` connects to `RenderingServer.frame_pre_draw`. Once per frame it records the field's work for that frame and runs it through `RenderingServer.call_on_render_thread` (E9). No module calls the main device anywhere else, which keeps the code correct under the "Separate" thread model (E10). Whether the work queued in `frame_pre_draw` is drawn in the same frame is checked in WT-078; if it is not, materials read the previous frame's result, which interpolation (§5.7) hides.
+- **Pipelines are made at load**, not on first use, so the first splash does not hitch. GLSL sources are `.glsl` files imported as `RDShaderFile` [unverified that the export shader baker covers them; WT-078 checks].
+- **No readback in a frame's critical path.** `texture_get_data_async` is allowed only for tools and tests (WT-047).
+
+### 5.2 Pass order in one field step
+
+| # | Pass | Notes |
+|---|---|---|
+| 1 | Upload | Disturbers and events to storage buffers, parameters to a uniform buffer, with `buffer_update` |
+| 2 | Shift | If the anchor crossed whole cells, copy the window's content by that integer offset (§5.5) |
+| 3 | Inject | Events and disturbers gathered into ripple, velocity, dye, gas, flood and floater inputs (§5.8) |
+| 4 | Ripples | Wave step on the ripple layer |
+| 5 | Velocity | Advect velocity, add forces (gas buoyancy), vorticity on the tiers that have it, divergence, pressure, projection |
+| 6 | Scalars | Advect foam, dye, blood paint, gas density and temperature |
+| 7 | Flood | Shallow-water substeps on the active patches |
+| 8 | Floaters | Integrate the floaters (§5.10) |
+| 9 | Containers | Passes 3 to 8 for every active tile of the container atlas, with per-tile parameters and an indirect dispatch |
+| 10 | Publish | Copy the current state into the published textures; keep the previous state for interpolation; write the view-state texture (§5.9) |
+| 11 | Timestamps | One timestamp per pass group, read by the budget view |
+
+Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 10 and the interpolation factor update every frame.
+
+### 5.3 Layers, formats and algorithms
+
+| Layer | Format | Algorithm | Stability |
+|---|---|---|---|
+| Ripples | `R16G16_SFLOAT` (height, previous height) | Damped explicit wave equation on a 5-point stencil | Courant number c·Δt/Δx ≤ 0.5. The wave speed is clamped from Δt and Δx each step |
+| Velocity | `R16G16_SFLOAT` | Semi-Lagrangian advection; on High and Ultra a MacCormack correction clamped to the neighbour range | Semi-Lagrangian is unconditionally stable; the clamp keeps MacCormack bounded |
+| Pressure | `R32_SFLOAT`, plus divergence in `R32_SFLOAT` | **Default:** red-black successive over-relaxation, warm-started from the last step, with `GRND` obstacle cells as walls (§5.3.1): 8 iterations on Deck and Low, 12 on Medium, 16 on High, 24 on Ultra [target, WT-031]. **Measured option (TQ-16):** a warm-started separable filter step, one horizontal and one vertical pass of a wide filter that we fit ourselves from the published Poisson filters [R13], with a leak below one; adopted per tier only where WT-031 shows it saves real cost and its wall leaks look acceptable. **Measured option (TQ-18):** pressure on a half-resolution grid on Deck and Low | Red and black passes are separate dispatches, so there is no write race |
+| Foam, dye, blood paint | `R8G8B8A8_UNORM` | Advected by velocity, made at fast flow and impacts, faded at a set rate | — |
+| Flood patches | depth `R32_SFLOAT`, outflow to four neighbours `R32G32B32A32_SFLOAT`, ground from `GRND` | Virtual-pipe shallow water (Mei, Decaudin and Hu 2007) with the clamps of Chentanez and Müller 2010: depth ≥ 0, a wet-and-dry threshold of 1 mm, outflow scaled so a cell never goes below zero | Substeps n = ceil(Δt / Δt_max), Δt_max = 0.5·Δx / (u_max + √(g·h_max)), at most 4 per step; beyond that, speed is clamped and the overflow is counted in the budget view |
+| Gas | density and temperature `R16G16_SFLOAT`, velocity `R16G16_SFLOAT`, pressure `R32_SFLOAT` | As velocity, plus buoyancy (up force from temperature minus a weight from density), dissipation per second, and vorticity confinement on High and Ultra | As velocity |
+| Thick-liquid pool (blood) | `R16_SFLOAT` height | Thin-film spreading: flux grows with the cube of height along the slope of height plus ground | Explicit; Δt ≤ Δx² / (4·D_max), substepped |
+
+- **Why 32-bit for pressure and flood depth:** pressure needs the precision to converge, and flood water must conserve volume; half floats lose millimetres at metre depths. The other layers carry looks only, and half floats halve their bandwidth.
+- **Fallbacks.** At start-up `gpu/` checks every format with `texture_is_format_supported_for_usage` and `sampler_is_format_supported_for_filter`, and swaps a missing half-float format for its 32-bit twin. If a 32-bit format is missing, the module that needs it stays off and says so in the log and the debug panel. There is no solver-free tier (AQ-13; AQI-020 parked).
+
+#### 5.3.1 Obstacles in the velocity and gas layers (TQ-17)
+
+- **Walls.** A cell whose `GRND` obstacle bit is set is a wall cell. The relaxation step treats a wall face as closed: no flow passes through it, and flow slides along it (free slip). In the stencil, the pressure of a wall neighbour is replaced by the cell's own pressure, and divergence and projection set the normal velocity on a wall face to zero. Advection does not trace into wall cells.
+- **Moving bodies** stay disturbers (§5.8). They push the flow; they are not walls.
+- **On a tier that uses the filter step** (TQ-16), the filter reaches across walls. Walls there become damping masks: velocity and dye are scaled down in and next to wall cells. Fluid can leak through walls one or two cells thick. WT-031 shows the leak beside a kerb and a bench before a tier adopts the filter step.
+- **Convergence test.** On the relaxation step, divergence after the step stays below a stated bound. The filter step only approximates the solve and, being warm-started, settles over several steps, so its bound applies after k steps of a still scene. Projection still runs in the same step on both methods (§5.2); we do not take over the studied product's one-step lag. WT-078 states both bounds.
+- **Downhill flow (measured option, TQ-18).** Where dye or foam lies on a slope, the `GRND` slope adds a small downhill force, so a spill in the window runs downhill without a flood patch. It is weighted by the local density, so it does not stir empty cells.
+
+### 5.4 Grid sizes and rates per tier
+
+| Tier | Window | Cell | Step rate | Containers (atlas) | Flood patches active | Floaters |
+|---|---|---|---|---|---|---|
+| Deck | 256² | 0.25 m | 30 Hz | 512² atlas | 1 | 256 |
+| Low | 256² | 0.2 m | 60 Hz | 512² | 1 | 512 |
+| Medium | 256² | 0.2 m | 60 Hz | 1024² | 2 | 1024 |
+| High | 512² | 0.125 m | 60 Hz | 1024² | 3 | 2048 |
+| Ultra | 512² | 0.1 m | 60 Hz | 2048² | 4 | 2048 |
+
+All of these are **[target]** values. WT-031 sets the final ones from measurements (window size, cell size and whether the window must lead the anchor at 10 to 15 m/s). WT-031 also decides, per tier, the pressure method, half-resolution pressure, downhill flow and the cheap floater mode (TQ-16, TQ-18).
+
+### 5.5 The follow window
+
+- The window's origin snaps to whole cells. When the anchor crosses cells, pass 2 copies the content by the integer offset, so marks stay fixed in the world. Cells that enter the window start empty. Nothing is resampled, so the shift adds no blur.
+- The window leads the anchor along its velocity by up to a quarter of its width [target, WT-031].
+- An 8-cell band at the edge fades the field out, and readers blend to their passive pattern there.
+
+### 5.6 Fixed containers and the atlas
+
+- Containers (basins, pools, hydrant patches, gas containers) are tiles of one atlas per layer set: 64², 128² or 256² tiles.
+- Each tile has an activation distance, a pause when unseen, a lower rate when far, and a start from a saved snapshot (AQI-004, AQI-005).
+- One indirect dispatch per pass covers all active tiles, with a tile table in a storage buffer. The number of active tiles per tier is a budget value.
+
+### 5.7 Time
+
+- **The field steps on simulation time** (AQ-11). Its clock is the simulation tick. One field step covers `step_ticks = 120 / rate` ticks: 2 at 60 Hz and 4 at 30 Hz.
+- Each frame the driver runs the steps that the simulation ticks of that frame cover, **at most 4 per frame**. The remainder is carried to the next frame.
+- **Interpolation.** Readers blend the previous and the current published state by the fraction of the next step that has passed. Slow motion (fewer ticks per second, physics §4) then plays smoothly with no change to the solver, and the field moves at the same speed in kind at every frame rate.
+- **Hit-stop and pause** run no steps, and the fraction stays where it is.
+- **Fast playback** (replays at 2× and more) hits the 4-step cap. Further steps are dropped, the field lags and looks calmer. This is accepted, because replays restore looks "in kind" (AQ-11).
+- **Seek and camera cuts.** The field is cleared and rebuilt from the last W seconds of disturbers (from the transform track) and events (from the cosmetic event track, TQ-09). W is 2 s, and 1 s on the Deck [target]. The rebuild runs at most 30 steps per frame while the replay holds its first frame.
+
+### 5.8 Inputs
+
+- **Disturbers** are line segments from the last to the current position (AQI-007): up to 64 per frame, 32 on the Deck [target]. Every cell gathers from all segments; there is no scatter and no float atomic (E3). Above 64 a binning pass sorts segments into 8×8 tiles with `uint` atomics on a storage buffer [unverified on D3D12].
+- **Events** are tick-stamped (splash, jet on and off, spill start, bleed, ignite, extinguish, valve). The plugin keeps a ring buffer that covers the seek window W. Splash shapes are seeded from a hash of the event id and its tick, so the same events give the same shapes (WT-043).
+- Packing disturbers and events is CPU work on the main thread and counts toward the plugin's CPU budget (§5.11).
+
+### 5.9 Readers and view slots
+
+- One include, `addons/rheo/shaders/field.gdshaderinc` (RQ-10), samples the field with the window origin, the edge fade, the interpolation and the passive fallback.
+- **Global shader parameters are process-wide** (E8), but more than one view can draw in the same frame. The clip export runs as a background queue (WP-5012) next to play. So the field and the clouds are published per **view slot**:
+  - Textures are `sampler2DArray` globals with one layer per slot.
+  - Per-view scalars (window origin, cell size, interpolation, time, sun and wind) are rows of a small `RGBA32F` view-state texture, also a global.
+  - A reader picks its slot from an instance uniform (`instance uniform int rheo_view_slot`). A sky material gets its slot as a material uniform per environment.
+  - Two slots in v1: play and clip export. On the Deck the second slot exists only while an export runs [target].
+- `StandardMaterial3D` cannot read globals [R03]. Every reader of the field is an Rheo shader or uses the include.
+
+### 5.10 GPU floaters (TQ-01)
+
+- Non-scoring things (balls, bottles, litter, leaves, debris bits) are floaters: a storage buffer with position, velocity, orientation, radius and density for each.
+- A compute pass moves them: gravity, buoyancy from the field's water height (window, containers, flood patches, analytic water planes), drag toward the field's velocity, a spin from the curl of the flow, and collision with the ground map (`GRND`).
+- The same pass writes their transforms into a MultiMesh buffer (E12), so no data comes back to the CPU. Floaters are seeded from events and authored spawn areas, so the same events give the same floaters in kind.
+- Floaters may stir the field as weak disturbers that are gathered on the GPU. They never touch a physics body, a score or a replay.
+- **Cheap mode (measured option, TQ-18).** On the Deck, a floater may take its height straight from the field's water height, with no vertical inertia, and keep only the drift and spin. WT-031 measures it against the buoyancy pass.
+- Floaters that leave the window fade out by chance in a soft band at its edge instead of popping, and fall back to an analytic water plane where one exists.
+
+### 5.11 Budgets
+
+**GPU on the Deck (TQ-02), the worst agreed scene,** measured with timestamps (E11):
+
+| Module | Deck share |
+|---|---|
+| Clouds (ray-march and composite) | 1.8 ms |
+| Sky, ambient refresh (amortised), cloud shadows | 0.5 ms |
+| Field simulation (window, containers, flood, gas, floaters) | 1.0 ms |
+| Water surfaces | 1.2 ms |
+| Gas cards | 0.9 ms |
+| Splashes, floaters drawn, particles | 0.6 ms |
+| **Rheo total** | **6.0 ms of 14 ms** |
+
+Until a Deck or a Deck-profile machine exists, these figures are only targets (TQ-05). The M1 numbers are recorded beside them as relative numbers.
+
+**GPU memory** [target]: Rheo 128 MB or less on the Deck tier. Rough shares: clouds 40 MB (noise and loops), field and atlas 24 MB, gas 8 MB, water textures and flipbooks 32 MB, spills and other baked playback 24 MB. Every module reports its allocation through `get_memory_usage` and its own counters in the budget view.
+
+**CPU, main thread** [target]: Rheo 0.5 ms or less per frame at p95 on the Deck profile (rig, packing, events, globals, sky update), inside the 2.0 ms gameplay-script budget of physics §8. Until that machine exists, the proxy target is 0.2 ms on the M1.
+
+**CPU, simulation** [target]: the native module (§8): its rules, its adapter and the disturber packing, take 0.5 ms or less per rendered frame (2 ticks) at p95 at their caps on the Deck profile, 0.2 ms on the M1 as a proxy. A GDScript version measured about 0.93 ms on the M1 for a small part of the work (E22), so the rules are native (TQ-13). It counts toward the 4.5 ms physics budget of physics §8. The cost probe WT-089 measures the native module at the caps before the rules are built.
+
+## 6. Sky and clouds
+
+- **The cloud map is a pure function of seed and time** (WX-10, WX-14, WX-20). The core gives cover, type and wind as integers. The loops of FQ-04 give shape and motion.
+- **Choosing a loop.** The core picks the loop family from the cover class, and the loop and its phase from a PCG stream of seed and day. The frame index is `floor_div(world_ms, frame_ms)` modulo the frame count. The shader blends between two frames along the baked flow by the fractional part. Two machines with the same seed and time pick the same frames; GPU rounding only changes the blend in the last bits.
+- **Baking a loop** (WT-065) runs our own 2D solver offline on a local device:
+  - a top-down domain with periodic edges, so it tiles in space;
+  - sources that repeat with the loop period;
+  - a warm-up until the statistics settle;
+  - one period recorded, and the end blended into the start along the flow, so the loop has no seam in time.
+  - Output: density and type as a two-channel texture and a low-resolution flow texture, VRAM-compressed. Target: 16 MB or less per family and 40 MB for all clouds on the Deck [target].
+- **The ray-march** runs in a compute pass at reduced resolution, with temporal accumulation (E18). The sky shader samples the result by screen position, so geometry hides it for free. The ambient-light pass uses a cheap analytic version of the same map, with a stepped refresh (WI-128) [unverified that a changed global does not trigger a radiance refresh; WT-005 checks].
+- **History** is reset on a seek, a cut and a large time jump. The first frames after a reset are noisy until accumulation refills (about 16 frames for a 1-in-16 update) [R05].
+- **The cost probe (TQ-06, WT-081)** measures a bare ray-march at 800p, at several step counts and resolutions, before WT-005 starts.
+- **Cloud shadows:** how they reach every material is open. A `DirectionalLight3D` projector is unverified [R05], and a global sampler needs our shaders everywhere. WT-006 decides.
+
+## 7. Gas
+
+- **Containers** are upright tiles in the atlas that turn toward the view around the vertical axis only, so buoyancy stays in the plane (FQ-01). Disturbers project onto the plane when they are within a depth band in front of or behind it.
+- **The renderer** is a spatial shader on a camera-facing card. It ray-marches the 2D density as a thickness field and takes self-shadow from one light, with an unlit tier. There is no half-resolution transparent pass (E19), so cost is controlled by:
+  - a cap on card size on screen;
+  - a cap on march steps per pixel by tier;
+  - a fade when the camera comes close;
+  - a limit on overlapping cards.
+- **Loops** for far and repeated plumes use the same bake path as clouds and spills (WT-068).
+
+## 8. Environment physics (TQ-11, TQ-12)
+
+Rheo holds the generic environment physics as plug-and-play rules that work with any Godot physics server (TQ-11). The rules are Rust in `rheo_sim::rules`, and the adapter is `rheo::physics` in the plugin's library (TQ-13, RQ-03, §2.5). Games add their own rules on top through an extension API. The plugin still never reads the GPU field back for gameplay (AQ-06, FQ-05); the rules work on their own integer state and baked data.
+
+### 8.1 The rules
+
+| Rule | Does | Data | Tasks |
+|---|---|---|---|
+| Water volumes | Planes and boxes with a level, depth classes, drag tables, currents (one vector or a baked flow grid); buoyancy from each body's proxy points; surface crossings with speed, angle, mass and the part under water | `WVOL` | WT-085 |
+| Force cones | Jets and vents: cone test, strength by distance from a table, cycles in ticks | `FCON` | WT-086 |
+| Spills | Depth and velocity at a body from a baked spill, by fixed-point bilinear sampling in space and linear sampling between keyframes; drag and carry | `SPIL` | WT-087 |
+| Valves | Level changes of a volume over a fixed number of ticks | the environment state | WT-087 |
+| Fire | Integer heat on flammable nodes and a ground grid, double-buffered, stepped every 6 ticks (20 Hz), neighbours from baked lists, wind as integer weights per direction, caps and burn-out; water from volumes, cones and spills puts it out; exposure per registered body per step | `FIRE` | WT-088 |
+
+- **Integer only (TQ-12).** Every rule follows §3 in Rust with 64-bit integers: millimetres, ticks, Q16, floor division, PCG. Floats appear only where states are read and impulses written, in `physics/quantise.rs` only (§2.5). The same inputs give the same outputs on every platform. Whether the physics step itself is deterministic is the server's job; for our game that is Box3D.
+- **Caps.** Every rule has a fixed maximum (volumes, cones, tracked bodies, proxy points per body, burning nodes, burning cells), set by the game, with a default. Over a cap, the extra items are ignored by a stable rule and counted.
+- **Tests.** Each rule has nextest vectors, proptest properties and insta snapshots in `rheo_sim/tests/`, run in hosted CI on Windows, macOS and Linux, and API tests in headless Godot through `rheo_itest` and GdUnit4 (§8.2, RQ-15).
+
+### 8.2 The adapter and the extension API
+
+`RheoPhysics` is the only part that touches a physics server, and it uses only `PhysicsServer3D` (E20). It is Rust in the `rheo` crate and is used from GDScript like any engine class.
+
+- **Bodies.** A game registers a body by its RID with a stable id, an owner id and a proxy: up to 8 sample points with radius and volume in mm (WT-085 fixes the limits). Owner ids are opaque integers; the plugin never assumes a player, `player_id`, `SimWorld` or `TimeDirector`.
+- **One step.** Per step: read each registered body's transform and velocities through `body_get_state`, quantise them to mm, mm per tick and 1/65536 turn; run the rules in a fixed order; convert each body's result once to a float impulse and apply it with `body_apply_impulse` or `body_apply_central_impulse`. Impulses, not forces, so the result does not depend on how a server builds up forces across held ticks (E21).
+- **Tick source.** By default the node steps once per physics tick from `_physics_process`. A game can switch that off and call `step(tick: int)` itself; our game calls it from TimeDirector before the server step.
+- **No `Area3D`.** The rules test volumes and cones themselves on the quantised positions (E21).
+- **Extension API:**
+  - `RheoEnvEvents`: one batch per step, a `PackedInt32Array` of 8 integers per event (tick, kind, event id, body id, owner id, size class, two parameters), in a stable order. Kinds include `surface_crossed`, `ignited`, `extinguished`, `valve_changed`, `spill_started` and `burn_exposure`. The kind table is versioned (§2.4).
+  - Queries in integers: depth, current and level at a point; whether a node or cell burns; a body's exposure.
+  - Environment state: `get_state()` and `set_state()` as packed integers (levels, valve positions, cone phases, fire state, wind), so a game can store a spot's state (WT-080), reset a run, and fast-forward a late joiner (§9).
+  - Custom rules: `register_rule(id: StringName, rule: Object)`. The rule is a GDScript object or a class from another GDExtension (such as mbnb) with a `step` method. It is called once per step with the quantised states as packed arrays and returns its impulses as a packed array. Rules run after the plugin's rules in order of registration. Heavy per-body work belongs in a native rule.
+  - Disturbers: the module packs the field's disturber batch (§2.3) from the states it already read, so GDScript does not read every body again (E22).
+- **Plug-and-play evidence.** The adapter's API tests run headless in the plugin repository on `GodotPhysics3D` and `Jolt Physics` (no GPU needed), with the libraries built in that CI run. The game runs the same tests on Box3D (WT-050). Only exact replays need Box3D.
+
+### 8.3 Game-only rules
+
+Moved to the game plan (TQ-24): the game-only rules, the tick order and the revision of physics §6.1 rule 1 are work items of [WP-4017](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/world/tasks/WP-4017-water-volumes.md) (the rule-1 revision is its W2). The plugin's side is the extension API of §8.2: a game registers its own rules there, and they run in the same step as the plugin's rules.
+
+### 8.4 Replays, golden tests and epochs
+
+Moved to the game plan (TQ-24): the replay header additions, the cosmetic event track (TQ-09), golden replays and the epoch rule are work items of [WP-5017](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/replay_clips/tasks/WP-5017-spot-environment-state.md) to [WP-5020](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/replay_clips/tasks/WP-5020-fire-golden-replays-epoch.md) ([WP-5017](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/replay_clips/tasks/WP-5017-spot-environment-state.md) spot state and header, [WP-5018](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/replay_clips/tasks/WP-5018-cosmetic-event-track.md) event track, [WP-5019](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/replay_clips/tasks/WP-5019-golden-replays-epoch.md) and [WP-5020](../../../meat-bones-n-boards-game/docs/plans/mbnb-v1/replay_clips/tasks/WP-5020-fire-golden-replays-epoch.md) golden replays and epochs). The plugin's side is its event schema version and the `get_state()` and `set_state()` calls of §8.2.
+
+## 9. Network readiness (TQ-08)
+
+- Every environment object a player sets off (a fire, a broken hydrant, a valve, a spill, a broken tower) is that player's **world event** with its tick (O-10). The event carries the owner's `player_id`, never "the player".
+- Every peer runs the same plugin rules on its own copy. Results are similar, not identical (V-14). A late joiner gets the active events and the environment state through `get_state()` and `set_state()` (§8.2).
+- A player who joins later receives the events that are still active and fast-forwards them to the session tick. The caps keep that cheap.
+- Remote players are pose proxies and are not simulated locally (O-10), so remote bodies do not burn or float in another player's world. Each player's burns and scores come from their own simulation.
+- Spot battles run in each player's own world from the spot's fixed environment (O-12), so nothing about the environment is shared there.
+- This is a revision of the online spec §4, a work item of the game tasks WP-4026 (fire) and WP-4020 (valves).
+
+## 10. Time control
+
+| Clock | Source | Used by |
+|---|---|---|
+| Simulation tick | TimeDirector (physics §4), handed to `RheoPhysics.step()` and the rig; the plugin's own default is the physics tick | the field, splashes, jets and vents, fire, floaters |
+| World time | UTC and the fixed seed (WX-14); a spot's authored time in spot runs | sky, clouds, weather |
+| Real time | the wall clock | the flash limiter (WT-017), UI fades |
+
+- **Time reaches shaders** as an integer day plus milliseconds within a loop period, split into two floats in the view-state texture, so precision does not drop after hours. Nothing uses `TIME` (E15).
+- **Slow motion, hit-stop and pause** act on the simulation tick; the field follows by §5.7. The sky follows world time and is not slowed.
+- **Seek:** the core and the sky jump at once; clouds reset their history (§6); the field rebuilds (§5.7).
+
+## 11. Bake pipelines
+
+| Bake | Runs on | Output | Task |
+|---|---|---|---|
+| Spill | local device, editor | picture textures and a `SPIL` file from one run, with the same hash | WT-034, WT-040 |
+| Gas and water loops | local device, editor | density and velocity flipbooks | WT-040, WT-068 |
+| Cloud loops | local device, editor | density, type and flow per family | WT-065 |
+| Ground map | editor, top-down render of a chunk | `GRND` per chunk | WT-038 |
+| Fire graph | editor, from tagged nodes | `FIRE` per area | WT-072 |
+
+- A bake runs on one machine's GPU and is not identical elsewhere. That is fine: it is made once and shipped as data (WT-040).
+- Every baked file records its provenance in its header: tool version, parameter hash, date, device name.
+- A check flags a bake that is older than the scene or the preset it came from (WT-038).
+- Game-ready textures go under `content/assets/`; `.ovcd` files under the owning simulation data folder (infra §1.1). Whether large bakes need Git LFS patterns (`.gitattributes` is a hot file) is decided in WT-040.
+
+## 12. Debugging, profiling and testing
+
+**Tools.**
+- Timestamps per pass group (E11) and CPU timers per module, shown in a budget view next to the targets of §5.11 (WT-047, WT-007).
+- Wire boxes for the window, the tiles and the activation ranges.
+- A viewer for every field texture.
+- Counters for capacity overflow (disturbers, tiles, patches, floaters, particles).
+- A late readback of the field for tools only (WT-047).
+
+**Tests.**
+
+| Kind | Runs | Where |
+|---|---|---|
+| Core and data: integer maths, timeline, checksums, `.ovcd` round trips | cargo-nextest (with proptest) | CI, every OS |
+| `rheo_sim`: nextest vectors, proptest, insta snapshots, doctests; divan and criterion benches on demand. The adapter: API tests on `GodotPhysics3D` and `Jolt Physics` | headless (cargo-nextest; `rheo_itest` and GdUnit4 in headless Godot) | the plugin's CI, every OS |
+| The same adapter tests on Box3D; golden replays | headless | the game's CI, every OS |
+| Kernel tests: one kernel on a local device against a CPU reference with a stated tolerance; the pressure step also against a divergence bound (after one step for relaxation, after k still steps for the filter step, §5.3.1) | needs a GPU and a window (E13) | the Mac (TQ-03); Linux CI on software Vulkan for correctness (TQ-21); other machines when they exist |
+| Image tests: fixed scenes, fixed time, compared with a tolerance; every example of the [examples catalogue](examples.md) is one (TQ-22) | needs a GPU and a window | the Mac; Linux CI on software Vulkan (TQ-21) |
+| Cost runs: timestamps in fixed benchmark scenes | needs a GPU and a window | the Mac today; Deck figures unverified (TQ-05) |
+
+**Evidence protocol (WT-079).** A GPU check that cannot run in CI records its result in the task file: machine, OS, driver, Godot version, plugin commit, the command, and the numbers. A "Done when" that needs a back end with no machine is ticked only with its row marked "not run: no machine (TQ-05)", and the open risk stays open.
+
+## 13. Failure modes and responses
+
+| Failure | Detection | Response |
+|---|---|---|
+| A format is missing on a back end | the start-up probe (§5.3) | 32-bit twin, or the module turns off and says so |
+| A compute pipeline fails to build | `compute_pipeline_is_valid` at load | the module turns off and logs; the game runs without it |
+| A GPU frame goes over budget | timestamps against §5.11 | the budget view warns; a tier change is the player's or the preset's choice. Nothing changes automatically, because FQ-07 decides after the spike |
+| Flood patch instability (NaN, negative depth) | a debug check pass on the debug tier; clamps on all tiers | the clamps of §5.3; a patch with NaN is reset and counted |
+| Too many disturbers or events | counters | the extra ones are dropped by a stable rule (lowest strength first) and counted |
+| Seek with a missing event track (an old replay) | the replay's event schema version | rebuild from disturbers only |
+| A bake older than its source | the provenance check | an editor warning; CI fails for shipped spots |
+| Data hash mismatch | content hash | replay verification fails, as for any content change |
+| Driver reset on long dispatches (Windows) [R09] | — | no dispatch over a few milliseconds; bakes split their work over frames |
+| Overdraw from gas cards close to the camera | the cost read-out | the card size cap and the near fade (§7) |
+
+## 14. Platforms
+
+| Platform | Driver | Status |
+|---|---|---|
+| macOS arm64 | native Metal | the test machine (TQ-03); compute verified (E1) |
+| macOS x64 | MoltenVK | best effort, untested (TQ-07) |
+| Windows x64 | D3D12 by default, Vulkan | untested (TQ-05) |
+| Linux x64 | Vulkan | correctness in CI on software Vulkan (lavapipe), after a spike (TQ-21); speed untested (TQ-05) |
+| Steam Deck | Vulkan (RADV) | untested; the Linux CI covers its code path, not its driver; all Deck budgets are targets (TQ-05, TQ-21) |
+
+The native module (§2.5) is built for Windows x64, macOS universal (arm64 and x86_64) and Linux x64; the Deck runs the Linux build. Its CPU tests are headless and run on every OS in CI; only its cost runs follow TQ-05.
+
+## 15. Order, risks and the gaps this analysis found
+
+### 15.1 Order
+
+1. WT-001, the skeleton.
+2. Then side by side:
+   - WT-081, the cloud cost probe (TQ-06);
+   - WT-079, the GPU test bench;
+   - WT-002, the core with the integer rules.
+3. Then WT-031, the field spike, on WT-079.
+4. WT-078, the kernel library and frame driver, builds on the spike's answers. WT-035, WT-037, WT-039, WT-066, WT-065 and the floaters (WT-082) build on it.
+5. WT-077 (data formats) and WT-080 (spot environment state) come before the simulation tasks that read them. The native module skeleton WT-090 follows WT-001; the cost probe WT-089 follows WT-090; the adapter WT-084 follows WT-090 and WT-077; WT-091 builds the module in the game after WT-090 and WT-009; the rules WT-085 to WT-088 follow WT-084, and the game's water and fire tasks use them. WT-083 (the cosmetic event track in the game) follows the plugin's event intake (WT-036).
+6. The stage 1 chain (WT-001 to WT-009) waits for one new task only: WT-005 starts from the numbers of the small probe WT-081 (TQ-06). No water task blocks it.
+7. Fire still comes last (FQ-16).
+
+### 15.2 Gaps and contradictions found, and how they are resolved
+
+| # | Finding | Resolution |
+|---|---|---|
+| G1 | Physics §6.1 rule 1 puts float force maths in native code, but the water and gas game tasks did not say so | First native components in `mbnb` (TQ-04); since revision R1, integer rules in the plugin (§8, TQ-11, TQ-12) and a pending revision of rule 1 |
+| G2 | The game's determinism lint covers only `game/sim/`, while the weather core lives in `addons/` | The lint also covers `addons/rheo/core/` and `data/` (§2.1); a work item of the game task WP-0040. Superseded by G23 |
+| G3 | No rule allowed `game/sim/` to reference the plugin | The layer rule, a work item of the game task WP-0040 (§2.2) |
+| G4 | Global shader parameters are process-wide, but play and the background clip export draw in the same frames | View slots (§5.9) |
+| G5 | Replay scrubbing does not re-simulate, so the field had no events while scrubbing | Cosmetic event track, TQ-09 |
+| G6 | No GPU or CPU budget was split for Rheo | TQ-02 and §5.11 |
+| G7 | Headless Godot has no GPU; several "Done when" checks assumed CI on every back end | The evidence protocol (§12), TQ-05; WT-003, WT-031, WT-047 updated |
+| G8 | Three tasks (WT-055, WT-072, WT-022) each defined part of a spot's fixed state | One `SPOT` format and WT-080 |
+| G9 | The spikes' code is thrown away, but WT-065 needs a real solver to bake clouds, and the gas, flood and velocity layers share kernels | WT-078, a shared kernel library |
+| G10 | GDScript integer division and shifts break grid maths on negative coordinates | §3 rules 2 and 4 |
+| G11 | No data container, hash or versioning rule for baked simulation data | §4 and WT-077 |
+| G12 | Float atomics are not available on Metal, so "splats" cannot be scatter-adds | Gather inputs (§5.8) |
+| G13 | Research 06 said FluidNinja has no buoyancy, without qualification | Corrected; TQ-01 adds GPU floaters |
+| G14 | Fire state in a lobby had no owner | TQ-08 |
+| G15 | Epoch tasks assumed live leaderboards | An epoch only after public boards exist (§8.4; WP-5019, WP-5020) |
+| G16 | `.ovcd` data is not a Godot resource and would be left out of exports | Export filter; a work item of the game task WP-0040 |
+| G17 | macOS x64 runs MoltenVK, not Metal, and no task named it | TQ-07 |
+| G18 | Rules placed in `native/mbnb/` would tie the plugin's features to one game and one physics server | Revision R1: plug-and-play rules in the plugin, an extension API (TQ-11) |
+| G19 | Rule 1 does not say whether integer maths computed in GDScript counts as allowed | A pending revision of physics §6.1, written with WT-084; it now covers only the game-only rules |
+| G20 | GDScript rules miss their CPU target several times over (E22) | Revision R2: a C++ module inside Rheo (TQ-13); since interview 24, Rust (RQ-03) |
+| G21 | The spec did not say how obstacles enter the velocity layer, and the plan's pressure guesses about FluidNinja were unread | Revision R3 after the source study [R13]: walls in the solver (TQ-17, §5.3.1), a measured filter step (TQ-16) |
+| G22 | The README listed a `rules/` module that §2.1 did not have; the C++ plan named the library `rheo_physics.gdextension` though the module grew | Interview 24: no `rules/` folder, rules in `rheo_sim::rules` (RQ-06); one library `rheo.gdextension` (RQ-12) |
+| G23 | The game's determinism lint was to cover `addons/rheo/core/` and `data/`, which are now Rust inside a binary | The lint no longer applies to Rheo; its determinism is checked by the clippy deny lists and vectors in Rheo's CI (RQ-16); a work item change of WP-0040 |
+
+### 15.3 Risks after this analysis
+
+- **Every non-Mac GPU figure is unverified (TQ-05).** Risks 1, 5, 7 and 14 in the README stay open until a Deck or another machine measures them.
+- **The 6 ms share leaves the game 8 ms on the Deck** (TQ-02). The game's own scene costs are not measured either (AC-RND-04).
+- **Two items are unverified and checked in WT-078 and WT-005:** whether work queued in `frame_pre_draw` is drawn in the same frame, and whether a changed global refreshes the sky's radiance.
+- **Rheo is a Rust library (TQ-13, RQ-03).** The plugin repository needs a three-platform Rust build and release job. Our game vendors the release libraries (RQ-05), so a Rheo change reaches the game only through a release. The x86-64-v3 baseline excludes CPUs without AVX2 (RQ-17).
+- **The native module's own cost is unmeasured.** WT-089 measures it at the caps before the rules are built.
+- **WP-1016 still plans buoyancy in `native/mbnb/`.** The pending revision replaces it with the plugin's water volumes (game task WP-4017).

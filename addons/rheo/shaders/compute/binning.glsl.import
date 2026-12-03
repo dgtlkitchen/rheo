@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://lxj2ojbbvtbl"
+path="res://.godot/imported/binning.glsl-ffe68f5f0b71ec6a0589ae4a3527bb09.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/binning.glsl"
+dest_files=["res://.godot/imported/binning.glsl-ffe68f5f0b71ec6a0589ae4a3527bb09.res"]
+
+[params]
+

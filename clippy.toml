@@ -1,0 +1,28 @@
+# Determinism bans for rheo_sim (RQ-16). The lints are denied only in rheo_sim/src/lib.rs.
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order is not stable; use BTreeMap or a Vec by stable id" },
+    { path = "std::collections::HashSet", reason = "iteration order is not stable; use BTreeSet" },
+    { path = "std::time::Instant", reason = "no wall clock in the simulation" },
+    { path = "std::time::SystemTime", reason = "no wall clock in the simulation" },
+]
+disallowed-methods = [
+    { path = "f32::sin", reason = "integer trig only (math::trig)" },
+    { path = "f32::cos", reason = "integer trig only (math::trig)" },
+    { path = "f32::tan", reason = "integer trig only (math::trig)" },
+    { path = "f32::atan2", reason = "integer trig only (math::trig)" },
+    { path = "f32::sqrt", reason = "integer sqrt only (math::isqrt)" },
+    { path = "f32::powf", reason = "no float maths in the simulation" },
+    { path = "f32::exp", reason = "no float maths in the simulation" },
+    { path = "f32::ln", reason = "no float maths in the simulation" },
+    { path = "f64::sin", reason = "integer trig only (math::trig)" },
+    { path = "f64::cos", reason = "integer trig only (math::trig)" },
+    { path = "f64::tan", reason = "integer trig only (math::trig)" },
+    { path = "f64::atan2", reason = "integer trig only (math::trig)" },
+    { path = "f64::sqrt", reason = "integer sqrt only (math::isqrt)" },
+    { path = "f64::powf", reason = "no float maths in the simulation" },
+    { path = "f64::exp", reason = "no float maths in the simulation" },
+    { path = "f64::ln", reason = "no float maths in the simulation" },
+]
+
+# Words that are not code in doc comments.
+doc-valid-idents = ["GDScript", "GDExtension", "GdUnit4", "PhysicsServer3D", "RenderingDevice", "RenderingServer", "MultiMesh", "CompositorEffect", "DirectionalLight3D", "SteamOS", "..", ]

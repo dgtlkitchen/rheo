@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://csfeuori8poov"
+path="res://.godot/imported/divergence.glsl-fdc7c0680996aaec72b2e934617f2d44.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/divergence.glsl"
+dest_files=["res://.godot/imported/divergence.glsl-fdc7c0680996aaec72b2e934617f2d44.res"]
+
+[params]
+

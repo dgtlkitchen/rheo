@@ -1,0 +1,44 @@
+---
+id: WT-005
+title: "Ray-marched volumetric clouds from one cloud map"
+status: todo
+stage: stage 1
+where: ~/Repos/godot-rheo
+depends_on: [WT-002, WT-004, WT-081, WT-092]
+ideas: [WI-125, WI-127, WI-128, WI-119, WI-121, WI-301, WI-310]
+---
+
+# WT-005 · Ray-marched volumetric clouds from one cloud map
+
+| Stage | Where | Depends on | Ideas |
+|---|---|---|---|
+| stage 1 | ~/Repos/godot-rheo | WT-002, WT-004, WT-081, WT-092 | WI-125, WI-127, WI-128, WI-119, WI-121, WI-301, WI-310 |
+
+## Goal
+
+Build the clouds: ray-marched on every preset, no 2D fallback (WX-20).
+
+## Work
+
+- [ ] One cloud map that is a pure function of time and seed (cover, density, type), moved by the global wind. The wind is one function of place and time, written for shaders and for script, with a test that both agree.
+- [ ] A ray-march in a compute pass (`CompositorEffect`) with reduced resolution and accumulation over frames; a history reset and warm-up after a time jump.
+- [ ] A cheap version of the clouds in the sky's ambient-light pass with a stepped refresh, so ambient light and reflections follow the clouds.
+- [ ] One overcast value that dims the sun, greys the ambient light and softens shadows.
+- [ ] **Measure first:** cost in milliseconds on the Deck profile at 800p against step count and resolution, reported before the look is polished.
+- [ ] Start from the settings table of WT-081.
+- [ ] The compute pass writes the clouds into a reduced-resolution texture that the sky shader samples by screen position. History resets on a seek, a cut and a time jump (technical spec §6).
+- [ ] If WT-081 did not settle it: check whether a changed global refreshes the sky's radiance.
+
+## Done when
+
+- [ ] Its examples run in the examples project (WT-092) and pass their image tests: EX-103 ([catalogue](../examples.md)).
+- [ ] Clouds render from clear to overcast in the demo scene, at street level and from a rooftop, with no smearing at skate speed.
+- [ ] The measured Deck cost is written in this file. If it does not fit the 14 ms frame (render §3), the user decides what happens next; no fallback is built in advance.
+- [ ] The cloud cost on the Mac is written beside the cloud share of TQ-02 (1.8 ms). The Deck column reads "not run: no machine (TQ-05)".
+
+## Log
+
+- 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
+- 2026-12-03 — Interview 22 (FQ-04): the cloud map gets its shapes from baked fluid loops in WT-065. Keep the map source replaceable.
+- 2026-12-03 — Technical edits after interview 23 (TQ-02, TQ-05, TQ-06): the probe's numbers, the cloud share, Mac-only evidence.
+- 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.

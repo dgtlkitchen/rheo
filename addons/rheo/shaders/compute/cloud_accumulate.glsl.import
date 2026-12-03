@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dygyiacbdf4si"
+path="res://.godot/imported/cloud_accumulate.glsl-8176de531004f8b71a88cdc66b24ab99.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/cloud_accumulate.glsl"
+dest_files=["res://.godot/imported/cloud_accumulate.glsl-8176de531004f8b71a88cdc66b24ab99.res"]
+
+[params]
+

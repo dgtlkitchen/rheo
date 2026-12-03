@@ -1,0 +1,368 @@
+# 24 · Rheo: tech stack, dependencies, assets and repository layout
+
+Decision log for the stack Rheo is built with, its dependencies, its assets and the exact layout of its repository, including file names and placeholder files. `RQ-xx` ids refer to this log.
+
+- **Status:** signed off 2026-12-03 (rounds 1 to 16, RQ-01 to RQ-31). The binding file list is [repository_layout.md](../plans/repository_layout.md).
+- **Builds on:** [interview 23](23_overcast_technical.md) and the [technical spec](../plans/technical_spec.md). A decision here that contradicts one of theirs is named as a revision.
+
+**The user's brief (2026-12-03), verbatim:**
+
+> "we need to settle the tech stack we use, dependencies to install, assets we need, directory structure INCLUDING file names and placeholders in an interview session using the question tool"
+
+## Settled before this interview (not asked again)
+
+- Godot 4.7.2 (official), pinned the same way as in the game (`.github/actions/setup-godot`, SHA-512 checked).
+- The name Rheo, its own repository `~/Repos/godot-rheo`, installed as `addons/rheo/` (TQ-19, TQ-20).
+- `references/` is git-ignored, holds a `.gdignore`, and nothing from it is copied anywhere.
+- The module set of spec §2.1 and its dependency rule, and the frozen `rheo_` prefix for global shader parameters (spec §2.4).
+- CI on Windows, macOS and Linux, with Linux GPU correctness on software Vulkan (TQ-21).
+- An examples project with numbered `EX-nnn` scenes (TQ-22, TQ-25).
+
+**Checked before the questions (2026-12-03):**
+
+- The game pins GdUnit4 6.2.3, gdtoolkit 4.3.3, clang-format 23.1.5 and Python 3.12. It routes `png`, `exr`, `bin`, `glb`, `gltf`, `fbx` and `blend` through Git LFS.
+- The game's godot-cpp is nested in its box3d-godot submodule at `ba0edfe`, built with `api_version` 4.6.
+- crates.io: the `godot` crate (gdext) is at 0.5.6 (2026-11-22). It has the features `api-4-2` to `api-4-7` and needs Rust 1.94 or newer. Local toolchain: rustc and cargo 1.100.0.
+
+## Round 1: project root, licence, bindings, `rules/`
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 1.1 | How do the Godot projects sit in the repository? | One root project; `examples/` as its own project with a symlink; `examples/` with a sync script | One root project | "One root project (Recommended)" |
+| 1.2 | Which licence? | MIT; Apache-2.0; MPL-2.0; proprietary for now | MIT | "Apache-2.0" |
+| 1.3 | How does the native module get godot-cpp? | Submodule at the game's commit; submodule at a 4.7 tag; fetched by the build script | Submodule at the game's commit | "We should be using the "godot" rust crate instead and implement all of this in Rust. No c++." |
+| 1.4 | README says `core/`, `data/`, `rules/`; spec §2.1 has no `rules/`. Which is right? | No `rules/`, fix the README; keep `addons/rheo/rules/` | No `rules/`, fix the README | "No rules/ dir; fix README (Recommended)" |
+
+**Reading.**
+
+- **1.1** `project.godot` sits at the repository root. The demo project and the examples project are the same project. `addons/rheo/`, `examples/` and `tests/` live in it, so no symlink or copy step is needed.
+- **1.2** Against the recommendation: Apache-2.0, with a `NOTICE` file.
+- **1.3** The native code is Rust with the `godot` crate (gdext), not C++. This revises TQ-04 ("No Rust") and the C++ part of TQ-13. How far the Rust reaches was asked in round 2.
+- **1.4** There is no GDScript `rules/` folder. The README row is to be corrected (but see RQ-06: the rules now live in a Rust crate).
+
+## Round 2: how far Rust reaches
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 2.1 | How much of Rheo is Rust? | Rules + core + data; only the native module; all CPU-side code | Rules + core + data | "All CPU-side code" |
+| 2.2 | Which gdext pin and API level? | `godot =0.5.6` with `api-4-6`; `=0.5.6` with `api-4-7` | `api-4-6` | "godot =0.5.6, api-4-7" |
+| 2.3 | How are the Rust crates laid out and checked? | A workspace with a pure crate and a binding crate; one crate | Workspace | "Workspace, pure + binding (Recommended)" |
+| 2.4 | How does the game get Rheo's library? | The game builds it with cargo; the game uses Rheo's release binaries | The game builds it with cargo | "Game uses Rheo's release binaries" |
+
+**Reading.**
+
+- **2.1** Against the recommendation: **all CPU-side code is Rust.** That covers core, data, the rules, the GPU frame driver, the field orchestration, the module logic, the rig and the editor tools. GDScript is left with thin glue: `plugin.gd`, example scripts and GdUnit4 tests. The GPU work stays GLSL compute and Godot shaders. This revises WX-12, AQ-31, TQ-04 and TQ-13.
+- **2.2** Built against API 4.7, so Rheo needs Godot 4.7 or newer. The `compatibility_minimum` is 4.7.
+- **2.3** A Cargo workspace with a pure crate (no `godot` dependency, `cargo test` vectors) and a binding crate. Clippy's `disallowed-methods` and `disallowed-types` ban float maths in the pure crate. The C++ strict-float flag checks of TQ-13 and WT-090 fall away: Rust has no fast-math flag and never fuses a multiply-add on its own.
+- **2.4** Against the recommendation: the game vendors Rheo's released libraries (Git LFS, SHA-256 pinned), like its other GDExtension addons. The game needs no Rust toolchain. This revises TQ-14 and changes WT-091 (now WP-1032 in the game plan).
+
+## Round 3: crates, tooling, dependency policy, dev addons
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 3.1 | How do the §2.1 modules map onto crates? | 3 crates + xtask; one crate per module; 2 crates, Python tooling | 3 crates + xtask | "3 crates + xtask (Recommended)" |
+| 3.2 | What language does the repository's tooling use? | `cargo xtask`; Python 3.12 like the game | `cargo xtask` | "cargo xtask (Recommended)" |
+| 3.3 | Which third-party crates may Rheo use? | Allow-list + cargo-deny; free use with cargo-deny; `godot` only | Allow-list + cargo-deny | "Allow-list + cargo-deny (Recommended)" |
+| 3.4 | Which GDScript-side dev dependencies? (multi-select) | GdUnit4 6.2.3; gdtoolkit 4.3.3; Debug Draw 3D; the Godot MCP bridge | GdUnit4, gdtoolkit | "GdUnit4 6.2.3 (Recommended), gdtoolkit 4.3.3 (Recommended), Debug Draw 3D, Godot MCP bridge" |
+
+**Reading.**
+
+- **3.1** Three crates and a task runner:
+  - `rheo_sim`: pure, no `godot` dependency. Holds core, data and rules.
+  - `rheo`: the cdylib. Holds the Godot-facing modules of §2.1 as Rust modules.
+  - `rheo_editor`: editor-only classes, feature-gated into the same library.
+  - `xtask`: the task runner.
+  - The full Rust layout is decided in its own category (round 6 onwards).
+- **3.2** Every tool is `cargo xtask <command>`: build, package, tree hash, module check, frozen-names check, noise and audio generators, bench runner. Rheo has no Python. Python is needed only for gdtoolkit in CI.
+- **3.3** The starting allow-list is `godot =0.5.6` and `sha2`. cargo-deny checks licences, advisories and duplicates. Adding a crate is a logged decision. The Rust category may extend the list (performance crates, nextest).
+- **3.4** All four are added:
+  - GdUnit4 6.2.3 and gdtoolkit 4.3.3, as in the game.
+  - Debug Draw 3D. Its telemetry needs the opt-out written in the game's `game/addons/README.md`, and CI must write that editor setting before Godot first runs.
+  - The in-house `godot_mcp` bridge, copied from the `godot-mcp` repository.
+  - None of the four is part of the vendored tree or its hash.
+
+## Round 4: binaries, generated assets, placeholders
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 4.1 | How does the repository store binaries? | LFS from day one; plain git for now | LFS from day one | "LFS from day one (Recommended)" |
+| 4.2 | Where do noise and lookup textures come from? | Generated by our code; generated + CC0 blue noise | Generated by our code | "Generated by our code (Recommended)" |
+| 4.3 | What placeholder art and audio do the examples use? (multi-select) | Godot primitives + CSG; procedural sky only, no HDRI; generated audio stubs; CC0 packs | The first three | "Godot primitives + CSG (Recommended), Procedural sky only, no HDRI (Recommended), Generated audio stubs (Recommended)" |
+| 4.4 | What do "placeholders" mean now? | Create stub files now; document only; folders + READMEs only | Create stub files now | "Create stub files now (Recommended)" |
+
+**Reading.**
+
+- **4.1** `.gitattributes` is written before the first commit. It routes `*.png *.exr *.ktx2 *.ovcd *.glb *.wav *.ogg *.so *.dll *.dylib` through LFS. Build output in `addons/rheo/bin/` is git-ignored. Release libraries go to GitHub Releases.
+- **4.2** `cargo xtask gen-noise` writes every noise texture from a seed: Perlin-Worley 3D, blue noise, curl noise, the weather map. The outputs are committed through LFS and carry provenance. Nothing is downloaded.
+- **4.3** No asset is downloaded:
+  - Examples use primitives, CSG and flat materials, with a generated checker texture.
+  - Rheo's own sky is the only sky. A neutral `ProceduralSkyMaterial` is used only where Rheo's sky is off.
+  - `cargo xtask gen-audio` synthesises the rain, wind and thunder stubs.
+- **4.4** After the interview, the agreed tree is created with stub files. Nothing is committed until the user says so.
+
+## Round 5: GLSL, examples, library name
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 5.1 | Where do the GLSL compute kernels live? | In the addon, imported; embedded in the Rust binary | In the addon | "In the addon, imported (Recommended)" |
+| 5.2 | How is each example and its docs page laid out? | Folder per example; scenes + separate docs | Folder per example | "Scenes + separate docs" |
+| 5.3 | Library name and frozen-names list? | `rheo.gdextension` + `frozen_names.toml`; keep `rheo_physics` + `docs/frozen_names.md` | The first | "rheo.gdextension + frozen_names.toml (Recommended)" |
+
+**Reading.**
+
+- **5.1** Kernels are `addons/rheo/shaders/compute/*.glsl`, imported by Godot as `RDShaderFile`. Rust loads them by frozen path, and a shader edit needs no Rust rebuild.
+- **5.2** Against the recommendation: scenes at `examples/<family>/ex_nnn_<slug>.tscn`, docs pages at `docs/examples/EX-nnn.md`. This revises the wording of WT-092.
+- **5.3** `addons/rheo/rheo.gdextension` loads `librheo` from `addons/rheo/bin/`. `frozen_names.toml` sits at the repository root, and `cargo xtask check-names` checks it. This replaces `rheo_physics.gdextension` of WT-090.
+
+## Round 5b: the first full tree (not accepted)
+
+The full tree was shown for sign-off. The answer, verbatim:
+
+> "We do not need rheo_ before all shader files. We also need to define the entire layout of the entire rust code. This is extensive so we need its own interview category for it. Performance dependencies, nextest, code standards, code preferences, rust edition and much more. We also already need to define each exact directory inside rust with each file but lets move module by module inside the rust code."
+
+**Reading.**
+
+- Shader file names drop the `rheo_` prefix, for example `shaders/globals.gdshaderinc`. Global shader **parameter** names keep `rheo_` (spec §2.4) [assumption, confirm in the Rust category].
+- The Rust code gets its own category of rounds:
+  - edition, toolchain, test runner (nextest), lints and code standards, code preferences, performance dependencies;
+  - then every crate, module by module, with each directory and file.
+
+## Round 6: Rust edition, tests, lints, errors
+
+_Asked 2026-12-03 with the question tool._
+
+**Facts used.** `cargo new` on rustc 1.100.0 accepts editions 2015 to 2024 (2027 is refused). crates.io today: cargo-nextest 0.9.152, cargo-deny 0.22.3. Installed locally: nextest 0.9.103 and deny 0.18.3.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 6.1 | Edition and toolchain? | 2024 pinned 1.100.0; 2024 on stable; 2024 on a pinned nightly | 2024 pinned 1.100.0 | "2024, pin 1.100.0 (Recommended)" |
+| 6.2 | Test tooling? (multi-select) | cargo-nextest; proptest; insta; Godot integration tests in Rust | nextest, proptest | "cargo-nextest (Recommended), proptest (Recommended), insta snapshots, Godot integration tests in Rust" |
+| 6.3 | Lint level? | Strict + pedantic; default clippy + determinism bans; strict + pedantic + nursery | Strict + pedantic | "Strict + pedantic (Recommended)" |
+| 6.4 | Errors and panics? | thiserror enums, no panics; hand-written enums | thiserror | "thiserror enums, no panics (Recommended)" |
+
+## Round 7: performance, profiling, build profile, code rules
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 7.1 | Performance crates? (multi-select) | bytemuck; smallvec; glam; rayon | bytemuck, smallvec | "bytemuck 1.25 (Recommended), smallvec 1.16 (Recommended)" |
+| 7.2 | Profiling and benchmarks? (multi-select) | tracy-client feature-gated; divan; criterion; none | tracy, divan | "tracy-client, feature-gated (Recommended), divan micro-benches (Recommended), criterion 0.8" |
+| 7.3 | Release profile and CPU baseline? | fat LTO with x86-64-v2; fat LTO with x86-64-v3; thin LTO | x86-64-v2 | "v3 sounds really good. From what CPUs on do we have AVX2 support?" |
+| 7.4 | Code rules? (multi-select) | No `mod.rs` + newtypes; no `as` in rheo_sim; no glob imports + docs on pub; 600-line cap | The first three | All four |
+
+**Reading.** On 7.3 the user asked a question instead of choosing. It was answered from memory [unverified]: x86-64-v3 (AVX2, FMA, BMI2) covers Intel Haswell (2013) and later Core CPUs, every AMD Ryzen, AMD Excavator, the Steam Deck and every Intel Mac from 2013 on. It misses budget Pentium and Celeron chips up to about 2020 and Atom-class chips before Gracemont, which is about 5% of Steam machines. The baseline was then asked again in round 8.
+
+## Round 8: CPU baseline and the base of `rheo_sim`
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 8.1 | x86_64 baseline? | x86-64-v3 everywhere; v3 + v2 fallback library; v2 with runtime dispatch | v3 everywhere | "x86-64-v3 everywhere (Recommended)" |
+| 8.2 | `rheo_sim` base (units, math, rng, hash, error)? | Accept; change | — | "Accept" |
+| 8.3 | `rheo_sim::core`? | Accept; change | — | "Accept" |
+| 8.4 | `rheo_sim::data` and compression? | Accept + `zstd` crate; accept without compression; change | Without compression | "Accept, add zstd crate" |
+
+## Round 9: zstd, rules, tests, the `rheo` crate's top level
+
+_Asked 2026-12-03 with the question tool._
+
+**Facts used.** `zstd` 0.14.5 binds the C library libzstd, so every target needs a C compiler. `ruzstd` 0.9.1 is pure Rust.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 9.1 | Which zstd? | ruzstd; zstd everywhere; ruzstd at run time and zstd in xtask | ruzstd | "ruzstd, pure Rust (Recommended)" |
+| 9.2 | `rheo_sim::rules`? | Accept; change | — | "Accept" |
+| 9.3 | `rheo_sim` tests and benches? | Accept; change | — | "Accept" |
+| 9.4 | `rheo` top level? | Accept; change | — | "Accept" |
+
+## Round 10: `gpu`, `field`, `physics`, `rig`
+
+_Asked 2026-12-03 with the question tool. Layouts as shown in [repository_layout.md](../plans/repository_layout.md)._
+
+| # | Question | Answer |
+|---|---|---|
+| 10.1 | `rheo::gpu` (frame driver, devices, RIDs owned by Drop guards, pipelines, probe, timestamps, local device) | "Accept" |
+| 10.2 | `rheo::field` (window, layers, clock, pass order, solvers, inputs, atlas, publish, view slots, rebuild) | "Accept" |
+| 10.3 | `rheo::physics` (RheoPhysics; `quantise.rs` is the only float-to-integer boundary) | "Accept" |
+| 10.4 | `rheo::rig` (RheoRig, the module trait, batches, history, cues, autoload) | "Accept" |
+
+## Round 11: `sky`, `clouds`, `water`, `gas`
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Answer |
+|---|---|---|
+| 11.1 | `rheo::sky` | "Accept" |
+| 11.2 | `rheo::clouds` | "Accept" |
+| 11.3 | `rheo::water` (drawing only) | "Accept" |
+| 11.4 | `rheo::gas` | "Accept" |
+
+## Round 12: floaters, fire, weather, debug, editor
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Answer |
+|---|---|---|
+| 12.1 | `floaters` and `fire_fx` | "RheoFloaters and RheoFire" |
+| 12.2 | `rheo::weather` (stage 2) | "Accept" |
+| 12.3 | `rheo::debug`, the runtime tools | "Accept" |
+| 12.4 | `rheo_editor` with a preview dock and time slider | "I think the time and weather state can be on the main rheo rig so that we can edit that on the component in godot itself. I assume we need to plan out the editor ui better and more reasonable. I wonder if a full plugin tab next to 3D, 2D, Script and such makes sense at the top where we then host the toolings that would drive the "FluidNinja VFX Tools" or if we need those at all if we base all our work on LIVE-2" |
+
+**Reading.**
+
+- **12.1** The drawing module is called `fire` with the class `RheoFire`, not `fire_fx`. The fire rules stay in `rheo_sim::rules::fire`.
+- **12.4** Answered with facts: Rheo needs offline bakes whatever it takes from LIVE-2.
+  - Spills must be baked so gameplay stays deterministic (AQ-06).
+  - Cloud loops are baked for the Deck's cost (FQ-04).
+  - Far plumes are baked for cost (WT-068).
+  - Ground maps and fire graphs are baked from scenes.
+  - VFX Tools' particle capture and painter are not needed. Its live-sim-plus-bake workflow (research 06) is worth keeping.
+  - The editor UI was asked again in round 13.
+
+## Round 13: the editor UI and the rig's state
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 13.1 | Shape of the editor UI? | Main-screen "Rheo" tab; bottom panel + inspector only; inspector buttons only | Main-screen tab | "main-screen + bottom panel for a quick bake overview, logs in the godot logger using the godot crate's macros. Explain Inspector buttons as do not understand them. Treat the main-screen as a studio kind of view." |
+| 13.2 | Is the time and weather on RheoRig saved in the scene? | Saved as the authored start; preview only; both | Saved as the authored start | "Saved as the authored start (Recommended)" |
+
+**Reading.** The main screen is a studio. A bottom panel gives a quick bake overview. Logging goes through `godot_print!`, `godot_warn!` and `godot_error!`, with no log window of our own. Inspector buttons were explained (an `EditorInspectorPlugin` adds Bake and Open-in-Studio buttons, staleness and a thumbnail under a node's properties) and asked in round 14.
+
+## Round 14: inspector buttons, the editor crate, authoring classes
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 14.1 | Inspector buttons as shortcuts? | Yes; studio only | Yes | "Yes, as shortcuts (Recommended)" |
+| 14.2 | The revised `rheo_editor` (studio, panel, inspector, gizmos, bake queue)? | Accept; change | — | "Accept" |
+| 14.3 | Where do the authoring classes live? | `rheo/src/authoring/`; inside each module | `authoring/` | "rheo crate, src/authoring/ (Recommended)" |
+
+## Round 15: xtask, shaders, plugin glue, test folders
+
+_Asked 2026-12-03 with the question tool._
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| 15.1 | xtask layout, with or without clap? | With clap; without clap; change | With clap | "Accept, with clap (Recommended)" |
+| 15.2 | Shader files (no prefix; `.glslinc` includes)? | Accept; change | — | "Accept" |
+| 15.3 | `plugin.cfg` or Rust only? | `plugin.cfg` + tiny `plugin.gd`; Rust only | `plugin.cfg` | "plugin.cfg + tiny plugin.gd (Recommended)" |
+| 15.4 | Where do the integration tests live? | A `rheo_itest` crate + `tests/`; change | `rheo_itest` | "rheo_itest crate + tests/ (Recommended)" |
+
+## Round 16: sign-off
+
+The full layout was written to [repository_layout.md](../plans/repository_layout.md) and put to the user. Answer: "Sign off, then scaffold".
+
+## Agreed (signed off 2026-12-03)
+
+- **RQ-01** One Godot project at the repository root holds `addons/rheo/`, `examples/` and `tests/`. The demo project of WT-001 is the examples project.
+- **RQ-02** Licence: Apache-2.0, with a `NOTICE` file, for the plugin and its native code.
+- **RQ-03** All CPU-side code is Rust on the `godot` crate (gdext): core, data, rules, GPU driver, field, modules, rig and editor. GDScript is thin glue and tests only. The GPU work is GLSL compute and Godot shaders. No C++. Revises WX-12, AQ-31, TQ-04 and TQ-13.
+- **RQ-04** `godot = "=0.5.6"` with the feature `api-4-7`. `compatibility_minimum` is 4.7.
+- **RQ-05** The game vendors Rheo's release binaries through Git LFS, pinned by SHA-256. It builds no Rust. Revises TQ-14.
+- **RQ-06** No `rules/` GDScript folder. A Cargo workspace holds `rheo_sim` (pure: core, data, rules), `rheo` (the cdylib), `rheo_editor` (feature-gated) and `xtask`. The detailed layout comes from the Rust category.
+- **RQ-07** Tooling is `cargo xtask`. Third-party crates come from an allow-list that starts with `godot` and `sha2`, guarded by cargo-deny. Each addition is logged.
+- **RQ-08** Dev addons: GdUnit4 6.2.3, Debug Draw 3D (telemetry opt-out required), and the `godot_mcp` bridge. gdtoolkit 4.3.3 runs in CI. None of them is vendored into games.
+- **RQ-09** Git LFS from day one. Noise textures and audio stubs are generated by xtask. Examples use primitives and CSG. No HDRI and no downloaded assets.
+- **RQ-10** GLSL kernels live in `addons/rheo/shaders/compute/`, imported by Godot. Shader file names carry no `rheo_` prefix.
+- **RQ-11** Examples: `examples/<family>/ex_nnn_<slug>.tscn`, with docs at `docs/examples/EX-nnn.md`.
+- **RQ-12** `addons/rheo/rheo.gdextension` loads `librheo`. `frozen_names.toml` at the root is checked by `cargo xtask check-names`.
+- **RQ-13** The agreed tree is created as stub files after sign-off. Nothing is committed without the user's go-ahead.
+- **RQ-14** Rust edition 2024. `rust-toolchain.toml` pins 1.100.0 with clippy, rustfmt, rust-src and the four targets. `rust-version` is 1.100. Bumps happen in their own change.
+- **RQ-15** Tests run on cargo-nextest (`.config/nextest.toml`), with doctests, proptest, insta, Rust tests inside headless Godot (`rheo_itest`), GdUnit4 and the windowed GPU tests.
+- **RQ-16** Lints are `[workspace.lints]`:
+  - rust: `unsafe_code = deny`, allowed per module in `gpu/` only, each block with `// SAFETY:`; `missing_docs = warn`;
+  - clippy: `all` and `pedantic`;
+  - `rheo_sim` also denies `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `float_arithmetic` and the `cast_*` lints.
+  - CI runs `clippy -D warnings` and `rustfmt --check`.
+- **RQ-17** The release profile is opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"` and line tables. x86_64 builds use `target-cpu=x86-64-v3`; arm64 uses the default. macOS is universal.
+- **RQ-18** Code rules, written in `docs/rust_style.md`:
+  - no `mod.rs` files;
+  - units are newtypes;
+  - no `as` casts in `rheo_sim`;
+  - no glob imports;
+  - docs on every pub item;
+  - `// SAFETY:` on every unsafe block;
+  - at most 600 lines per `.rs` file, tests excluded, checked by xtask.
+- **RQ-19** Errors are thiserror 2 enums, and `rheo_sim` never panics. At the Godot boundary an error becomes `godot_error!` or `godot_warn!`, and the module turns itself off (spec §13). Logging uses the godot crate's macros only.
+- **RQ-20** Performance and profiling crates: bytemuck and smallvec, tracy-client behind the `profiling` feature, and divan and criterion as dev dependencies. No glam and no rayon.
+- **RQ-21** `.ovcd` compression is zstd through `ruzstd` (pure Rust). Revises spec §4.1 ("FileAccess compressed mode").
+- **RQ-22** The layout of `rheo_sim` (units, math, rng, hash, core, data, rules, tests, benches) is the one in repository_layout.md.
+- **RQ-23** The layout of `rheo`: gpu, field, sky, clouds, water, gas, floaters, fire, weather, physics, rig, authoring, debug, plus the top-level files. `fire_fx` becomes `fire`, with the class `RheoFire`.
+- **RQ-24** Editor UI:
+  - a main-screen "Rheo" studio: live sim views, controls, takes, bake preview, budget page;
+  - a bottom panel with a quick overview of bakes and their staleness;
+  - inspector shortcuts: Bake, Open in Studio, status, thumbnail;
+  - gizmos;
+  - a bake job queue spread over frames.
+  - Logs go to Godot's logger. The layout of `rheo_editor` is in repository_layout.md.
+- **RQ-25** Seed, day, time of day, weather preset, cover, wind and tier are properties of `RheoRig`. It is a tool class that updates live in the editor. The values are saved as the scene's authored start, and at run time `set_clock` overrides them. This replaces WT-008's dock that saved nothing.
+- **RQ-26** Authoring nodes and resources (`RheoWaterVolume`, `RheoForceCone`, `RheoSpillSource`, `RheoValve`, `RheoGasContainer`, `RheoFireArea`, `RheoFloaterArea`, `RheoGroundChunk`, `RheoWaterBody`, the preset resources) live in `rheo/src/authoring/`.
+- **RQ-27** The xtask commands are build, package, test, gpu-test, bench, hash, check (modules, names, references, file size, fmt, clippy, deny, gdlint), gen (noise, audio, trig table, checker) and new-example. clap 4 is allowed in xtask only.
+- **RQ-28** Integration tests:
+  - `native/crates/rheo_itest` (never shipped), run by `tests/itest/runner.tscn`;
+  - GdUnit4 tests in `tests/gdunit/`;
+  - GPU tests in `tests/gpu/`, with reference images in `tests/gpu/reference/` through LFS.
+- **RQ-29** `addons/rheo/plugin.cfg` points at a short `plugin.gd`, which calls `RheoEditorPlugin` to register and unregister globals, settings, the studio and the panel.
+- **RQ-30** The shader files are listed in repository_layout.md. Compute includes are `.glslinc` [to verify during scaffolding that Godot leaves them alone and `#include` resolves them].
+- **RQ-31** [repository_layout.md](../plans/repository_layout.md) is the binding layout. A new file is added there first.
+
+## Applied edits
+
+_2026-12-03, after sign-off (plan documents):_
+
+- `docs/plans/repository_layout.md`: new, the binding layout (RQ-31).
+- `docs/plans/technical_spec.md`: status; §2.1 rewritten for the Rust workspace and its dependency rule; §2.2, §2.3 (Rust classes, RheoRig's authored properties) and §2.4 (tree hash, `frozen_names.toml`); §2.5 rewritten for Rust and release binaries; §3 for Rust integer code; §4.1 ruzstd; §5.9 include path; §8, §8.1 and §8.2 Rust and nextest; §12 test table; §15.2 G2, G20, G22 and G23; §15.3 the native-code risk.
+- `docs/plans/README.md`: status, interview 24 and the layout file, the technical foundation table (languages, rule maths, the game's build, architecture, tests, and new rows for layout and editor), the water "Shape" row, the `RQ-nn` id, the WT-090 title, risk 18, and a new section "Pending game-plan revisions from interview 24" (WP-1032, WP-0040).
+- `docs/plans/tasks/`: WT-001, WT-002, WT-003, WT-008, WT-034, WT-040, WT-046, WT-077, WT-079, WT-084 to WT-089, WT-090 (rewritten and retitled) and WT-092; a Log line on WT-091 (moved, RQ-05).
+- `docs/plans/ideas/15_technical_foundation.md` (TQI-029) and `docs/plans/ACCEPTED.md` (WI-614, AQI-503, TQI-029): revised by RQ-03.
+- Not changed: research files and interviews 20 to 23 (historical); the game repository (its revisions are listed in the plan README).
+
+_2026-12-03, scaffolding (RQ-13), nothing committed:_
+
+- Every file of repository_layout.md was created as a stub: the root configuration, the Cargo workspace (`rheo_sim`, `rheo`, `rheo_editor`, `rheo_itest`, `xtask`), `addons/rheo/`, the examples project with the EX-101 stub, `tests/`, the CI workflows and `docs/rust_style.md`. The dev addons were copied from the game; their pins are in `addons/README.md`.
+- Changes found while scaffolding, already in repository_layout.md:
+  - the xtask module `gen` is `generate`, because `gen` is a reserved word in edition 2024;
+  - `RheoRig` lives in `rig/node.rs`, so the lint exception for gdext's generated accessors stays local;
+  - the gdext entry points live in `entry.rs` in `rheo` and `rheo_itest`, the only places `unsafe` is allowed;
+  - `rheo_itest/src/runner.rs` and `addons/README.md` were added;
+  - `rheo_editor` does not depend on `rheo`, so the editor feature creates no dependency cycle;
+  - `rheo_itest` talks to Rheo only through Godot's class API, so no class is registered twice;
+  - `cargo xtask build --release` builds without the `editor` feature: release libraries, which games vendor, carry no editor code;
+  - `frozen_names.toml` freezes only names already decided; the scaffold's other names sit under `[provisional]` until their tasks land.
+- Checked on the M1 (Godot 4.7.2, Rust 1.100.0):
+  - `cargo clippy --workspace --all-targets -D warnings` and `cargo fmt --check` are clean;
+  - a planted `f32::sin`, float arithmetic and a `HashMap` in `rheo_sim` each fail clippy;
+  - cargo-deny 0.18.3 passes on licences, bans and sources, but cannot parse the advisory database (CVSS 4.0), so CI pins 0.22.3;
+  - gdtoolkit 4.3.3 is clean;
+  - headless `--import` loads both extensions with no errors, and the plugin's enable and disable reach Rust;
+  - all 19 GLSL kernels compile through the `.glslinc` include, and Godot does not import `.glslinc` files (RQ-30 verified);
+  - `RheoRig` instantiates with its properties;
+  - the itest runner exits 0, and GdUnit4 runs 3 tests, 3 passed.
+
+_2026-12-03, agent setup (after the user asked for AGENTS.md, skills, agents, a format hook and godot_mcp; choices made with the question tool: the game's shared-working-copy model, the core 4 skills plus `rheo-plan`, `godot-mcp` and `debug-draw`, all four agents, godot_mcp enabled):_
+
+- `AGENTS.md`: the shared rules for every role. Claude Code loads `AGENTS.md` directly, so there is no `CLAUDE.md` (the user, 2026-12-03).
+- `.claude/skills/`: `rheo-rust`, `rheo-sim`, `rheo-gpu`, `rheo-verify`, `rheo-plan`, `debug-draw`, and `godot-mcp` (a symlink into the addon). `.claude/agents/`: `rheo-scout` (haiku), `rheo-implementer`, `rheo-reviewer` (opus), `rheo-gpu-bench` (sonnet).
+- `.claude/settings.json` and `.claude/hooks/rustfmt_on_edit.sh`: rustfmt after every `.rs` edit. It was checked live in this session.
+- `cargo xtask locked <godot|gpu|build> -- <cmd>` (`xtask/src/locked.rs`): an OS file lock in `.agent_locks/`. It was checked for exit-code pass-through and waiting.
+- The rust-analyzer component was added to `rust-toolchain.toml`. The enabled rust-analyzer LSP plugin could not start before, because the pinned toolchain had no rust-analyzer.
+- godot_mcp is enabled in `project.godot` (plugin and runtime autoload, dev only). After that, import, rheo_itest and GdUnit4 (3 of 3) were rerun clean.
+- **gdext docs:** no MCP is installed, and none dedicated to gdext was found (research 2026-12-03, partly [unverified]).
+  - docs.rs builds `godot` without `api-4-7`, so its pages can differ from our pin.
+  - The `rheo-rust` skill points agents at rust-analyzer and the generated bindings in the build directory, which are exact for `0.5.6` with `api-4-7`, then at docs.rs with the version in the URL.
+  - If a docs MCP is wanted later, the candidate is `snowmead/rust-docs-mcp` (MIT; builds rustdoc JSON locally per version and feature set; needs a pinned nightly). It would be a new dev tool, decided in a revision.

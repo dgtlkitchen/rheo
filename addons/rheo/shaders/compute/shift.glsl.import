@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://passqrnpsjs4"
+path="res://.godot/imported/shift.glsl-c9a3f66815eb6f876fcf752f484bd3f8.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/shift.glsl"
+dest_files=["res://.godot/imported/shift.glsl-c9a3f66815eb6f876fcf752f484bd3f8.res"]
+
+[params]
+

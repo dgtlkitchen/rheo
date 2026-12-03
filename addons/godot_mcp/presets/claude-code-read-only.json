@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "mcp__godot__api_describe_class",
+      "mcp__godot__editor_capture_screenshot",
+      "mcp__godot__editor_get_errors",
+      "mcp__godot__editor_get_state",
+      "mcp__godot__project_get_info",
+      "mcp__godot__project_list_files",
+      "mcp__godot__project_search_files",
+      "mcp__godot__resource_get_preview",
+      "mcp__godot__runtime_capture_screenshot",
+      "mcp__godot__runtime_get_diagnostics",
+      "mcp__godot__runtime_get_scene_tree",
+      "mcp__godot__runtime_get_status",
+      "mcp__godot__scene_get_tree",
+      "mcp__godot__script_read",
+      "mcp__godot__script_validate"
+    ]
+  }
+}

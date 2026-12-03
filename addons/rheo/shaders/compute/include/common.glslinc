@@ -1,0 +1,2 @@
+// Shared helpers for Rheo compute kernels. Included, never imported on its own.
+#define RHEO_GROUP_SIZE 8

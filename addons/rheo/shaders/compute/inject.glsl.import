@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b5itnh14l2dk5"
+path="res://.godot/imported/inject.glsl-2e5bc160466e0ffdefc5a03ed61f594f.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/inject.glsl"
+dest_files=["res://.godot/imported/inject.glsl-2e5bc160466e0ffdefc5a03ed61f594f.res"]
+
+[params]
+

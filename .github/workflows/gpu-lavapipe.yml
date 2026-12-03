@@ -1,0 +1,23 @@
+# Kernel and image tests on Linux software Vulkan (TQ-21, WT-079). Correctness only, never speed.
+# Enabled once the WT-079 spike shows Godot's compute runs on lavapipe.
+name: gpu-lavapipe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lavapipe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: ./.github/actions/setup-godot
+      - run: cargo xtask build
+      - run: xvfb-run -a cargo xtask gpu-test
