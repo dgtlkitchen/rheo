@@ -1,5 +1,5 @@
-//! Unit newtypes (spec §3 rule 1, RQ-18): `Mm`, `MmPerTick`, `Tick`, `WorldMs`, `Q16`, `Turn16`,
-//! `Dir8`, `BodyId`, `OwnerId`. Conversions go through `From`/`TryFrom` only.
+//! Unit newtypes (spec §3 rule 1, RQ-18, RQ-54): `Mm`, `MmPerTick`, `Tick`, `WorldMs`, `Q16`,
+//! `Q14`, `Turn16`, `Dir8`, `BodyId`, `OwnerId`. Conversions go through `From`/`TryFrom` only.
 //!
 //! The frozen unit names are listed in `frozen_names.toml` under `[frozen.units]`.
 
@@ -50,6 +50,20 @@ impl Q16 {
     pub fn clamp_unit(self) -> Self {
         Self(self.0.clamp(0, Self::ONE.0))
     }
+}
+
+/// A fraction in 2.14 fixed point: 16384 is 1.0 (RQ-54). Used for unit vectors, such as the axis
+/// of a force cone, whose components lie in `-1.0..=1.0`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Q14(pub i16);
+
+impl Q14 {
+    /// 0.0.
+    pub const ZERO: Self = Self(0);
+    /// 1.0.
+    pub const ONE: Self = Self(16_384);
+    /// The number of fraction bits.
+    pub const SHIFT: u32 = 14;
 }
 
 /// An angle in 1/65536 of a turn. Wraps at a full turn.

@@ -12,6 +12,7 @@ mod gpu_test;
 mod hash;
 mod locked;
 mod new_example;
+mod ovcd_dump;
 mod package;
 mod test;
 
@@ -113,6 +114,11 @@ enum Command {
         #[arg(long)]
         slug: Option<String>,
     },
+    /// Print an `.ovcd` file as text for reviews and diffs.
+    OvcdDump {
+        /// The file.
+        file: std::path::PathBuf,
+    },
     /// Run a command while holding a named lock: `cargo xtask locked godot -- godot --headless ...`.
     Locked {
         /// The lock name: godot, gpu or build.
@@ -189,6 +195,7 @@ fn main() -> std::process::ExitCode {
             )
         }),
         Command::NewExample { id, slug } => new_example::run(&root, &id, slug.as_deref()),
+        Command::OvcdDump { file } => ovcd_dump::run(&file),
         Command::Test | Command::Gen => {
             Err("not implemented yet; see docs/plans/repository_layout.md".to_owned())
         }

@@ -46,7 +46,8 @@ Give the plugin one physics adapter that works with any Godot physics server, an
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R1 (TQ-11, TQ-12).
-- 2026-12-03 — Rewritten after revision R2 (TQ-13, TQ-15): the module is C++.
+- 2026-12-03 — Rewritten after revision R2 (TQ-13, TQ-15): the module was planned in C++ then; superseded by Rust (RQ-03, RQ-14).
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
 - 2026-12-03 — The physics §6.1 rule-1 revision moved to the game task WP-4017 (W2) with the handover (TQ-24).
 - 2026-12-03 — Edits after interview 24 (RQ-03, RQ-15, RQ-22, RQ-23, RQ-28).
+- 2026-12-03 — Interview 24 R5: the C++ wording of TQ-13 is a leftover; the module is Rust in `rheo::physics` (RQ-03).

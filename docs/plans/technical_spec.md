@@ -155,15 +155,15 @@ Every file the simulation reads is an `.ovcd` file in one container format, writ
 | kind version | 2 + 2 | major, minor |
 | header size | 4 | bytes |
 | payload size | 4 | bytes, after compression |
-| compression | 1 | none or zstd frames, read and written with `ruzstd` (pure Rust, RQ-21) |
+| compression | 1 | none or one zstd frame, read and written with `ruzstd` (pure Rust, RQ-21) |
 | reserved | 7 | zero |
 | header | variable | per kind: ids, grid sizes, units, the bake's provenance (tool version, parameter hash, date) |
 | payload | variable | little-endian integers only |
 | hash | 32 | SHA-256 over everything before it |
 
 - The game adds every `.ovcd` hash to the content hash (physics §6.1 rule 8). A replay of a run with another file fails verification, as it should.
-- `.ovcd` files are not Godot resources. The export presets must include `*.ovcd` as non-resource files (a work item of the game task WP-0040; `export_presets.cfg` is a hot file there).
-- They live under the owning simulation data folder, for example `content/data/world/spots/<spot_id>/` (infra §1.1).
+- `.ovcd` files are not Godot resources. The export presets must include `*.ovcd` as non-resource files (a work item of the game task WP-0040; `export_presets.cfg` is a hot file there). The layout in bytes is `rheo_sim::data` (WT-077, RQ-53 to RQ-56). A minor version appends: unit codes at the end of a kind's unit table, fields at the end of the header, of a fixed-size record (every record list carries its record size) and of the payload; a per-cell array or plain index list changes only with a major version. No decoded payload exceeds 32 MiB (interview 24 R5.7); a reader refuses a header that announces more before decoding.
+- They live under `res://rheo_data/`, the default of `rheo/data/folder` (RQ-36, RQ-57), for example `res://rheo_data/spots/<spot_id>/`.
 
 ### 4.2 Kinds
 
@@ -171,7 +171,7 @@ Every file the simulation reads is an `.ovcd` file in one container format, writ
 |---|---|---|---|
 | `WVOL` | water volumes: shape, level, depth class, drag table, current vector or flow grid | native module: water volumes | WT-085, WT-050 |
 | `FCON` | force cones for jets and vents: apex, axis (Q14 unit vector), length, half-angle as a Q16 tangent, strength table by distance, cycle in ticks | native module: force cones | WT-086, WT-051, WT-070 |
-| `SPIL` | a baked spill: grid, cell size, origin, keyframe interval, then per keyframe the depth (u16 mm) and velocity (i16, 1/64 mm per tick) of the active rectangle | native module: spills | WT-034, WT-040, WT-087, WT-054 |
+| `SPIL` | a baked spill: grid, cell size, origin, keyframe interval, then per keyframe the depth (u16 mm) and velocity (i16, 1/64 mm per tick) of the active rectangle; no foam or other look, which stays in the bake's picture textures (RQ-58) | native module: spills | WT-034, WT-040, WT-087, WT-054 |
 | `FIRE` | flammable nodes (id, position, fuel, ignition threshold, burn ticks), neighbour lists baked by distance, a ground fuel grid (u8 per cell) | native module: fire | WT-088, WT-072 |
 | `SPOT` | a spot's fixed environment: water levels, valve states, jet and vent phases, fire state, wind (direction in eight steps and strength), time of day | `game/sim/world/spots/` | WT-080 |
 | `GRND` | ground height (u16 mm above the chunk base) and obstacle bits per chunk, with the cover height in stage 2 | `field/` (as a texture) and, from stage 2, the simulation | WT-038, WT-012 |

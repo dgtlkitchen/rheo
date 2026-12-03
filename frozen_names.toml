@@ -67,7 +67,19 @@ names = ["mm", "ticks", "world_ms", "turn16", "q16"]
 
 [provisional.classes]
 names = [
+    "RheoData", # RQ-55, WT-077: RefCounted .ovcd loader (rheo/src/physics/data_load.rs); frozen when WT-077 lands
 ]
+
+[provisional.units]
+# RQ-54, WT-077: rheo_sim::units::Q14 (16384 = 1.0); joins [frozen.units] when WT-077 lands.
+names = ["q14"]
+
+[provisional.data_kind_versions]
+# RQ-53, WT-077: the kind versions (major.minor) rheo_sim::data writes and reads. Each freezes when
+# its consumer task lands (WVOL WT-085, FCON WT-086, SPIL WT-034/WT-087, FIRE WT-088, SPOT WP-5017,
+# GRND WT-038). The container itself is version 1.0.
+versions = ["WVOL 1.0", "FCON 1.0", "SPIL 1.0", "FIRE 1.0", "SPOT 1.0", "GRND 1.0"]
+container = "1.0"
 
 [provisional.shader]
 globals = [ # WT-001 registers them; WT-078 and WT-035 fill and freeze them

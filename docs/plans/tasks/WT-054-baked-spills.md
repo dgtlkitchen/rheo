@@ -22,7 +22,7 @@ Let a spill push bodies, from baked data sampled on the tick.
 
 ## Work
 
-- [ ] Load baked spill data (the WT-040 format). From its trigger tick, sample height and velocity at each body: a push, and drag by depth class.
+- [ ] Load baked spill data (the WT-040 format). From its trigger tick, sample depth and velocity at each body: a push, and drag by depth class.
 - [ ] `special:swept_away` when a spill carries a body further than a set distance.
 - [ ] `special:carried`: the distance a body travels in a channel's current scores.
 - [ ] A spill resets on every retry (L-07).
@@ -43,3 +43,4 @@ Let a spill push bodies, from baked data sampled on the tick.
 - 2026-12-03 — Technical edits after interview 23 (TQ-04): native SpillSampler.
 - 2026-12-03 — Revision R1 of interview 23 (TQ-11): spills come from the plugin.
 - 2026-12-03 — Moved to the game plan as WP-4019 by its orchestrator (TQ-24); id retired here.
+- 2026-12-03 — Interview 24 R5 (RQ-58): "height" now reads depth, as in SPIL.

@@ -2,18 +2,21 @@
 
 use godot::prelude::{GString, GodotClass, PackedStringArray, godot_api, godot_error, godot_print};
 
-use crate::rig;
+use crate::{data_load, rig};
 
 /// One test: its name and the function that runs it.
 pub type Test = (&'static str, fn() -> Result<(), String>);
 
 /// The tests that make Rheo log an error on purpose. `runner.gd` fails every other test that
 /// logs one, and fails these when they log none (RQ-60).
-const EXPECT_ERRORS: [&str; 0] = [];
+const EXPECT_ERRORS: [&str; 2] = [
+    "data_load_names_file_and_field",
+    "data_load_stays_in_its_folder",
+];
 
 /// Every test, in the order it runs.
 fn tests() -> impl Iterator<Item = &'static Test> {
-    rig::TESTS.iter()
+    rig::TESTS.iter().chain(data_load::TESTS.iter())
 }
 
 /// Runs the Rust integration tests from `GDScript`, one at a time, so that `runner.gd` can tell

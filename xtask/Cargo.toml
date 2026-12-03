@@ -11,6 +11,8 @@ publish.workspace = true
 clap.workspace = true
 # SHA-256 for the VERSION tree hash (spec §2.4); allow-listed for xtask in repository_layout.md.
 sha2.workspace = true
+# Reads .ovcd files for `cargo xtask ovcd-dump` (WT-077).
+rheo_sim.workspace = true
 
 [lints]
 workspace = true

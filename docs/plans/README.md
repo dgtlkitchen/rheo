@@ -375,6 +375,7 @@ Water changes rules in the game plan. By decision (AQ-36) none of them is writte
 | Blood settings and the ratings check | settings UI, store page (WP-0103); interviews 11 and 13 | WP-8107 |
 | A leaderboard epoch for the water rules | physics §6, online spec; interviews 06 and 07 | WP-5019 |
 | Water in the C3 content list | milestones; interview 13 | WP-0041 |
+| `.ovcd` data lives under `res://rheo_data/` (not `content/data/...`) and loads through `RheoData` (RQ-55, RQ-57) | infra §1.1; interview 24 R5 | WP-0040, WP-5017 |
 | `game/addons/README.md`, the AGENTS.md entry, the layer lint rule | infra | WP-0041 |
 | After v1: wet grip from water, puddle depth, wet bodies, splashed pedestrians | physics, skate input and world specs | WT-064 (held, after v1) |
 
