@@ -98,6 +98,7 @@ A task session does not edit anything until the user has approved its User Brief
 | Any `.rs` file: crates, gdext classes, errors, lint exceptions | `rheo-rust` |
 | `native/crates/rheo_sim/`: integer maths, units, data, rules, vectors | `rheo-sim` |
 | GPU, compute kernels, shaders, globals, view slots, GPU tests | `rheo-gpu` |
+| A GPU spike or cost probe (`tests/gpu/probes/`): the probe scene, the one-window sweep, trustworthy costs | `godot-spike` |
 | Before reporting or reviewing: the exact check commands | `rheo-verify` |
 | `docs/`: plans, interviews, ideas, ledgers, tasks | `rheo-plan` |
 | Driving the open editor or running game | `godot-mcp` |

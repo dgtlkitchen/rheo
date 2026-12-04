@@ -74,3 +74,4 @@ Build the one way any Rheo module runs compute on the GPU, and the kernels they 
 
 - 2026-12-03 — Written from the technical spec after interview 23 (TQ-10).
 - 2026-12-03 — Technical edits after revision R3 of interview 23 (TQ-16 to TQ-18), from the source study (research 13).
+- 2026-12-04 — Interview 22 revision R2 (FQ-18): the filter pressure step stays buildable as the last fallback of the Low field. WT-031's results (staggered grid, gain cap, one upload per frame, one timestamp pair per module, folded shift, kernels built on Metal and Vulkan) are in its task file.

@@ -57,6 +57,7 @@ godot-rheo/
 │   ├── skills/rheo-sim/SKILL.md    determinism, units, data, vectors
 │   ├── skills/rheo-gpu/SKILL.md    RenderingDevice, shaders, globals, GPU tests, evidence
 │   ├── skills/rheo-verify/SKILL.md the exact check commands
+│   ├── skills/godot-spike/SKILL.md spikes and cost probes: probe scene, one-window sweep, measuring
 │   ├── skills/rheo-plan/SKILL.md   plan process, ids, revisions, task files
 │   ├── skills/debug-draw/SKILL.md  Debug Draw 3D use and telemetry check
 │   ├── skills/godot-mcp            symlink -> addons/godot_mcp/skills/godot-mcp
@@ -332,7 +333,24 @@ godot-rheo/
 │       gpu/probes/cloud_probe/probe_sky.gdshader             sky shader that composites the clouds by screen position
 │       gpu/probes/cloud_probe/noise.glsl  shadow.glsl  classify.glsl  trace.glsl  reconstruct.glsl
 │       gpu/probes/cloud_probe/style.glslinc  common.glslinc  density/bound/shading in the WX-29 interface shape
+│       gpu/probes/cloud_probe/sweep_table_a.txt              WT-081's table A as a list of runs, for sweep.tscn
 │       gpu/probes/cloud_probe/radiance_check.tscn  radiance_check.gd   does a changed global refresh sky radiance? (spec §15.3)
+│       gpu/probes/sweep.tscn  sweep.gd                       runs a list of probe settings in one process and one small window (WT-031)
+│       gpu/probes/field_probe/probe.tscn  probe.gd           field spike scene, settings from env RHEO_FIELD_PROBE (WT-031)
+│       gpu/probes/field_probe/sweep_cost.txt  sweep_checks.txt  sweep_captures.txt  sweep_metal_bound.txt   run lists for sweep.tscn
+│       gpu/probes/field_probe/field_sim.gd                   the field's passes on the main device, in the order of spec §5.2
+│       gpu/probes/field_probe/probe_effect.gd                CompositorEffect that runs the passes before the opaque pass
+│       gpu/probes/field_probe/probe_world.gd                 the 1280×800 viewport, camera and readers
+│       gpu/probes/field_probe/probe_diag.gd                  ground maps, floater seeds and the readback diagnostics
+│       gpu/probes/field_probe/fit_filter.gd                  our own fit of the separable pressure filter (TQ-16)
+│       gpu/probes/field_probe/common.glslinc  forces.glslinc parameters and helpers shared by the kernels
+│       gpu/probes/field_probe/shift.glsl  inject.glsl  ripples.glsl  publish.glsl                 window, inputs, ripples, publish
+│       gpu/probes/field_probe/advect.glsl  maccormack.glsl  vorticity.glsl  scalars.glsl          staggered velocity and scalars
+│       gpu/probes/field_probe/divergence.glsl  pressure_rb.glsl  pressure_filter.glsl  project.glsl   both pressure methods
+│       gpu/probes/field_probe/flood_flux.glsl  flood_depth.glsl  floaters.glsl                    shallow-water patch, GPU floaters
+│       gpu/probes/field_probe/field_read.gdshaderinc         how a reader samples the published field (the shape of §5.9's include)
+│       gpu/probes/field_probe/water.gdshader  water_plain.gdshader  wet_ground.gdshader  particles.gdshader  smoke_card.gdshader   readers and the gas card
+│       gpu/probes/field_probe/captures/*.png  .gdignore      LFS; WT-031's before-and-after evidence images, never compared by a test
 │
 ├── docs/
 │   ├── rust_style.md               code rules of RQ-16, RQ-18, RQ-19

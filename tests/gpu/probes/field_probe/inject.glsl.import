@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cnqcr2m0v6inv"
+path="res://.godot/imported/inject.glsl-819b91f3598b9919579df581fd718187.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/inject.glsl"
+dest_files=["res://.godot/imported/inject.glsl-819b91f3598b9919579df581fd718187.res"]
+
+[params]
+

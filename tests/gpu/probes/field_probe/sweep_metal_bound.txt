@@ -1,0 +1,21 @@
+# Field probe (WT-031): an upper bound for the field's cost on native Metal, where Godot 4.7.2
+# has no GPU timestamps (E23). With many steps per frame the frame time itself bounds the GPU
+# time: one step cannot take longer than the frame time of phase b divided by its steps.
+# This is wall clock, so it is a bound and a cross-check, never a budget figure (E11).
+#   RHEO_SWEEP_SCENE=res://tests/gpu/probes/field_probe/probe.tscn \
+#   RHEO_SWEEP_LIST=tests/gpu/probes/field_probe/sweep_metal_bound.txt RHEO_SWEEP_OUT=<folder> RHEO_SWEEP_REPEATS=2 \
+#   cargo xtask locked gpu -- cargo xtask locked godot -- godot --rendering-driver metal \
+#     --resolution 320x200 --position 0,60 --always-on-top --path . res://tests/gpu/probes/sweep.tscn
+low: quit=400,timed=none,lean=1,readers=none,ab=reps,reps=60:180
+low_f5: quit=400,timed=none,lean=1,readers=none,ab=reps,pressure=filter,walls=mask,reps=100:300
+low_all: quit=400,timed=none,lean=1,readers=none,ab=reps,layers=all,reps=40:120
+low_all_f5_fold: quit=400,timed=none,lean=1,readers=none,ab=reps,layers=all,pressure=filter,walls=mask,shift=fold,reps=60:180
+low_64: quit=400,timed=none,lean=1,readers=none,ab=reps,n=64,reps=100:300
+low_512: quit=400,timed=none,lean=1,readers=none,ab=reps,n=512,reps=20:60
+medium: quit=400,timed=none,lean=1,readers=none,ab=reps,tier=medium,reps=40:120
+high: quit=400,timed=none,lean=1,readers=none,ab=reps,tier=high,reps=40:120
+very_high: quit=400,timed=none,lean=1,readers=none,ab=reps,tier=very_high,reps=10:30
+ultra: quit=400,timed=none,lean=1,readers=none,ab=reps,tier=ultra,reps=8:24
+vel_rb8_64: quit=400,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=8,n=64,reps=200:600
+vel_rb8: quit=400,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=8,reps=60:180
+gas128: quit=400,timed=none,lean=1,readers=none,ab=reps,layers=gas,reps=60:180

@@ -1,0 +1,78 @@
+// Field probe (WT-031): parameters and helpers shared by every kernel of one domain.
+// A domain is one simulated grid: the follow window, a gas tile or a flood patch.
+// Our own code, from the technical spec (section 5) and public papers. A test, never shipped.
+//
+// The velocity layer is staggered: texel (i, j) holds u on the left face of cell (i, j), at
+// grid position (i, j + 0.5), in r, and v on its bottom face, at (i + 0.5, j), in g.
+// Pressure is in velocity times cell units, so the stencils use a spacing of one.
+
+layout(set = 0, binding = 0, std140) uniform Params {
+	ivec4 grid; // x, y = cells; z, w = pending whole-cell shift, applied by a layer's first read
+	ivec4 world; // x, y = window origin in cells; z = ground size - 1 (a power of two); w = flags
+	vec4 step; // x = dt in s; y = cell in m; z = 1 / cell; w = step index
+	vec4 ripple; // x = (c dt / dx)^2; y = velocity kept per step; z = impulse gain; w = edge band in cells
+	vec4 flow; // x = velocity kept per step; y = dye kept per step; z = downhill m/s^2; w = wall damping
+	vec4 gas; // x = lift per temperature; y = weight per density; z = density kept; w = heat kept
+	vec4 emit; // x, y = emitter cell; z = radius in cells; w = rate per step
+	vec4 flood; // x = g A dt / l; y = dt / l^2; z = flux kept per substep; w = dry depth in m
+	vec4 press; // x = over-relaxation; y = leak; z = filter gain; w = vorticity gain
+	ivec4 counts; // x = disturbers; y = floaters; z = filter radius; w = unused
+	vec4 taps[2]; // filter weights by distance: taps[0].x is the centre
+} p;
+
+const int FLAG_GAS = 1; // buoyancy from the scalar texture
+const int FLAG_HARD_WALLS = 2; // wall faces are closed (spec 5.3.1)
+const int FLAG_WALL_MASK = 4; // walls only damp (the filter-step variant of spec 5.3.1)
+const int FLAG_DOWNHILL = 8; // the ground slope pushes dye downhill (TQ-18)
+const int FLAG_CHEAP_FLOATERS = 16; // floaters take their height from the field (TQ-18)
+const int FLAG_FORCES_LATER = 32; // advect adds no forces; the MacCormack pass adds them
+
+bool flag(int bit) {
+	return (p.world.w & bit) != 0;
+}
+
+bool inside(ivec2 c) {
+	return all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, p.grid.xy));
+}
+
+// 1 inside the window, 0 outside, for a position in cell units.
+float in_window(vec2 x) {
+	vec2 n = vec2(p.grid.xy);
+	return float(all(greaterThanEqual(x, vec2(0.0))) && all(lessThanEqual(x, n)));
+}
+
+// Fades to 0 over the edge band (spec 5.5): a sponge for waves that reach the window's edge.
+float edge_fade(ivec2 c) {
+	vec2 d = min(vec2(c) + 0.5, vec2(p.grid.xy) - vec2(c) - 0.5);
+	return clamp(min(d.x, d.y) / max(p.ripple.w, 1.0), 0.0, 1.0);
+}
+
+// One component of a vector, chosen at run time. MoltenVK cannot translate a dynamic vector
+// index (SPIR-V OpVectorExtractDynamic), so `v[axis]` is never written in a kernel.
+float pick(vec2 v, int axis) {
+	return axis == 0 ? v.x : v.y;
+}
+
+float pick(vec4 v, int i) {
+	return i == 0 ? v.x : (i == 1 ? v.y : (i == 2 ? v.z : v.w));
+}
+
+float tap(int i) {
+	return pick(i < 4 ? p.taps[0] : p.taps[1], i & 3);
+}
+
+#ifdef USE_GROUND
+// The ground map is fixed in the world and repeats: r = height in m, g = 1 in a wall cell.
+// `scale` is 1, or 2 for the half-resolution pressure grid, which has its own ground map.
+layout(set = 0, binding = 1) uniform sampler2D ground;
+
+vec2 ground_at(ivec2 c, int scale) {
+	ivec2 origin = p.world.xy / scale;
+	int mask = (p.world.z + 1) / scale - 1;
+	return texelFetch(ground, (c + origin) & mask, 0).rg;
+}
+
+bool wall_at(ivec2 c) {
+	return ground_at(c, 1).g > 0.5;
+}
+#endif

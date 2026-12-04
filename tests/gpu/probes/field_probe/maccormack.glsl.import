@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ciu2hnqq8ms36"
+path="res://.godot/imported/maccormack.glsl-ffa1eb2926d00b382c8af9a03a157f5e.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/maccormack.glsl"
+dest_files=["res://.godot/imported/maccormack.glsl-ffa1eb2926d00b382c8af9a03a157f5e.res"]
+
+[params]
+

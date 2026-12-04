@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://lj2lw4njgpla"
+path="res://.godot/imported/flood_depth.glsl-e4455dd0b799e578e5b6ae3af24b64e4.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/flood_depth.glsl"
+dest_files=["res://.godot/imported/flood_depth.glsl-e4455dd0b799e578e5b6ae3af24b64e4.res"]
+
+[params]
+

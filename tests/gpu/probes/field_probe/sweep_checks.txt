@@ -1,0 +1,83 @@
+# Field probe (WT-031): the correctness checks. One run per line, "<name>: <settings>".
+# Each run reads the field back (diag=...), so none of them is a timed run.
+#   RHEO_SWEEP_SCENE=res://tests/gpu/probes/field_probe/probe.tscn \
+#   RHEO_SWEEP_LIST=tests/gpu/probes/field_probe/sweep_checks.txt RHEO_SWEEP_OUT=<folder> \
+#   cargo xtask locked gpu -- cargo xtask locked godot -- godot --rendering-driver <metal|vulkan> \
+#     --resolution 320x200 --position 0,60 --always-on-top --path . res://tests/gpu/probes/sweep.tscn
+
+# The follow window: marks must keep their world position, mass and peak while the window moves
+marks_copy: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,diag=marks,lead=0,quit=110,shift=copy
+marks_fold: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,diag=marks,lead=0,quit=110,shift=fold
+marks_copy_10: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,diag=marks,lead=0,quit=110,shift=copy,speed=10
+marks_copy_15: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,diag=marks,lead=0,quit=110,shift=copy,speed=15
+marks_fold_15: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,diag=marks,lead=0,quit=110,shift=fold,speed=15
+marks_medium: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,diag=marks,lead=0,quit=110,shift=copy,tier=medium
+
+# The same with flow: dye on a slope with the downhill force. Copy and fold must agree up to rounding
+marks_slope_copy: timed=none,readers=ground,cam=top,scene=marks,ground=slope,layers=shift+inject+velocity+scalars+publish,downhill=1,diag=marks,lead=0,quit=110,shift=copy
+marks_slope_fold: timed=none,readers=ground,cam=top,scene=marks,ground=slope,layers=shift+inject+velocity+scalars+publish,downhill=1,diag=marks,lead=0,quit=110,shift=fold
+
+# Divergence left after a step: a steady jet on open ground (step 1 is the cold start)
+div_none: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=none
+div_rb8: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8
+div_rb12: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=12
+div_rb16: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=16
+div_rb24: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=24
+div_rb8_omega10: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8,omega=1.0
+div_rb8_omega14: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8,omega=1.4
+div_rb8_omega18: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8,omega=1.8
+div_rb8_press16: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8,press16=1
+div_rb8_fmt32: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8,fmt=full
+div_rb8_half: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,iters=8,pscale=2
+div_f3: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask,filter=3:6
+div_f5: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask
+div_f7: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask,filter=7:16
+div_f5_two: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask,fpasses=2
+div_f5_half: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask,pscale=2
+div_f5_leak1: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask,leak=1.0
+div_f5_cap125: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=flat,diag=div,quit=500,pressure=filter,walls=mask,fcap=1.25
+div_gas_rb8: timed=none,readers=ground,cam=top,scene=still,layers=gas,diag=div,quit=500
+div_gas_f5: timed=none,readers=ground,cam=top,scene=still,layers=gas,pressure=filter,diag=div,quit=500
+
+# The leak through a wall one cell (kerb1) and two cells (kerb2) thick, 2.5 m in front of the jet
+leak_kerb1_open: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,diag=leak+div,quit=490,pressure=rb,walls=none
+leak_kerb1_rb: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,diag=leak+div,quit=490,pressure=rb,walls=hard
+leak_kerb1_rb_half: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,diag=leak+div,quit=490,pressure=rb,walls=hard,pscale=2
+leak_kerb1_filter_hard: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,diag=leak+div,quit=490,pressure=filter,walls=hard
+leak_kerb1_filter_mask: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,diag=leak+div,quit=490,pressure=filter,walls=mask
+leak_kerb1_filter_mask_half: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,diag=leak+div,quit=490,pressure=filter,walls=mask,pscale=2
+leak_kerb2_open: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,diag=leak+div,quit=490,pressure=rb,walls=none
+leak_kerb2_rb: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,diag=leak+div,quit=490,pressure=rb,walls=hard
+leak_kerb2_rb_half: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,diag=leak+div,quit=490,pressure=rb,walls=hard,pscale=2
+leak_kerb2_filter_hard: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,diag=leak+div,quit=490,pressure=filter,walls=hard
+leak_kerb2_filter_mask: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,diag=leak+div,quit=490,pressure=filter,walls=mask
+leak_kerb2_filter_mask_half: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,diag=leak+div,quit=490,pressure=filter,walls=mask,pscale=2
+
+# Skate speed: how even the injection is, how long the wake is, how much of the view the window covers
+skate_c25: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25
+skate_c25_10: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25,speed=10
+skate_c25_15: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25,speed=15
+skate_c25_lead0: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25,lead=0
+skate_c20: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.2,rate=60
+skate_c125: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.125,rate=60,n=512
+skate_c10: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.1,rate=60,n=512
+skate_c25_small: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25,drad=0.15
+skate_c25_r30: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25,drad=0.3
+skate_c25_r375: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.25,drad=0.375
+skate_c125_small: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.125,rate=60,n=512,drad=0.15
+skate_n128_lead0: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,n=128,lead=0
+skate_n128_lead25: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,n=128,lead=0.25
+skate_c20_lead0: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.2,rate=60,lead=0
+skate_c20_lead25: timed=none,readers=ground,scene=skate,ground=flat,dist=1,layers=shift+inject+ripples+publish,diag=inject+wake,quit=620,cell=0.2,rate=60,lead=0.25
+
+# The flood patch must keep its water: the volume grows only by the source
+flood_30: timed=none,readers=ground,cam=top,scene=still,layers=flood,diag=flood,quit=400
+flood_60: timed=none,readers=ground,cam=top,scene=still,layers=flood,diag=flood,quit=400,rate=60
+
+# Everything at once, per tier: a run that ends without a failure
+all_low: timed=none,tier=low,scene=skate,layers=all,readers=water+ground+particles+card+floaters,quit=200
+all_medium: timed=none,tier=medium,scene=skate,layers=all,readers=water+ground+particles+card+floaters,quit=200
+all_high: timed=none,tier=high,scene=skate,layers=all,readers=water+ground+particles+card+floaters,quit=200
+all_very_high: timed=none,tier=very_high,scene=skate,layers=all,readers=water+ground+particles+card+floaters,quit=200
+all_ultra: timed=none,tier=ultra,scene=skate,layers=all,readers=water+ground+particles+card+floaters,quit=200
+all_low_predraw: timed=none,scene=skate,layers=all,readers=water+ground+particles+card+floaters,quit=200,hook=predraw

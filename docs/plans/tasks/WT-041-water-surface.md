@@ -41,3 +41,4 @@ Draw every body of water with one shader, stylized with real depth.
 
 - 2026-12-02 — Written from the accepted water ideas after interview 21 (sign-off 10.2).
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-04 — Interview 22 revision R2 (FQ-18): the Low tier needs a variant without refraction through the screen texture, as the second thing that gives way. WT-031 measured refraction at about 1.1 ms of 1.8 to 2.5 ms at 1280×800 on the M1 (MoltenVK).

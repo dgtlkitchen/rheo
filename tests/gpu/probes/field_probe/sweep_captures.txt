@@ -1,0 +1,23 @@
+# Field probe (WT-031): the evidence images in captures/. One run per line.
+# Pairs show one option off and on, at the same frame and camera.
+#   RHEO_SWEEP_SCENE=res://tests/gpu/probes/field_probe/probe.tscn \
+#   RHEO_SWEEP_LIST=tests/gpu/probes/field_probe/sweep_captures.txt RHEO_SWEEP_OUT=<folder> \
+#   cargo xtask locked gpu -- cargo xtask locked godot -- godot --rendering-driver vulkan \
+#     --resolution 320x200 --position 0,60 --always-on-top --path . res://tests/gpu/probes/sweep.tscn
+
+window_shift_before: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,lead=0,quit=110,shot=res://tests/gpu/probes/field_probe/captures/window_shift_before.png,shot_at=30
+window_shift_after: timed=none,readers=ground,cam=top,scene=marks,layers=shift+inject+scalars+publish,lead=0,quit=110,shot=res://tests/gpu/probes/field_probe/captures/window_shift_after.png,shot_at=100
+pressure_kerb1_red_black: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,quit=490,pressure=rb,walls=hard,layer=both,crop=96,lshot=res://tests/gpu/probes/field_probe/captures/pressure_kerb1_red_black.png,shot_at=482
+pressure_kerb1_filter: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,quit=490,pressure=filter,walls=mask,layer=both,crop=96,lshot=res://tests/gpu/probes/field_probe/captures/pressure_kerb1_filter.png,shot_at=482
+pressure_kerb2_red_black: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,quit=490,pressure=rb,walls=hard,layer=both,crop=96,lshot=res://tests/gpu/probes/field_probe/captures/pressure_kerb2_red_black.png,shot_at=482
+pressure_kerb2_filter: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb2,quit=490,pressure=filter,walls=mask,layer=both,crop=96,lshot=res://tests/gpu/probes/field_probe/captures/pressure_kerb2_filter.png,shot_at=482
+pressure_half_res: timed=none,readers=ground,cam=top,scene=jet,layers=inject+velocity+scalars+publish,ground=kerb1,quit=490,pressure=rb,walls=hard,layer=both,crop=96,lshot=res://tests/gpu/probes/field_probe/captures/pressure_half_res.png,shot_at=482,pscale=2
+downhill_off: timed=none,readers=ground,cam=top,scene=spill,ground=slope,layers=inject+velocity+scalars+publish,quit=610,shot_at=600,layer=dye,crop=96,downhill=0,lshot=res://tests/gpu/probes/field_probe/captures/downhill_off.png
+downhill_on: timed=none,readers=ground,cam=top,scene=spill,ground=slope,layers=inject+velocity+scalars+publish,quit=610,shot_at=600,layer=dye,crop=96,downhill=1,lshot=res://tests/gpu/probes/field_probe/captures/downhill_on.png
+floaters_full: timed=none,scene=still,ground=flat,layers=shift+inject+ripples+velocity+scalars+publish+floaters,readers=water+ground+floaters,quit=310,shot_at=300,cheap=0,shot=res://tests/gpu/probes/field_probe/captures/floaters_full.png
+floaters_cheap: timed=none,scene=still,ground=flat,layers=shift+inject+ripples+velocity+scalars+publish+floaters,readers=water+ground+floaters,quit=310,shot_at=300,cheap=1,shot=res://tests/gpu/probes/field_probe/captures/floaters_cheap.png
+view_skate: timed=none,scene=skate,layers=all,quit=310,shot_at=300,readers=water+ground+particles,shot=res://tests/gpu/probes/field_probe/captures/view_skate.png
+view_card_small: timed=none,scene=skate,layers=all,quit=310,shot_at=300,readers=ground+card,card=small,shot=res://tests/gpu/probes/field_probe/captures/view_card_small.png
+view_card_full: timed=none,scene=skate,layers=all,quit=310,shot_at=300,readers=ground+card,card=full,shot=res://tests/gpu/probes/field_probe/captures/view_card_full.png
+gas_red_black: timed=none,scene=still,layers=gas,readers=ground+card,card=full,quit=310,shot_at=300,pressure=rb,shot=res://tests/gpu/probes/field_probe/captures/gas_red_black.png
+gas_filter: timed=none,scene=still,layers=gas,readers=ground+card,card=full,quit=310,shot_at=300,pressure=filter,shot=res://tests/gpu/probes/field_probe/captures/gas_filter.png

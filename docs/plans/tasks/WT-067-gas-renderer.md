@@ -38,3 +38,4 @@ Draw gas on every preset, the Deck included.
 - 2026-12-03 — Written from the accepted ideas after interview 22 (sign-off 5.1).
 - 2026-12-03 — Technical edits after interview 23 (TQ-02): overdraw controls.
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-04 — Interview 22 revision R2 (FQ-18): on Low the card is the first thing that gives way: a cap of 8 march steps, unlit when it fills the screen. WT-031 measured a screen-filling card at 0.55 ms (8 steps, unlit) to 2.02 ms (32 steps, lit) on the M1 (MoltenVK).

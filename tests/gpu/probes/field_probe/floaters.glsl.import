@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://u0jdwmcnx8eo"
+path="res://.godot/imported/floaters.glsl-f74d79f482590a3e3b59754131581e9a.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/floaters.glsl"
+dest_files=["res://.godot/imported/floaters.glsl-f74d79f482590a3e3b59754131581e9a.res"]
+
+[params]
+

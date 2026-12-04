@@ -158,3 +158,35 @@ _Asked in chat after the sign-off: should fire in v1 ignore wind, or should each
 [Interview 23](23_overcast_technical.md) revisions R1 and R2 changed one decision of this log:
 
 - **FQ-05** Fire spread, burn-out, exposure and putting fire out are plug-and-play rules in Overcast's C++ module (TQ-11, TQ-13), no longer game code. Steam vents are its force cones. Burn grades, scores and the burning-body setting stay game code. The GPU field is still never read back.
+
+## Revision R2: what gives way on Low (2026-12-04)
+
+_Asked through the question tool when the field spike WT-031 reported, as FQ-07 requires._
+
+**Facts used** (WT-031, all [M1] through MoltenVK, relative figures; no Deck-class machine exists, TQ-05):
+- On the Low tier the field (window, one gas tile, one flood patch, floaters) costs 1.21 ms in a frame that steps and 0.60 ms per frame on average; 0.52 and 0.26 ms with the filter pressure step and the folded shift. Its share is 1.0 ms (TQ-02).
+- A water surface with refraction through the screen texture costs 1.78 to 2.46 ms at 1280×800; without refraction 0.78 to 1.29 ms. Its share is 1.2 ms.
+- A gas card costs 0.05 ms when small. Filling the screen it costs 1.15 ms at 16 march steps with 2 light steps and 0.55 ms at 8 steps unlit. Its share is 0.9 ms.
+- The three together cost 2.4 ms in the best view and 4.8 ms in the worst, against 3.1 ms.
+- The filter pressure step saves 0.3 to 0.6 ms per field step, but stirs the water behind kerbs and benches at 5 to 14 % of the speed in front.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R2.1 | If Low does not fit on a Deck-class machine, what gives way, in which order? | Refraction, card, filter / Card, refraction, filter / Filter step first / Decide with a Deck | Refraction, card, filter | "Card, refraction, filter" |
+
+**Reading.** The order is fixed now, so the tasks can build the fallbacks; whether any of them is switched on is decided only when a Deck-class machine has measured the Low tier. Nothing gives way on the figures of the M1 alone. Each step is a property of the Low tier's preset, never an automatic change at run time (spec §13).
+
+### Agreed
+
+- **FQ-18** If the Low tier does not fit its water and gas shares on a Deck-class machine, these give way in this order. Revises FQ-07, which left the order open.
+  1. **Gas cards on Low are capped:** 8 march steps, and unlit when a card fills the screen.
+  2. **Water surfaces on Low lose refraction** through the screen texture.
+  3. **The Low field uses the filter pressure step** (TQ-16) for the window. Its leak behind kerbs and benches is accepted only at this last step.
+
+### Applied edits
+
+- This revision.
+- [technical spec](../plans/technical_spec.md) §13: the over-budget row names FQ-18.
+- [plan README](../plans/README.md): the decision row "Proof and order" and risk 14 name FQ-18; the index line counts two revisions and 18 decisions.
+- [DISCARDED](../plans/DISCARDED.md): one row for the orders not chosen.
+- Tasks, one Log line each: WT-031 (the Done-when item), WT-041 (a Low variant without refraction), WT-067 (the Low cap), WT-078 (the filter step stays buildable as the Low fallback).
