@@ -75,11 +75,11 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
 ## Done when
 
 - [ ] A Linux push finishes in about 60 to 70 s wall clock, from about 2 minutes [target]; the timing audit shows it.
-- [ ] A push to `main` runs only the Linux workflows, and a second push with no change to `Cargo.lock` restores the shared cache in every Linux job (cache hit in the log, build time recorded before and after).
+- [x] A push to `main` runs only the Linux workflows, and a second push with no change to `Cargo.lock` restores the shared cache in every Linux job (cache hit in the log, build time recorded before and after). Evidence: `60aad24`, `debug` exact hit in `rust` and `godot`; `rust` 287 s cold, 84 s warm; `godot` 179 s, 57 s.
 - [ ] A docs-only push starts no build workflow.
 - [x] A manual run with `os=all` passes on Linux, Windows and macOS (run URLs recorded). Evidence: runs [47317605978](https://github.com/dgtlkitchen/rheo/actions/runs/47317605978) and [47317611899](https://github.com/dgtlkitchen/rheo/actions/runs/47317611899).
 - [x] A release dry run passes on the three platforms and creates no tag and no release (run URL recorded). Evidence: run [47317617472](https://github.com/dgtlkitchen/rheo/actions/runs/47317617472); 0 tags and 0 releases afterwards.
-- [ ] The cache holds one entry per job and OS after two pushes, and its total size is recorded.
+- [x] The cache holds one entry per job and OS after two pushes, and its total size is recorded. Evidence: 11 entries, 2287 MB after `60aad24`.
 - [x] `deny.yml` passes when started by hand. Evidence: run [47314318449](https://github.com/dgtlkitchen/rheo/actions/runs/47314318449) on `7104b91`.
 - [x] No check of the current workflows is lost: a table maps every old step to its new place. Evidence: "Where every old check went", and the runs under Evidence.
 
@@ -208,6 +208,16 @@ Test pull request [rheo#1](https://github.com/dgtlkitchen/rheo/pull/1), from a t
 - Cache from `main`: `rust` and `godot` on the pull request both logged `Rust cache debug: exact hit`. No `rust-v2` entry appeared under `refs/pull/1/merge`. The save step was skipped because of the exact hit, so the `main`-only guard itself was not exercised.
 - Toolchain, six samples each on `ubuntu-latest` (runs [47324280906](https://github.com/dgtlkitchen/rheo/actions/runs/47324280906), [47324375990](https://github.com/dgtlkitchen/rheo/actions/runs/47324375990)): slim install 7, 9, 9, 9, 10, 10 s (median 9); restore from a 199 MB entry plus the confirming step 2, 3, 4, 3, 4, 6 s (median 3.5). **Cached is faster**, so the toolchain action now caches it on Linux (RQ-69); not yet run on `main`.
 
+Push 2 to `main`, `60aad24`, 2026-12-04, `Cargo.lock` unchanged. Only `lint`, `rust` and `godot` started. Wall clock 87 s (124 s at `cecfb74`).
+
+| Run | Job time (push 1, cold) | Largest steps | Result |
+|---|---|---|---|
+| [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47325826093) | 84 s (287 s) | cache restore 25 s (`debug` exact hit), nextest 19 s (158 s), toolchain 12 s (no entry yet; saved, 199 MB), xtask build in the rustfmt step 10 s, clippy 4 s (76 s) | success |
+| [godot](https://github.com/dgtlkitchen/rheo/actions/runs/47325825581) | 57 s (179 s) | build 15 s (155 s), cache restore 11 s (`debug` exact hit), toolchain 11 s | success; its toolchain save lost the race to `rust` ("Unable to reserve cache"), as expected |
+| [lint](https://github.com/dgtlkitchen/rheo/actions/runs/47325826166) | 15 s | install gdtoolkit 6 s | success |
+
+Caches after push 2: **11 entries, 2287 MB**, one per name and OS (`debug` ×3, `release` ×3, `lavapipe`, Godot ×3, Linux toolchain). The step that deletes superseded entries has had nothing to delete yet: no key has changed since the new names began. Its listing and selection, run against the real cache without deleting, pick the old entry when a newer key is assumed [M1].
+
 Open point: without its own entry, the lavapipe job spends 21 s restoring the 543 MB Linux entry only to copy the downloaded crates. Downloading them in the container is likely quicker [unverified].
 
 
@@ -223,3 +233,5 @@ Open point: without its own entry, the lavapipe job spends 21 s restoring the 54
 - 2026-12-04 — The user: "Start all three". Both `os=all` runs and the release dry run pass (Evidence). Claude Sonnet 5.5 then deleted the 28 superseded cache entries, as approved in the briefing (default 12).
 - 2026-12-04 — The user: "Yes, open test PR", then "Read results". Claude Sonnet 5.5 recorded rheo#1, closed it, deleted its branch and two temporary caches, and made the toolchain action cache the toolchain on Linux (faster than the slim install).
 - 2026-12-04 — The user: "commit and push it". Claude Sonnet 5.5 committed the toolchain cache and the evidence so far.
+- 2026-12-04 — Claude Sonnet 5.5: push 2 (`60aad24`) recorded. 87 s wall clock, above the 60 to 70 s target; the toolchain entry did not exist yet.
+- 2026-12-04 — The user: "commit and push the task file, and add the lavapipe note". Claude Sonnet 5.5 pushes this file (the third push, `Cargo.lock` unchanged) and then the note in `docs/gpu_tests.md` on its own, as the documents-only push.
