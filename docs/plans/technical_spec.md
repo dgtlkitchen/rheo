@@ -110,11 +110,10 @@ Names below are working names. They are frozen in `frozen_names.toml` (RQ-12) wh
 - Keys live under `rheo/`, grouped by concern: `general`, `quality`, `data`, `accessibility`, `debug`. Each is basic or advanced. They are registered with initial values when the library loads and when the plugin is enabled, so `project.godot` holds only the values a project changed; disabling the plugin removes none.
 - `rheo/quality/default_tier` (enum of the tier ids, default `medium`): the tier a new rig starts in until `set_tier`.
 - `rheo/data/folder` (folder, default `res://rheo_data/`): where `.ovcd` data and bakes are loaded from. `rig` reads it and hands it to `physics`.
-- `rheo/debug/` is reserved; WT-008 and WT-047 name its keys. They act only in debug builds.
 - `rheo/general/temperature_unit` (enum `celsius`, `fahrenheit`; default `celsius`): the unit a game shows temperatures in. Display only: the core computes in hundredths of a degree Celsius, and `RheoState` and `RheoSpell` offer both units (WX-32).
+- `rheo/debug/` is reserved; WT-008 and WT-047 name its keys. They act only in debug builds.
 - No setting changes what the simulation computes. Only `rig`, `debug`, `authoring` and the crate root read settings (§2.1, `cargo xtask check modules`).
 
-### 2.4 Versioning
 ### 2.3.2 The weather schedule (WT-010, WX-15, WX-17, WX-31 to WX-36)
 
 All of it is `rheo_sim::core`, a pure function of the seed and world time, in integers (§3).
@@ -133,6 +132,7 @@ All of it is `rheo_sim::core`, a pure function of the seed and world time, in in
 - **Forecast.** The next spells with start, settled and end times, strength, peak values and temperature; a spell that runs across midnight is one spell. It is exactly what then happens (a test walks every tick of one real hour).
 - **Game values and ambience.** A game declares its own value with a default and a value per preset; it is blended by the preset weights (`values`). The ambience layer (`ambience`: steam, litter, pollen, fireflies) has its own PCG stream, a level per two-hour slot, and gates by time of day, rain, temperature and wind.
 
+### 2.4 Versioning
 
 - The plugin uses semantic versions. The game vendors an exact commit (WT-009). `addons/rheo/VERSION` holds the version, the commit and a hash of the vendored tree, `addons/rheo/` with its release libraries (RQ-05); `cargo xtask hash` writes it, and a game check recomputes it, so a hand edit in `game/addons/rheo/` fails CI.
 - Each data kind (§4) has its own major and minor version. A reader accepts its own major only. A minor version adds fields at the end and never changes old ones.
