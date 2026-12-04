@@ -1,9 +1,40 @@
-# gdlint/gdformat for the GDScript glue and Rheo's own checks (RQ-08, RQ-27, WT-001).
+# gdlint and gdformat for the GDScript glue (RQ-08, WT-097). Rheo's own checks run in rust.yml.
 name: lint
 
 on:
   push:
+    branches: [main]
+    paths-ignore:
+      - "docs/interviews/**"
+      - "docs/plans/ideas/**"
+      - "docs/plans/research/**"
+      - "docs/plans/README.md"
+      - "docs/plans/technical_spec.md"
+      - "docs/plans/ACCEPTED.md"
+      - "docs/plans/DISCARDED.md"
+      - "docs/gpu_tests.md"
+      - "docs/rust_style.md"
+      - "*.md"
+      - ".claude/**/*.md"
   pull_request:
+    paths-ignore:
+      - "docs/interviews/**"
+      - "docs/plans/ideas/**"
+      - "docs/plans/research/**"
+      - "docs/plans/README.md"
+      - "docs/plans/technical_spec.md"
+      - "docs/plans/ACCEPTED.md"
+      - "docs/plans/DISCARDED.md"
+      - "docs/gpu_tests.md"
+      - "docs/rust_style.md"
+      - "*.md"
+      - ".claude/**/*.md"
+
+# A newer push cancels the run still going for the same branch or pull request. Manual runs are
+# never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -19,7 +50,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: python3 -m pip install "gdtoolkit==${GDTOOLKIT_VERSION}" "setuptools<81"
+      - name: Install gdtoolkit
+        run: python3 -m pip install "gdtoolkit==${GDTOOLKIT_VERSION}" "setuptools<81"
       - name: gdlint and gdformat (our GDScript only)
         run: |
           set -euo pipefail
@@ -28,7 +60,3 @@ jobs:
           gdformat --check "${files[@]}"
       - name: Nothing under references/ is tracked
         run: test -z "$(git ls-files references)"
-      - name: Toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-      - name: xtask check (modules, frozen names, references, file size, crates)
-        run: cargo xtask check

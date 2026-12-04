@@ -1,0 +1,37 @@
+# cargo-deny's advisory check, once a week and by hand (RQ-70). Bans, licences and sources run on
+# every push in rust.yml. Locally: cargo xtask ci advisories
+name: deny
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  DENY_VERSION: "0.22.3"
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        uses: ./.github/actions/rust-toolchain
+      - name: "Cache: restore"
+        uses: ./.github/actions/rust-cache
+        id: cache
+        with:
+          mode: restore
+          name: debug
+          targets: target/debug/
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@${{ env.DENY_VERSION }}
+      - name: Advisories
+        run: cargo xtask ci advisories

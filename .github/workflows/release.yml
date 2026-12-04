@@ -1,16 +1,21 @@
 # The release, started by a maintainer by hand: gh workflow run release.yml -f tag=v0.1.0
 # On each platform: release-profile tests, the two libraries of `cargo xtask package` (fat LTO), and a
-# headless Godot run of both. Then one job packs the zip and attaches it to a draft GitHub Release
-# (RQ-02, RQ-05, RQ-17).
+# headless Godot run of both. Then one job packs the zip and another attaches it to a draft GitHub
+# Release (RQ-02, RQ-05, RQ-41, RQ-44).
+# A dry run (gh workflow run release.yml -f dry_run=true) builds and tests the same, adds the GPU
+# tests on lavapipe, and creates no tag and no release (RQ-67).
 name: release
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release tag, v followed by the workspace version.
-        required: true
+        description: The release tag, v followed by the workspace version. Not used by a dry run.
         type: string
+      dry_run:
+        description: Build and test only; no tag, no release.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,13 +25,28 @@ env:
   NEXTEST_VERSION: "0.9.152"
 
 jobs:
+  # Fails in seconds on a wrong tag, before half an hour of builds.
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag matches the workspace version
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: grep -qxF "version = \"${TAG#v}\"" Cargo.toml && [[ "$TAG" == v* ]]
+
   libraries:
+    needs: tag
     strategy:
       fail-fast: false
       matrix:
         # The oldest Ubuntu runner, so that librheo.so needs no newer glibc than it must.
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      actions: write
     defaults:
       run:
         shell: bash
@@ -34,13 +54,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: true
+      # All targets of rust-toolchain.toml: macOS builds both architectures.
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: taiki-e/install-action@v2
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest@${{ env.NEXTEST_VERSION }}
       # Downloads only: what a release ships is compiled from the sources, never from cached objects.
-      - uses: ./.github/actions/rust-cache
+      - name: "Cache: restore"
+        uses: ./.github/actions/rust-cache
         id: cache
         with:
           mode: restore
@@ -51,71 +74,92 @@ jobs:
         run: cargo clippy -p rheo --no-default-features --locked -- -D warnings
       - name: Build both libraries of this platform
         run: cargo xtask package
-      - uses: ./.github/actions/rust-cache
+      - name: Both macOS libraries hold both architectures
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          for variant in release debug; do
+            lipo "target/package/libs/$variant/librheo.dylib" -verify_arch arm64 x86_64
+          done
+      - name: "Cache: save"
+        uses: ./.github/actions/rust-cache
         if: steps.cache.outputs.hit != 'true'
         with:
           mode: save
           key: ${{ steps.cache.outputs.key }}
           paths: ${{ steps.cache.outputs.paths }}
-      - uses: ./.github/actions/setup-godot
+          scope: ${{ steps.cache.outputs.scope }}
+      - name: Set up Godot
+        uses: ./.github/actions/setup-godot
       - name: Load the editor-enabled library in headless Godot
         timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          cargo build --package rheo_itest --locked
-          mkdir -p tests/itest/bin addons/rheo/bin/debug
-          case "$RUNNER_OS" in
-            Linux) lib=librheo_itest.so ;;
-            macOS) lib=librheo_itest.dylib ;;
-            Windows) lib=rheo_itest.dll ;;
-          esac
-          cp "target/debug/$lib" tests/itest/bin/
-          cp target/package/libs/debug/* addons/rheo/bin/debug/
-          "$GODOT" --headless --path . --import 2>&1 | tee import.log
-          if grep -E "SCRIPT ERROR|^ERROR:" import.log; then exit 1; fi
-          "$GODOT" --headless --path . res://tests/itest/runner.tscn
-          "$GODOT" --headless --path . -s res://tests/itest/physics_engine.gd -- "Jolt Physics"
-          "$GODOT" --headless --path . res://tests/itest/runner.tscn -- --physics-engine="Jolt Physics" --only=test_physics,test_examples
-          "$GODOT" --headless --path . -s res://tests/itest/physics_engine.gd
-      # The editor binary only loads the `.debug` entries, so the release library is put in that
-      # place. It has no editor classes, so only the runtime tests run.
+        run: cargo xtask ci release-load debug
       - name: Load the release library in headless Godot
         timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          rm addons/rheo/bin/debug/*
-          cp target/package/libs/release/* addons/rheo/bin/debug/
-          "$GODOT" --headless --path . res://tests/itest/runner.tscn -- --only=test_physics
+        run: cargo xtask ci release-load release
       - uses: actions/upload-artifact@v7
         with:
           name: rheo-libs-${{ matrix.os }}
           path: target/package/libs/
           if-no-files-found: error
-  package:
-    needs: libraries
+
+  gpu:
+    needs: tag
+    if: ${{ inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v7
         with:
           lfs: true
-      - name: The tag matches the workspace version
-        env:
-          TAG: ${{ inputs.tag }}
-        run: grep -qxF "version = \"${TAG#v}\"" Cargo.toml && [[ "$TAG" == v* ]]
+      - name: Kernel and image tests on lavapipe
+        uses: ./.github/actions/lavapipe-tests
+
+  package:
+    needs: [libraries, gpu]
+    # `gpu` is skipped in a real release, which would otherwise skip this job too.
+    if: ${{ !cancelled() && needs.libraries.result == 'success' && needs.gpu.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
       - uses: actions/download-artifact@v8
         with:
           pattern: rheo-libs-*
           merge-multiple: true
           path: target/libs
-      - name: Toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-      - run: cargo xtask package --from target/libs
+      - name: Toolchain
+        uses: ./.github/actions/rust-toolchain
+      - name: Pack the release zip
+        run: cargo xtask package --from target/libs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rheo-release
+          path: |
+            target/package/rheo-*.zip
+            target/package/rheo-*.zip.sha256
+            target/package/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: ${{ !cancelled() && !inputs.dry_run && needs.package.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rheo-release
+          path: release
       - name: Attach to a draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
         run: |
           gh release create "$TAG" --draft --title "Rheo $TAG" --target "$GITHUB_SHA" --generate-notes \
-            target/package/rheo-*.zip target/package/rheo-*.zip.sha256 target/package/SHA256SUMS
+            release/rheo-*.zip release/rheo-*.zip.sha256 release/SHA256SUMS

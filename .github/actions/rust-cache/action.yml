@@ -1,12 +1,19 @@
-# Caches Cargo's downloads (registry, git) and, if asked, build directories, one entry per job.
+# Caches Cargo's downloads (registry, git) and, if asked, build directories.
 # Used twice in a job: `mode: restore` after the toolchain step, and `mode: save` with the restore
-# step's `key` and `paths` outputs, once the compile steps have run.
+# step's `key`, `paths` and `scope` outputs, once the compile steps have run.
 #
 # Saved by an explicit step and not by the post step of actions/cache: that one saves only when the
 # whole job succeeds, so a failing test would make every following run compile from nothing again.
 # The caller's `if` decides when the build is far enough to be worth keeping.
 #
-# Key: job name, runner OS, image and architecture, then rust-toolchain.toml and .cargo/config.toml
+# Only `main` saves; pull requests and other branches restore main's entries, which GitHub lets them
+# read. After a save, the older entries of the same name and OS are deleted, so each keeps one.
+# That needs `actions: write` (RQ-69).
+#
+# Entries are shared by name: rust.yml saves `debug` and godot.yml restores it. The two must give
+# the same `targets`, because actions/cache versions an entry by its list of paths.
+#
+# Key: name, runner OS, image and architecture, then rust-toolchain.toml and .cargo/config.toml
 # (the rustflags), then Cargo.lock and the manifests. A new lock or manifest starts from the last
 # entry of the same toolchain. An exact hit saves nothing. Cargo still compiles the workspace's own
 # crates in every run (a fresh checkout is newer than the cache); the dependencies come from the cache.
@@ -21,7 +28,7 @@ inputs:
     description: restore or save.
     required: true
   name:
-    description: restore only. The job this entry belongs to; jobs that build different things must differ.
+    description: restore only. The entry this job reads; jobs that build different things must differ.
     default: ""
   cargo-home:
     description: restore only. The CARGO_HOME whose registry and git folders are cached.
@@ -38,11 +45,20 @@ inputs:
   paths:
     description: save only. The restore step's `paths` output.
     default: ""
+  scope:
+    description: save only. The restore step's `scope` output.
+    default: ""
 
 outputs:
   hit:
     description: "'true' if restore found an entry for exactly this key. Then there is nothing to save."
     value: ${{ steps.restore.outputs.cache-hit }}
+  matched:
+    description: The key of the entry that was restored; empty if there was none.
+    value: ${{ steps.restore.outputs.cache-matched-key }}
+  scope:
+    description: The prefix of every entry of this name and OS, for the save step.
+    value: ${{ steps.inputs.outputs.scope }}
   key:
     description: The key of this run, for the save step.
     value: ${{ steps.restore.outputs.cache-primary-key }}
@@ -71,8 +87,10 @@ runs:
           exit 1
         fi
         # ImageOS tells runner images apart that share runner.os (ubuntu-22.04 and ubuntu-24.04).
-        prefix="rust-v1-$NAME-$RUNNER_OS-${ImageOS:-unknown}-$RUNNER_ARCH-$TOOLCHAIN${EXTRA:+-$EXTRA}-"
+        scope="rust-v2-$NAME-$RUNNER_OS-"
+        prefix="$scope${ImageOS:-unknown}-$RUNNER_ARCH-$TOOLCHAIN${EXTRA:+-$EXTRA}-"
         {
+          echo "scope=$scope"
           echo "prefix=$prefix"
           echo "key=$prefix$LOCK"
           echo "paths<<END_OF_PATHS"
@@ -86,7 +104,7 @@ runs:
     - name: Restore the Cargo cache
       id: restore
       if: inputs.mode == 'restore'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ steps.inputs.outputs.paths }}
         key: ${{ steps.inputs.outputs.key }}
@@ -111,8 +129,36 @@ runs:
         echo "Rust cache $NAME: $state" | tee -a "$GITHUB_STEP_SUMMARY"
 
     - name: Save the Cargo cache
-      if: inputs.mode == 'save'
-      uses: actions/cache/save@v4
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@v6
       with:
         path: ${{ inputs.paths }}
         key: ${{ inputs.key }}
+
+    - name: Delete the entries this one supersedes
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        KEY: ${{ inputs.key }}
+        SCOPE: ${{ inputs.scope }}
+      run: |
+        set -euo pipefail
+        if [ -z "$KEY" ] || [ -z "$SCOPE" ]; then
+          echo "::error::empty cache key or scope"
+          exit 1
+        fi
+        caches="repos/$GITHUB_REPOSITORY/actions/caches"
+        list=$(gh api --paginate "$caches?ref=refs/heads/main&per_page=100&key=$SCOPE" \
+          --jq '.actions_caches[] | "\(.id) \(.key)"')
+        # A failed save only warns, so never delete unless the new entry is really there.
+        if ! grep -qF " $KEY" <<<"$list"; then
+          echo "::warning::$KEY is not in the cache; nothing deleted"
+          exit 0
+        fi
+        while read -r id key; do
+          if [ -n "$id" ] && [ "$key" != "$KEY" ]; then
+            gh api --method DELETE "$caches/$id" >/dev/null || echo "::warning::could not delete $key"
+            echo "Deleted $key" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+        done <<<"$list"

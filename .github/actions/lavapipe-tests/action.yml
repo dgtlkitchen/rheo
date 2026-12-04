@@ -1,0 +1,89 @@
+# Kernel and image tests on Linux software Vulkan (TQ-21, TQ-30, WT-079), in the pinned image of
+# docker/linux.Dockerfile. Correctness only, never speed. Started by hand only (godot.yml with
+# `gpu`, and a release dry run). On a developer's machine:
+# docker compose -f docker/compose.yaml run --rm linux-gpu-test
+# Needs the repository checked out with LFS, on a Linux runner, and `actions: write` for the cache.
+name: lavapipe-tests
+description: Run Rheo's GPU tests on lavapipe in Docker.
+
+runs:
+  using: composite
+  steps:
+    - name: Build the Linux GPU test image (docker/linux.Dockerfile)
+      shell: bash
+      run: docker compose -f docker/compose.yaml build linux-gpu-test
+    # The container has its own distribution and paths, so its build has a cache entry of its own.
+    - name: "Cache: restore"
+      uses: ./.github/actions/rust-cache
+      id: cache
+      with:
+        mode: restore
+        name: lavapipe
+        cargo-home: ${{ runner.temp }}/rheo-cargo
+        targets: ${{ runner.temp }}/rheo-cargo/target/debug/
+        key-extra: ${{ hashFiles('docker/linux.Dockerfile') }}
+    # Without that entry, at least the downloaded crates come from the Linux cache of rust.yml.
+    - name: "Cache: restore the Linux downloads"
+      uses: ./.github/actions/rust-cache
+      if: steps.cache.outputs.matched == ''
+      with:
+        mode: restore
+        name: debug
+        targets: target/debug/
+    # The container builds into named volumes, which start empty on every runner. Here they are
+    # folders of the runner instead, so that they can be cached.
+    - name: Put the container's cargo folders on the runner
+      shell: bash
+      env:
+        OWN: ${{ steps.cache.outputs.matched }}
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/rheo-cargo"
+        mkdir -p "$dir/registry" "$dir/target"
+        if [ -z "$OWN" ]; then
+          for part in index cache; do
+            if [ -d "$HOME/.cargo/registry/$part" ]; then
+              cp -R "$HOME/.cargo/registry/$part" "$dir/registry/"
+            fi
+          done
+        fi
+        cat > "$RUNNER_TEMP/rheo-cache.yaml" <<EOF
+        services:
+          linux-gpu-test:
+            environment:
+              CARGO_INCREMENTAL: "0"
+            volumes:
+              - $dir/target:/cache/target
+              - $dir/registry:/usr/local/cargo/registry
+        EOF
+    - name: Kernel and image tests on lavapipe
+      id: tests
+      shell: bash
+      env:
+        RHEO_GPU_OUT: ${{ runner.temp }}/rheo-gpu
+      run: |
+        mkdir -p "$RHEO_GPU_OUT"
+        docker compose -f docker/compose.yaml -f "$RUNNER_TEMP/rheo-cache.yaml" run --rm linux-gpu-test
+    # A built test library means the build got through, so a failing GPU test keeps it.
+    - name: Did the build get through?
+      id: built
+      if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+      shell: bash
+      run: |
+        if [ -f "$RUNNER_TEMP/rheo-cargo/target/debug/librheo_itest.so" ]; then
+          echo "yes=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: "Cache: save"
+      uses: ./.github/actions/rust-cache
+      if: ${{ !cancelled() && steps.built.outputs.yes == 'true' && steps.cache.outputs.hit != 'true' }}
+      with:
+        mode: save
+        key: ${{ steps.cache.outputs.key }}
+        paths: ${{ steps.cache.outputs.paths }}
+        scope: ${{ steps.cache.outputs.scope }}
+    - name: Upload the report and any failed captures
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: gpu-lavapipe-report
+        path: ${{ runner.temp }}/rheo-gpu

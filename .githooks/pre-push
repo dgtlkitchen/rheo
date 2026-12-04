@@ -1,0 +1,11 @@
+#!/bin/sh
+# Rheo's pre-push hook (RQ-73), installed by `cargo xtask hooks`. It checks the working tree, then
+# uploads the Git LFS files, which is what the hook it replaces did. Skip with `git push --no-verify`.
+set -e
+root=$(git rev-parse --show-toplevel)
+refs=$(cat)
+(
+  cd "$root"
+  printf '%s\n' "$refs" | cargo xtask hooks pre-push
+)
+printf '%s\n' "$refs" | git lfs pre-push "$@"

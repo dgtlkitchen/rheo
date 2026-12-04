@@ -1,15 +1,50 @@
-# rustfmt, clippy, nextest, doctests, cargo-deny and xtask check, debug profile (RQ-14 to RQ-16).
-# Pushes and pull requests run it on Linux; windows.yml and macos.yml call it for the other two.
+# rustfmt, clippy, nextest, doctests, xtask check and cargo-deny's bans, licences and sources, debug
+# profile (RQ-14 to RQ-16, RQ-67 to RQ-70). Pushes and pull requests run it on Linux; Windows and
+# macOS by hand: gh workflow run rust.yml -f os=all. Locally: cargo xtask ci rust
+# This job saves the Linux cache that godot.yml restores.
 name: rust
 
 on:
   push:
+    branches: [main]
+    paths-ignore:
+      - "docs/interviews/**"
+      - "docs/plans/ideas/**"
+      - "docs/plans/research/**"
+      - "docs/plans/README.md"
+      - "docs/plans/technical_spec.md"
+      - "docs/plans/ACCEPTED.md"
+      - "docs/plans/DISCARDED.md"
+      - "docs/gpu_tests.md"
+      - "docs/rust_style.md"
+      - "*.md"
+      - ".claude/**/*.md"
   pull_request:
-  workflow_call:
+    paths-ignore:
+      - "docs/interviews/**"
+      - "docs/plans/ideas/**"
+      - "docs/plans/research/**"
+      - "docs/plans/README.md"
+      - "docs/plans/technical_spec.md"
+      - "docs/plans/ACCEPTED.md"
+      - "docs/plans/DISCARDED.md"
+      - "docs/gpu_tests.md"
+      - "docs/rust_style.md"
+      - "*.md"
+      - ".claude/**/*.md"
+  workflow_dispatch:
     inputs:
       os:
-        type: string
-        required: true
+        description: The operating system.
+        type: choice
+        options: [linux, windows, macos, all]
+        default: linux
+
+# A newer push cancels the run still going for the same branch or pull request. Manual runs are
+# never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -23,37 +58,52 @@ env:
 
 jobs:
   rust:
-    runs-on: ${{ inputs.os || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # A push or pull request has no `os` input and runs on Linux.
+        os: ${{ fromJSON(inputs.os == 'all' && '["ubuntu-latest","windows-latest","macos-latest"]' || inputs.os == 'windows' && '["windows-latest"]' || inputs.os == 'macos' && '["macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      # To delete the cache entries that a new one supersedes.
+      actions: write
     steps:
       - uses: actions/checkout@v7
-      - name: Toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: ./.github/actions/rust-cache
+      - name: Toolchain
+        uses: ./.github/actions/rust-toolchain
+      - name: "Cache: restore"
+        uses: ./.github/actions/rust-cache
         id: cache
         with:
           mode: restore
-          name: rust
-          targets: |
-            target/debug/
-      - uses: taiki-e/install-action@v2
+          name: debug
+          targets: target/debug/
+      - name: Install cargo-nextest and cargo-deny
+        uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest@${{ env.NEXTEST_VERSION }},cargo-deny@${{ env.DENY_VERSION }}
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: clippy, the release variant without editor code
-        run: cargo clippy -p rheo --no-default-features --locked -- -D warnings
-      - run: cargo nextest run --workspace --locked --profile ci --no-tests=pass
+      - name: rustfmt
+        run: cargo xtask ci rust fmt
+      - name: clippy, default and release variant
+        run: cargo xtask ci rust clippy
+      - name: nextest
         id: tests
-      - run: cargo test --workspace --doc --locked
-      - name: xtask check (modules, frozen names, references, file size, crates)
-        run: cargo xtask check
-      # The dependency graph is the same on every OS, so once is enough.
-      - run: cargo deny check
+        run: cargo xtask ci rust tests
+      - name: Doctests
+        run: cargo xtask ci rust doctests
+      - name: xtask check (modules, frozen names, references, file size, crates, examples)
+        run: cargo xtask ci rust check
+      # The dependency graph is the same on every OS, so once is enough. Advisories: deny.yml.
+      - name: cargo-deny (bans, licences, sources)
         if: runner.os == 'Linux'
+        run: cargo xtask ci rust deny
       # Once the tests have started, clippy passed and the build is worth keeping, whatever follows.
-      - uses: ./.github/actions/rust-cache
+      - name: "Cache: save"
+        uses: ./.github/actions/rust-cache
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' && steps.cache.outputs.hit != 'true' }}
         with:
           mode: save
           key: ${{ steps.cache.outputs.key }}
           paths: ${{ steps.cache.outputs.paths }}
+          scope: ${{ steps.cache.outputs.scope }}

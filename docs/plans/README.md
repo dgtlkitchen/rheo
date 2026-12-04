@@ -90,7 +90,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 | Tests | cargo-nextest, proptest, insta, doctests; `rheo_itest` (Rust and GDScript tests) in headless Godot; GPU tests on a local device, with results recorded per machine (evidence protocol) | TQ-03, TQ-05, RQ-15, RQ-60, WT-079 |
 | Layout | One Godot project at the repository root; every directory and file is listed in [repository_layout.md](repository_layout.md); tooling is `cargo xtask`; Git LFS from day one; generated noise and audio, no downloaded assets; licence Apache-2.0 | RQ-01, RQ-02, RQ-07 to RQ-12, RQ-31 |
 | Editor | A main-screen "Rheo" studio, a bottom bake panel, inspector shortcuts and gizmos; time and weather are `RheoRig` properties saved as the authored start | RQ-24, RQ-25 |
-| Platforms | Measured on the Apple Silicon Mac only; other back ends are built but read "not run: no machine". Linux correctness runs in CI on software Vulkan. Intel Macs best effort | TQ-05, TQ-07, TQ-21 |
+| Platforms | Measured on the Apple Silicon Mac only; other back ends are built but read "not run: no machine". Linux correctness runs on software Vulkan in a manual CI run; push CI is Linux only, Windows and macOS by hand. Intel Macs best effort | TQ-05, TQ-07, TQ-21, TQ-30, RQ-67 |
 | Clouds | A bare ray-march cost probe before WT-005 | TQ-06, WT-081 |
 
 ## Open risks
@@ -147,7 +147,7 @@ To change a decision, log a new round or a revision in its interview (20, 21, 22
 | `TQI-nnn` | A technical-foundation idea | `ideas/15` |
 | `TQ-nn` | An agreed technical decision | `docs/interviews/23_overcast_technical.md` |
 | `RQ-nn` | An agreed stack, dependency, asset or layout decision | `docs/interviews/24_stack_and_layout.md` |
-| `WT-nnn` | A task; `WT-031` to `WT-064` are the water tasks, `WT-065` to `WT-076` the sky bake, gas and fire tasks, `WT-077` to `WT-091` the technical-foundation tasks, `WT-092` to `WT-096` the examples project and the families added in revision R5 | `tasks/` |
+| `WT-nnn` | A task; `WT-031` to `WT-064` are the water tasks, `WT-065` to `WT-076` the sky bake, gas and fire tasks, `WT-077` to `WT-091` the technical-foundation tasks, `WT-092` to `WT-096` the examples project and the families added in revision R5, `WT-097` the CI overhaul | `tasks/` |
 
 Ids are never reused or renumbered. A task with `status: moved` is game work that now lives in the game plan as the `WP-` task its file names (TQ-24); its `WT` id is retired. Idea status values: `accepted` (with its tasks) · `accepted-later` (wanted, not in the first weather version) · `discarded` · `merged into WI-nnn`.
 
@@ -296,6 +296,7 @@ The water research files were `R01` to `R06` in the former `docs/plans/water/` f
 | [WT-094](tasks/WT-094-snow-and-sand.md) | Snow and sand: tracks, dents and kicked-up powder and dust | stage 2 | ~/Repos/godot-rheo | WT-014, WT-036, WT-063 |
 | [WT-095](tasks/WT-095-thick-liquids.md) | Thick liquids: mud and lava | water | ~/Repos/godot-rheo | WT-045, WT-039 |
 | [WT-096](tasks/WT-096-ground-mist.md) | Ground mist: a flat mist layer that bodies stir and part | gas | ~/Repos/godot-rheo | WT-035, WT-066, WT-067 |
+| [WT-097](tasks/WT-097-ci-overhaul.md) | CI overhaul: split workflows, shared caches, an OS choice and a release dry run | water | ~/Repos/godot-rheo | WT-090, WT-079, WT-092 |
 
 **Order for stage 1:** WT-001, then WT-002 with the cloud cost probe WT-081 and the GPU test bench WT-079 beside it, then WT-003 and WT-004 side by side, WT-005 (starting from WT-081's numbers), WT-006, WT-007 and WT-008, then WT-009, which unblocks WP-8001. WT-065 (the baked fluid sky, FQ-04) lands after that: it swaps the cloud map source of WT-005 and waits for the spike WT-031 and the kernel library WT-078, so WP-8001 does not wait for it. It is still needed for v1.
 

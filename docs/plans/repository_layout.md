@@ -38,7 +38,7 @@ The exact layout of the `godot-rheo` repository, with every directory and file a
 | `divan` | 0.1 | dev | micro-benches |
 | `criterion` | 0.8 | dev | statistical benches |
 
-Dev tools installed outside Cargo: `cargo-nextest` 0.9.152, `cargo-deny` 0.22.3, gdtoolkit 4.3.3 (CI only).
+Dev tools installed outside Cargo: `cargo-nextest` 0.9.152, `cargo-deny` 0.22.3, gdtoolkit 4.3.3 (CI, and the pre-push hook when `.gd` files change).
 
 ## The tree
 
@@ -65,15 +65,16 @@ godot-rheo/
 ├── AGENTS.md                       shared rules for every agent and role (loaded by Claude Code; no CLAUDE.md)
 ├── .github/
 │   ├── actions/setup-godot/action.yml      pinned Godot 4.7.2, DD3D telemetry opt-out, switches the godot_mcp addon off in the checkout
-│   ├── actions/rust-cache/action.yml       restore/save of the Cargo registry, git and each job's build folders (never target/ itself), keyed by job, OS image, arch, toolchain, lock and manifests (actions/cache@v4)
+│   ├── actions/rust-cache/action.yml       restore/save of the Cargo registry, git and build folders (never target/ itself), keyed by entry name, OS image, arch, toolchain, lock and manifests; only main saves and deletes the superseded entries (actions/cache@v6, RQ-69)
+│   ├── actions/rust-toolchain/action.yml   the pinned toolchain for CI, host target with clippy and rustfmt only
+│   ├── actions/lavapipe-tests/action.yml   kernel + image tests on Linux software Vulkan in docker/linux.Dockerfile, by hand only (TQ-30)
 │   └── workflows/
-│       ├── rust.yml                fmt, clippy (debug + release variant), nextest, doctests, deny, xtask check (Linux; Windows/macOS by hand, RQ-42)
-│       ├── godot.yml               build lib, rheo_itest headless on both physics engines (Linux; Windows/macOS by hand, RQ-42)
-│       ├── gpu-lavapipe.yml        kernel + image tests on Linux software Vulkan, in docker/linux.Dockerfile
-│       ├── lint.yml                gdlint/gdformat, xtask check (modules, names, references, size, crates, examples)
-│       ├── release.yml             manual only: build 3 platforms, package, attach to GitHub Release (RQ-41, RQ-42)
-│       ├── windows.yml             manual: rust.yml and godot.yml on Windows (WT-090)
-│       └── macos.yml               manual: rust.yml and godot.yml on macOS (WT-090)
+│       ├── rust.yml                fmt, clippy (debug + release variant), nextest, doctests, xtask check, cargo-deny bans/licences/sources; saves the Linux cache (push and PR on Linux; by hand with `os`, RQ-67)
+│       ├── godot.yml               build lib, rheo_itest headless on both physics engines; restores rust.yml's cache; by hand also `os` and `gpu` (lavapipe)
+│       ├── lint.yml                gdlint/gdformat, nothing under references/ tracked
+│       ├── deny.yml                weekly and by hand: cargo-deny advisories (RQ-70)
+│       └── release.yml             manual only: build and test 3 platforms, package, draft GitHub Release; `dry_run` adds the lavapipe tests and creates nothing (RQ-41, RQ-44, RQ-67)
+├── .githooks/pre-push              the versioned pre-push hook, installed by `cargo xtask hooks` (RQ-73)
 ├── Cargo.toml                      workspace: members, [workspace.package], [workspace.lints], profiles
 ├── Cargo.lock
 ├── rust-toolchain.toml             1.100.0, clippy, rustfmt, rust-src, rust-analyzer, 4 targets
@@ -288,6 +289,8 @@ godot-rheo/
 │   └── src/
 │       ├── main.rs  godot.rs  build.rs  package.rs  test.rs  gpu_test.rs  locked.rs
 │       ├── bench.rs  hash.rs  new_example.rs
+│       ├── ci.rs + ci/             `cargo xtask ci`: CI steps, release loads, dispatch; audit.rs (run timings), skip_rules.rs (tests of paths-ignore) (RQ-72)
+│       ├── hooks.rs                `cargo xtask hooks`: install the pre-push hook and run its checks (RQ-73)
 │       ├── ovcd_dump.rs            `cargo xtask ovcd-dump <file>`: an .ovcd file as text (WT-077)
 │       ├── catalogue.rs            the examples catalogue and its files (WT-092)
 │       ├── check.rs

@@ -303,6 +303,21 @@ _2026-12-03, after revision R4._
 - **TQ-24** The 37 game-side tasks move to the game's plan as `WP-` tasks, created by its orchestrator. Their `WT` ids are then retired here. Each game feature that uses a Rheo effect gets a generic mirrored example in Rheo. WT-034 becomes plugin-only. Plugin tasks no longer wait for game tasks.
 - **TQ-25** Every module task builds its own examples, listed in its "Done when"; WT-092 sets up the project, numbering, docs and test hooks.
 
+## Revision R9: lavapipe leaves push CI (WT-097, 2026-12-04)
+
+Discussed with the user in the orchestrator session (quoted in [WT-097](../plans/tasks/WT-097-ci-overhaul.md)) and approved in the WT-097 User Briefing.
+
+Facts used: a Linux push took about 2 minutes, set by the lavapipe job (121 s of which 43 s building its image) [M1, `gh api`, 2026-12-04]. Headless Godot has no rendering device, so lavapipe is the only place CI runs a shader.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R9.1 | Do the lavapipe kernel and image tests stay on every push? | Every push; by hand only | — | "Yes, manual only." |
+
+**Agreed:**
+- **TQ-30** The GPU kernel and image tests on lavapipe run only by hand: the `gpu` input of a manual `godot.yml` run, and the release dry run. The pinned Docker image and `docker compose … linux-gpu-test` stay. The native tests stay on every Linux push. Revises TQ-21's "Linux CI runs … the GPU kernel and image tests".
+
+**Applied edits:** `docs/plans/technical_spec.md` (§2.5, §12); `docs/plans/README.md`; `docs/gpu_tests.md`; `.claude/skills/rheo-gpu/SKILL.md`; WT-097.
+
 ## Agreed decisions
 
 | ID | Decision | From |

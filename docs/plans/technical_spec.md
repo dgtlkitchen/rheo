@@ -139,12 +139,12 @@ All of it is `rheo_sim::core`, a pure function of the seed and world time, in in
 - The event and disturber schemas carry a version. The cosmetic event track of a replay (TQ-09) stores that version, and a newer plugin reads every older one.
 - Frozen names: folder, shader prefix `rheo_`, include paths, global parameter names, preset ids, event kinds, data kinds. The list is `frozen_names.toml` at the repository root, checked against the code by `cargo xtask check names` (RQ-12, WT-001, WT-048).
 
-### 2.5 The native library (TQ-13, revised by RQ-03 to RQ-05, RQ-14 to RQ-21, RQ-41 to RQ-43)
+### 2.5 The native library (TQ-13, revised by RQ-03 to RQ-05, RQ-14 to RQ-21, RQ-41 to RQ-43, RQ-67 to RQ-73)
 
 - **Language.** Rust, edition 2024, toolchain pinned to 1.100.0 in `rust-toolchain.toml`, on the `godot` crate (gdext) `=0.5.6` with the feature `api-4-7`. `compatibility_minimum` in `addons/rheo/rheo.gdextension` is 4.7. No C++ and no godot-cpp (RQ-03, RQ-04, RQ-14).
 - **Build.** One Cargo workspace (§2.1); `cargo xtask build` builds `librheo` for the host into `addons/rheo/bin/`. Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"` so gdext can catch a panic, line tables for crash symbols. Targets: Windows x64, macOS universal (arm64 and x86_64), Linux x64; x86_64 builds use `target-cpu=x86-64-v3` (AVX2), so CPUs without it cannot load Rheo (RQ-17). The Steam Deck uses the Linux build.
 - **Floats.** Rust has no fast-math flag and never fuses a multiply and an add unless the code calls `mul_add`, so the strict-float flag checks of the C++ plan fall away. The rules are integer anyway (§3); floats appear only in `physics/quantise.rs` and in presentation code (RQ-16).
-- **Checks** in the plugin's CI, automatically on Linux and through manually triggered `windows.yml` and `macos.yml` (RQ-42): `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (licences, advisories, the crate allow-list of RQ-07), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, and the headless Godot runs of `rheo_itest` (RQ-15, RQ-60). The crate allow-list is also checked by `cargo xtask check crates` (RQ-43). Fat-LTO release builds and release-profile tests are a manual step before a release, not automated CI (RQ-42).
+- **Checks** in the plugin's CI, automatically on Linux (pushes to `main` and pull requests) and by hand on Windows and macOS through the `os` input of `rust.yml` and `godot.yml` (RQ-67): `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (bans with the crate allow-list of RQ-07, licences and sources; advisories weekly, RQ-70), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, gdtoolkit, and the headless Godot runs of `rheo_itest` (RQ-15, RQ-60). The crate allow-list is also checked by `cargo xtask check crates` (RQ-43). The steps are `cargo xtask ci` commands (RQ-72), and a pre-push hook runs the quick ones (RQ-73). A push that changes only documents nothing checks starts no build (RQ-68). The GPU tests on lavapipe run by hand (TQ-30). Fat-LTO release builds and release-profile tests are in the manually started `release.yml` (RQ-67).
 - **Dependencies.** An allow-list, each addition logged: `godot`, `sha2`, `ruzstd`, `thiserror`, `bytemuck`, `smallvec`, `tracy-client` (feature `profiling`), `clap` (xtask only), `sha2` also in xtask for the tree hash; dev: `proptest`, `insta`, `divan`, `criterion` (RQ-07, RQ-20, RQ-21, RQ-27, RQ-32).
 - **Releases.** `cargo xtask package` builds a release zip, attached to a GitHub Release by the manually started `release.yml` and zipped with the system `zip` tool (RQ-44), with `LICENSE` (Apache-2.0) and `NOTICE` and, for the three platforms, both the release libraries without editor code in `bin/release/` and optimised editor-enabled libraries in `bin/debug/`, so the plugin loads in a game's editor (RQ-02, RQ-41). `VERSION` covers `bin/release/` only; the package's SHA-256 list, `addons/rheo/SHA256SUMS` (kept out of the tree hash), pins both sets (RQ-47). A game's debug export may carry the editor-enabled library; release exports never do (RQ-48).
 - **Our game (RQ-05, revises TQ-14).** The game vendors Rheo's release libraries into `game/addons/rheo/bin/` through Git LFS, pinned by SHA-256, like its other GDExtension addons. It builds no Rust and vendors no `native/`. WP-1032 (was WT-091) changes accordingly.
@@ -379,7 +379,7 @@ Rheo holds the generic environment physics as plug-and-play rules that work with
 
 - **Integer only (TQ-12).** Every rule follows §3 in Rust with 64-bit integers: millimetres, ticks, Q16, floor division, PCG. Floats appear only where states are read and impulses written, in `physics/quantise.rs` only (§2.5). The same inputs give the same outputs on every platform. Whether the physics step itself is deterministic is the server's job; for our game that is Box3D.
 - **Caps.** Every rule has a fixed maximum (volumes, cones, tracked bodies, proxy points per body, burning nodes, burning cells), set by the game, with a default. Over a cap, the extra items are ignored by a stable rule and counted.
-- **Tests.** Each rule has nextest vectors, proptest properties and insta snapshots in `rheo_sim/tests/`, run in hosted CI on Windows, macOS and Linux, and API tests in headless Godot through `rheo_itest` (§8.2, RQ-15, RQ-60).
+- **Tests.** Each rule has nextest vectors, proptest properties and insta snapshots in `rheo_sim/tests/`, run in hosted CI on Linux on every push and on Windows and macOS by hand (RQ-67), and API tests in headless Godot through `rheo_itest` (§8.2, RQ-15, RQ-60).
 
 ### 8.2 The adapter and the extension API
 
@@ -454,11 +454,11 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 
 | Kind | Runs | Where |
 |---|---|---|
-| Core and data: integer maths, timeline, checksums, `.ovcd` round trips | cargo-nextest (with proptest) | CI, every OS |
-| `rheo_sim`: nextest vectors, proptest, insta snapshots, doctests; divan and criterion benches on demand. The adapter: API tests on `GodotPhysics3D` and `Jolt Physics` | headless (cargo-nextest; `rheo_itest` in headless Godot, once per physics engine, RQ-60) | the plugin's CI, every OS |
+| Core and data: integer maths, timeline, checksums, `.ovcd` round trips | cargo-nextest (with proptest) | CI: Linux on push, Windows and macOS by hand (RQ-67) |
+| `rheo_sim`: nextest vectors, proptest, insta snapshots, doctests; divan and criterion benches on demand. The adapter: API tests on `GodotPhysics3D` and `Jolt Physics` | headless (cargo-nextest; `rheo_itest` in headless Godot, once per physics engine, RQ-60) | the plugin's CI: Linux on push, Windows and macOS by hand |
 | The same adapter tests on Box3D; golden replays | headless | the game's CI, every OS |
-| Kernel tests: one kernel on a local device against a CPU reference with a stated tolerance; the pressure step also against a divergence bound (after one step for relaxation, after k still steps for the filter step, §5.3.1) | needs a GPU and a window (E13) | the Mac (TQ-03); Linux CI on software Vulkan for correctness (TQ-21); other machines when they exist |
-| Image tests: fixed scenes, fixed time, compared with a tolerance; every example of the [examples catalogue](examples.md) is one (TQ-22) | needs a GPU and a window | the Mac; Linux CI on software Vulkan (TQ-21) |
+| Kernel tests: one kernel on a local device against a CPU reference with a stated tolerance; the pressure step also against a divergence bound (after one step for relaxation, after k still steps for the filter step, §5.3.1) | needs a GPU and a window (E13) | the Mac (TQ-03); Linux on software Vulkan for correctness, run by hand (TQ-21, TQ-30); other machines when they exist |
+| Image tests: fixed scenes, fixed time, compared with a tolerance; every example of the [examples catalogue](examples.md) is one (TQ-22) | needs a GPU and a window | the Mac; Linux on software Vulkan, run by hand (TQ-21, TQ-30) |
 | Cost runs: timestamps in fixed benchmark scenes | needs a GPU and a window | the Mac today; Deck figures unverified (TQ-05) |
 
 **Evidence protocol (WT-079).** A GPU check that cannot run in CI records its result in the task file: machine, OS, driver, Godot version, plugin commit, the command, and the numbers. A "Done when" that needs a back end with no machine is ticked only with its row marked "not run: no machine (TQ-05)", and the open risk stays open.
@@ -485,10 +485,10 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 | macOS arm64 | native Metal | the test machine (TQ-03); compute verified (E1) |
 | macOS x64 | MoltenVK | best effort, untested (TQ-07) |
 | Windows x64 | D3D12 by default, Vulkan | untested (TQ-05) |
-| Linux x64 | Vulkan | correctness in CI on software Vulkan (lavapipe), after a spike (TQ-21); speed untested (TQ-05) |
-| Steam Deck | Vulkan (RADV) | untested; the Linux CI covers its code path, not its driver; all Deck budgets are targets (TQ-05, TQ-21) |
+| Linux x64 | Vulkan | correctness on software Vulkan (lavapipe) in a manual CI run (TQ-21, TQ-30); speed untested (TQ-05) |
+| Steam Deck | Vulkan (RADV) | untested; the manual lavapipe run covers its code path, not its driver; all Deck budgets are targets (TQ-05, TQ-21) |
 
-The native module (§2.5) is built for Windows x64, macOS universal (arm64 and x86_64) and Linux x64; the Deck runs the Linux build. Its CPU tests are headless and run automatically in CI on Linux, and on Windows and macOS through the manually triggered workflows (RQ-42); only its cost runs follow TQ-05.
+The native module (§2.5) is built for Windows x64, macOS universal (arm64 and x86_64) and Linux x64; the Deck runs the Linux build. Its CPU tests are headless and run automatically in CI on Linux, and on Windows and macOS through manual runs (RQ-67); only its cost runs follow TQ-05.
 
 ## 15. Order, risks and the gaps this analysis found
 
