@@ -1,7 +1,7 @@
 ---
 id: WT-092
 title: "The examples project: numbering, docs pages and test hooks"
-status: in_review
+status: done
 stage: stage 1
 where: ~/Repos/godot-rheo
 depends_on: [WT-001, WT-079]
@@ -31,7 +31,7 @@ Give Rheo one place where every effect can be seen, copied and tested ([examples
 ## Done when
 
 - [x] The start scene lists every built example (RQ-63), and opening any example runs it with no errors.
-- [ ] One command runs every built example as an image test on the Mac, and on Linux CI through software Vulkan (TQ-21). _Mac: done. Linux: passes in the local Docker lavapipe image; the CI run needs the commit to be pushed._
+- [x] One command runs every built example as an image test on the Mac, and on Linux CI through software Vulkan (TQ-21).
 - [x] An example copied into an empty project with the plugin runs there unchanged.
 
 ## Evidence
@@ -44,7 +44,7 @@ Machine M1: MacBookPro17,1 (Apple M1), macOS 27.3.0, Godot 4.7.2.stable.official
 | M1 | macOS 27.3.0 | Apple M1, Vulkan (MoltenVK) | 4.7.2-stable | `9dabb10 + uncommitted` | `cargo xtask locked gpu -- cargo xtask gpu-test --driver vulkan` | 3 of 3 pass, same numbers |
 | Docker linux/amd64 on the M1 | Ubuntu 24.04 | llvmpipe (LLVM 20.1.2), Vulkan (lavapipe) | 4.7.2-stable | `9dabb10 + uncommitted` | `cargo xtask locked gpu -- docker compose -f docker/compose.yaml run --rm linux-gpu-test` | 3 of 3 pass: kernel error 0; images 0.000, 0% over 8 |
 | M1 | macOS 27.3.0 | Apple M1, MoltenVK | 4.7.2-stable | `9dabb10 + uncommitted` | `cargo xtask locked gpu -- cargo xtask bench --example EX-101 --tier low --frames 60 --warmup 20 --repeats 1` | cost hook resolves the example and tier; FAILs as intended, "no rheo:<group>:begin/end timestamps arrived" (EX-101 captures none) |
-| GitHub Actions | Ubuntu | lavapipe | 4.7.2-stable | — | `gpu-lavapipe.yml` | not run: not pushed yet |
+| GitHub Actions `ubuntu-latest`, `rheo-linux-gpu-test:4.7.2` image | Linux (container) | llvmpipe (LLVM 20.1.2), Vulkan (lavapipe) | 4.7.2-stable | `cecfb74` (includes `3f4c7cb`) | `gpu-lavapipe.yml` → `cargo xtask gpu-test --driver vulkan`, [run 47297082768](https://github.com/dgtlkitchen/rheo/actions/runs/47297082768), 2026-12-04 | 3 of 3 pass: `kernel_wave_step` max abs error 0 (tol 1e-5); `img_smoke` and `img_ex_101` mean diff 0.000 (max 0.5), 0.0000% over 8 (max 0.1000%). EX-101 is the only built example at that commit |
 | Windows, Steam Deck, Intel Mac | — | D3D12, Vulkan, MoltenVK x86_64 | — | — | `cargo xtask gpu-test` | not run: no machine (TQ-05) |
 | M1 | macOS 27.3.0 | Apple M1, windowed editor | 4.7.2-stable | `9dabb10 + uncommitted` | `godot --path <fresh project with addons/rheo, no .godot> --editor --quit-after 300` | exit 0, no crash, no errors. With `--quit-after 5` it crashes (signal 11), the upstream bug |
 
@@ -88,7 +88,7 @@ The final `--tier` guard (`xtask/src/main.rs`) was added on `e6e6ada + uncommitt
 **The committed tree on its own** [M1]: the staged files were exported from the index on `e6e6ada`, without other sessions' uncommitted work, and built in a separate target folder: fmt, clippy (both variants), nextest 86 of 86, doctests 9, `cargo xtask check` (six checks), `hash --check`, gdformat, gdlint, the debug library, a headless import with no errors, and the headless tests on the default engine and on Jolt with 0 failures. The GPU tests were not rerun on this tree.
 
 **Not verified:**
-- The changed workflows (`godot.yml`, `release.yml`, `lint.yml`) have not run on GitHub.
+- `release.yml`, changed by this task, has not run on GitHub. `godot.yml` ([run](https://github.com/dgtlkitchen/rheo/actions/runs/47297082904)), `lint.yml` ([run](https://github.com/dgtlkitchen/rheo/actions/runs/47297082835)) and `rust.yml` ([run](https://github.com/dgtlkitchen/rheo/actions/runs/47297082799)) passed on `cecfb74`.
 - No **cost** example exists, so `bench --example` has not compared a tier budget from a docs page with real pass groups; the ratio itself was printed through WT-081's probe.
 - The menu and navigation were seen in captures and driven by a headless test, not clicked or typed by hand in a window.
 - The restart from the editor's Play button was not tried.
@@ -105,3 +105,4 @@ The final `--tier` guard (`xtask/src/main.rs`) was added on `e6e6ada + uncommitt
 - 2026-12-03 — Built by the WT-092 task session (Claude Sonnet 5.5). GdUnit4 removed first (RQ-60). Then: the examples menu and navigation (RQ-63), the physics engine dropdown, the template and the EX-101 stub, `cargo xtask new-example`, `cargo xtask check examples`, image tests for every example scene, `bench --example --tier`, `run/main_scene` back to `examples/main.tscn`, the frozen names and `cloud_q16` (RQ-62), the layout rule (RQ-61) and the first-import note (RQ-64). Status: in_review.
 - 2026-12-03 — Review run at the user's request; all 11 findings fixed (see "After the review"). `native/crates/rheo_itest/src/runner.rs` (shared with WT-077) now also holds this task's hunk. Status stays in_review; Done when 2 waits for CI.
 - 2026-12-03 — Committed by the WT-092 task session at the user's request (RQ-65). In shared files only this task's hunks went in; in `rheo_itest/src/runner.rs` the `data_load` tests and their two `EXPECT_ERRORS` names stay with WT-077's uncommitted work.
+- 2026-12-04 — CI passed on `cecfb74`; the lavapipe log shows `img_ex_101` ran and passed on Linux. Done when 2 ticked. Status: done.

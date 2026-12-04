@@ -1,7 +1,7 @@
 ---
 id: WT-097
 title: "CI overhaul: split workflows, shared caches, an OS choice and a release dry run"
-status: in_progress
+status: done
 stage: water
 where: ~/Repos/godot-rheo
 depends_on: [WT-090, WT-079, WT-092]
@@ -65,7 +65,7 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
 - [x] `release.yml`: a `dry_run` input; the macOS universal build moves out of `godot.yml` into the release path.
 - [x] CI steps call `cargo xtask` commands that a developer can run on the Mac (for example `cargo xtask ci <job>`), so the shell in the workflows stays thin.
 - [x] Every workflow uses the same, approved action versions (RQ-46), `gpu-lavapipe.yml` included.
-- [ ] **Timing audit (6a):** `cargo xtask ci-audit` (or a script under `xtask`) pulls the last N runs through `gh api` and splits every job into waiting, setup and running. Run it before and after the change; the numbers go in this file.
+- [x] **Timing audit (6a):** `cargo xtask ci-audit` (or a script under `xtask`) pulls the last N runs through `gh api` and splits every job into waiting, setup and running. Run it before and after the change; the numbers go in this file. Evidence: both tables under Evidence.
 - [x] **Cache seeded from `main` (6b):** pull-request runs restore `main`'s entries (GitHub scopes caches to the branch, with the base branch as fallback), and only `main` saves. A test pull request shows a cache hit. Evidence: rheo#1.
 - [x] **Checkout (6d):** blobless (`filter: blob:none`) instead of shallow wherever a step reads git history (for example `xtask hash` and its commit parent); Git LFS only in jobs that need the LFS files.
 - [x] **Skip rules are tested (8):** docs-only pushes skip the build workflows, and a check proves that a change to code, shaders, scenes, `Cargo.lock` or the workflows themselves is never skipped (a deliberate test change must fail, not pass as skipped). Evidence: the `xtask` skip-rule tests and rheo#1.
@@ -74,9 +74,9 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
 
 ## Done when
 
-- [ ] A Linux push finishes in about 60 to 70 s wall clock, from about 2 minutes [target]; the timing audit shows it.
+- [x] A Linux push finishes in about 60 to 70 s wall clock, from about 2 minutes [target]; the timing audit shows it. Evidence: `1343bd3`, 56 s.
 - [x] A push to `main` runs only the Linux workflows, and a second push with no change to `Cargo.lock` restores the shared cache in every Linux job (cache hit in the log, build time recorded before and after). Evidence: `60aad24`, `debug` exact hit in `rust` and `godot`; `rust` 287 s cold, 84 s warm; `godot` 179 s, 57 s.
-- [ ] A docs-only push starts no build workflow.
+- [x] A docs-only push starts no build workflow. Evidence: `530d0ba`, 0 runs.
 - [x] A manual run with `os=all` passes on Linux, Windows and macOS (run URLs recorded). Evidence: runs [47317605978](https://github.com/dgtlkitchen/rheo/actions/runs/47317605978) and [47317611899](https://github.com/dgtlkitchen/rheo/actions/runs/47317611899).
 - [x] A release dry run passes on the three platforms and creates no tag and no release (run URL recorded). Evidence: run [47317617472](https://github.com/dgtlkitchen/rheo/actions/runs/47317617472); 0 tags and 0 releases afterwards.
 - [x] The cache holds one entry per job and OS after two pushes, and its total size is recorded. Evidence: 11 entries, 2287 MB after `60aad24`.
@@ -107,6 +107,8 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
   - Today the plain Linux jobs and the Docker job build in different environments (paths, `CARGO_HOME`), so Cargo cannot reuse one build for the other.
 - **Agreed direction:** the pinned image runs only the manual GPU tests. `gpu-lavapipe.yml` goes; the GPU tests become an opt-in step of a manual run. Whether that run shares the Linux cache (same paths inside and outside the container) is checked during the task.
 - GPU tests stay Linux only: the Windows and macOS runners have no GPU either.
+- Only the `rust-cache` entries have a step that deletes what they supersede. The Linux toolchain entry (keyed by version, runner image and the action file, 199 MB) and the Godot downloads leave an old entry behind at each change, until GitHub evicts it after 7 days unused.
+- Not run yet: a real release. The `tag` check against a real tag and the split `package` and `publish` jobs, with `gh release create` in a job without a checkout, first run at the next release.
 - Proving the cache needs real pushes and runs on GitHub, not local checks.
 
 ## Timing audit (2026-12-04, 50 runs, 60 jobs) [M1, `gh api …/runs/{id}/jobs`]
@@ -218,6 +220,22 @@ Push 2 to `main`, `60aad24`, 2026-12-04, `Cargo.lock` unchanged. Only `lint`, `r
 
 Caches after push 2: **11 entries, 2287 MB**, one per name and OS (`debug` ×3, `release` ×3, `lavapipe`, Godot ×3, Linux toolchain). The step that deletes superseded entries has had nothing to delete yet: no key has changed since the new names began. Its listing and selection, run against the real cache without deleting, pick the old entry when a newer key is assumed [M1].
 
+Push 3, `1343bd3` (the task file only), 2026-12-04, `Cargo.lock` unchanged, every cache warm: **wall clock 56 s** (124 s at `cecfb74`). [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47326426128) 53 s (toolchain 4 s, `debug` exact hit 12 s, nextest 17 s), [godot](https://github.com/dgtlkitchen/rheo/actions/runs/47326426077) 45 s (toolchain 3 s, cache 9 s, build 18 s), [lint](https://github.com/dgtlkitchen/rheo/actions/runs/47326426241) 12 s. Both build jobs restored the toolchain and `debug` entries.
+
+Documents-only push to `main`, `530d0ba` (`docs/gpu_tests.md` only): **0 workflow runs** (`gh api …/actions/runs?head_sha=…`), read 60 s after the push.
+
+### After the change, `cargo xtask ci audit` (pushes `60aad24` and `1343bd3`)
+
+Seconds, medians of two jobs.
+
+| Workflow | Job | Wait | Setup | Running | Total | Before: total (setup) |
+|---|---|---|---|---|---|---|
+| lint | lint | 2 | 8 | 2 | 13 | 46 (20) |
+| rust | rust | 1 | 33 | 32 | 68 | 57 (30), without the xtask check that `lint` ran |
+| godot | headless | 1 | 24 | 24 | 51 | 57 (29) |
+
+Push wall clock: 86 s (`60aad24`, toolchain entry not yet there) and 55 to 56 s (`1343bd3`), against 92 to 124 s for the warm pushes before. This is one fully warm push. The cache restore of the 543 MB entry has taken 9 to 25 s, so a slow restore can put a push above 70 s.
+
 Open point: without its own entry, the lavapipe job spends 21 s restoring the 543 MB Linux entry only to copy the downloaded crates. Downloading them in the container is likely quicker [unverified].
 
 
@@ -235,3 +253,5 @@ Open point: without its own entry, the lavapipe job spends 21 s restoring the 54
 - 2026-12-04 — The user: "commit and push it". Claude Sonnet 5.5 committed the toolchain cache and the evidence so far.
 - 2026-12-04 — Claude Sonnet 5.5: push 2 (`60aad24`) recorded. 87 s wall clock, above the 60 to 70 s target; the toolchain entry did not exist yet.
 - 2026-12-04 — The user: "commit and push the task file, and add the lavapipe note". Claude Sonnet 5.5 pushes this file (the third push, `Cargo.lock` unchanged) and then the note in `docs/gpu_tests.md` on its own, as the documents-only push.
+- 2026-12-04 — Claude Sonnet 5.5: `1343bd3` ran in 56 s; the documents-only push `530d0ba` started nothing; audit recorded. Status in_review. Unticked: Work "Caching", because deleting a superseded entry has not happened on GitHub yet (no cache key has changed); it does at the next change of `Cargo.lock` or a manifest.
+- 2026-12-04 — The user: "commit and push the 3 remaining task file and 097 should probably be marked as done now". Status done (Claude Sonnet 5.5). The Caching item stays unticked: deleting a superseded cache entry is still unproven on GitHub. Committed with the pending changes to WT-077 and WT-092, at the user's request.

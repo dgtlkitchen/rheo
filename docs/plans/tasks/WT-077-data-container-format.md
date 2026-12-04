@@ -1,7 +1,7 @@
 ---
 id: WT-077
 title: "Data container format: .ovcd readers, writers and checks"
-status: in_review
+status: done
 stage: water
 where: ~/Repos/godot-rheo
 depends_on: [WT-002]
@@ -30,14 +30,16 @@ Give every file the simulation reads one hashed, versioned, integer-only format 
 
 ## Done when
 
-- [ ] nextest tests in CI, with proptest round trips (RQ-15):
+- [x] nextest tests in CI, with proptest round trips (RQ-15):
   - a round trip of every kind;
   - one flipped bit in the payload is caught by the hash check;
   - a wrong major version is rejected;
   - a zstd file reads back the same as an uncompressed one.
   - Evidence [M1], CI not run yet (nothing is committed): `native/crates/rheo_sim/tests/container_roundtrip.rs` holds the six proptest round trips (none and zstd, `AnyKind` equality, flipped bit → `hash: SHA-256 mismatch`, kind and container major +1 with a valid hash → `WrongVersion`, newer minor with extra header and payload bytes reads, every truncation fails), a newer kind minor with an extra unit code, header bytes and payload bytes reads, the same bytes without the minor bump are refused, a newer container minor may set reserved bytes, record lists honour a longer stride only for a newer minor, random bytes never panic, random kind fields behind a valid front, provenance and unit table (kind minor 0 and 1, none and zstd) never panic, and golden tests; `tests/container_hostile.rs` covers crafted files that pass the hash (a header announcing 12.9 GB, a `u32::MAX` node count, longer WVOL and FIRE records of a newer minor, non-zero unused WVOL fields). `container_hostile.rs` also runs 2048 mutated and rehashed golden files (minor 0 and 1, none and zstd) and proves the payload cap (its own field `payload size`), the cut-off of a newer-minor frame at the cap, and that a FIRE count under the cap is checked against the bytes present. `cargo nextest run -p rheo_sim -p xtask`: 157 passed. Tick when `rust.yml` passes on the commit.
-- [ ] The same file gives the same SHA-256 on every CI OS (a golden hash in the tests).
+  - Evidence [CI] 2026-12-04, commit cecfb74 (contains a72ac2a), all passed: `rust.yml` run 47297082799 (ubuntu-26.04), manual `windows.yml` run 47297138384 (windows-2025-vs2026) and `macos.yml` run 47297143983 (macos-26-arm64). `cargo nextest run --workspace --locked --profile ci`: 168/168 on each OS, with all 13 `rheo_sim::container_roundtrip` tests (the six `*_round_trips` proptests, `random_bytes_never_panic`, `random_kind_fields_never_panic`, `errors_name_the_field`, `versions_match_frozen_names`, `zstd_golden_file_reads_back_the_uncompressed_value` and both golden tests) and the `rheo_sim::container_hostile` tests, `mutated_golden_files_never_panic` included. The Windows and macOS `godot / headless` jobs ran the three `rheo_itest::data_load` tests, all passed, `itest: 0 failures`.
+- [x] The same file gives the same SHA-256 on every CI OS (a golden hash in the tests).
   - Evidence [M1]: `tests/vectors/container.rs` pins one uncompressed file per kind by SHA-256, and the SPOT file byte by byte against the documented layout; an independent Python rebuild of those bytes gives the same hash (e1f3f796…). Passes on macOS arm64. Linux CI, and the manual `windows.yml` and `macos.yml` runs (RQ-42), are still to run after the commit.
+  - Evidence [CI] 2026-12-04, commit cecfb74: `golden_hashes_are_the_same_on_every_os` and `golden_spot_bytes_match_the_documented_layout` passed on ubuntu-26.04 (run 47297082799), windows-2025-vs2026 (run 47297138384) and macos-26-arm64 (run 47297143983): the same six SHA-256s on Linux, Windows and macOS.
 - [x] The clippy deny lists of `rheo_sim` pass on `data` (RQ-16).
   - Evidence [M1]: `cargo clippy --workspace --all-targets -- -D warnings` and `cargo clippy -p rheo --no-default-features -- -D warnings` clean, `rheo_sim`'s deny list in `lib.rs` untouched, no `#[expect]` or `allow` added. 2026-12-03, base commit 9dabb10 plus this change.
 
@@ -62,3 +64,4 @@ Give every file the simulation reads one hashed, versioned, integer-only format 
 - 2026-12-03 — Checks [M1] after the review fixes: clippy default and `--no-default-features` ok; `cargo nextest run --workspace --no-tests=pass` 162/162; doctests ok; `cargo xtask check` all ok; `cargo deny check` ok; fmt clean on WT-077's files (the remaining diffs are WT-010's work in `rheo_sim/src/core`); `cargo xtask build`; headless import with 0 errors; `tests/itest/runner.tscn` 0 failures, the 3 `data_load` tests pass and leave no files in `user://`. Jolt run skipped: no physics code changed. Status stays in_review; the two CI Done-when items wait for a commit.
 - 2026-12-03 — Second review by rheo-reviewer (Fable 5.2, medium): changes needed, no blockers; all fixed, nits included. The user lowered the payload cap from 256 MiB to 32 MiB (interview 24 R5.7); the cap check has its own field (`payload size`) and its real worst case is stated in `container.rs`. Tests now prove what they claim: the cap test asserts `payload size`, a newer-minor frame decoding past the cap is cut off, a FIRE count of 1 000 000 under the cap fails `FIRE nodes: Truncated`, and the path-guard itest writes `spots/a.ovcd` first and asserts the guard's own messages. Nits: zstd window limited to the announced size (at least 1 MiB); `ymd` saturates; the check order in `container.rs` corrected; `fire.rs` says its neighbour list and fuel grid have no record size; grid cell sizes must be positive and WVOL half extents not negative; the newer-minor test appends an unknown unit code (200); a mutate-and-rehash fuzz over the golden files. Golden hashes unchanged.
 - 2026-12-03 — Checks [M1] after the second review's fixes: clippy default and `--no-default-features` ok; `cargo nextest run --workspace --no-tests=pass` 167/167; doctests ok; `cargo xtask check` all ok; `cargo deny check` ok; fmt clean on WT-077's files; `cargo xtask build`; headless import with 0 errors; `tests/itest/runner.tscn` 0 failures, the 3 `data_load` tests pass and leave no files in `user://`. Status stays in_review; the two CI Done-when items wait for a commit.
+- 2026-12-04 — CI on cecfb74 (contains a72ac2a) passed on Linux, Windows and macOS; the nextest, proptest, golden-hash and `data_load` itest runs are confirmed in the logs. Both CI Done-when items ticked. Status done (Opus 5.5).
