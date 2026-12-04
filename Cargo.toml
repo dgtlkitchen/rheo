@@ -20,7 +20,8 @@ publish = false
 # The allow-list (RQ-07, RQ-20, RQ-21, RQ-27). Adding a crate is a logged decision.
 # Crates are listed here ahead of use; a crate manifest adds one when its task needs it.
 [workspace.dependencies]
-godot = { version = "=0.5.6", features = ["api-4-7"] }
+# experimental-threads: Rust runs on the render thread under the "Separate" thread model (RQ-81, WT-078).
+godot = { version = "=0.5.6", features = ["api-4-7", "experimental-threads"] }
 sha2 = "0.11"
 ruzstd = "0.9"
 thiserror = "2"

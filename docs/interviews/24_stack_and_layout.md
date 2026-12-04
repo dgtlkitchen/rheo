@@ -616,3 +616,25 @@ Facts used [2026-12-04]: seven workflows ran four jobs on every push and pull re
 - **RQ-74** Checkouts stay shallow: no CI step reads git history. Git LFS files are fetched only by jobs that load them.
 
 Applied edits: `.github/**`; `.githooks/pre-push`; `xtask/src/`; `docs/plans/repository_layout.md`, `technical_spec.md` §2.5 and §12, `README.md`; `docs/gpu_tests.md`; `.claude/skills/rheo-verify/SKILL.md` and `rheo-gpu/SKILL.md`; `AGENTS.md`; tasks WT-097 and WT-003 (Log line).
+
+## Revision R10: gdext's `experimental-threads` feature (WT-078, 2026-12-04)
+
+Asked in the WT-078 session, after the task session measured how the render thread behaves.
+
+Facts used [M1, Godot 4.7.2, Metal and MoltenVK, 2026-12-04, a scratch project run with `--render-thread safe` and `--render-thread separate`]:
+- `RenderingServer.frame_pre_draw` is emitted on the main thread under both thread models.
+- Under "Safe" the main thread is the render thread, and `call_on_render_thread` runs its callable at once. Under "Separate" it runs the callable on a second thread.
+- gdext 0.5.6 without `experimental-threads` panics on any engine call made from Rust off the main thread ("attempted to access binding from different thread than main thread", `godot-ffi` `binding/single_threaded.rs`), in debug and in release builds, and `Callable::from_fn` refuses a call from another thread. `Callable::from_sync_fn` exists only with the feature [read at the source].
+- A Rust `CompositorEffect` (clouds, the underwater view) is called on the render thread too (E18), so it has the same limit.
+- With the feature the whole workspace still compiles unchanged (`cargo check --workspace --all-targets`).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R10.1 | How does the frame driver run under "Separate"? | Enable `experimental-threads`; replay the recorded passes as bound `RenderingDevice` calls with no Rust on the render thread; build for "Safe" only and turn the GPU modules off under "Separate" | Enable `experimental-threads` | "Enable experimental-threads (Recommended)" |
+
+Reading: no crate is added. The feature removes gdext's main-thread guard in every Rheo crate, so keeping engine calls on the right thread is now Rheo's own job: only `rheo::gpu` runs code on the render thread, and what it runs there touches the rendering device only.
+
+Agreed:
+- **RQ-81** The `godot` workspace dependency enables gdext's `experimental-threads` feature. Code that runs on the render thread lives in `rheo::gpu` (and later in a module's `CompositorEffect`), is handed over as a `Send` value, and calls nothing but the `RenderingDevice` and the `RenderingServer`. No other module starts or uses a second thread. Revises RQ-03's feature list.
+
+Applied edits: `Cargo.toml` (`[workspace.dependencies]`); `docs/plans/technical_spec.md` §2.5; task WT-078 (Log).

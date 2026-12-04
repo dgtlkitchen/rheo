@@ -1,0 +1,65 @@
+// Line segments gathered into a layer (spec §5.8). Define RHEO_SEGMENTS_BINDING before the include.
+// Every cell gathers from every segment of its tile; nothing is scattered, because no float
+// format has image atomics (E3). A segment adds its value with a weight that is 1 on the segment
+// and falls to 0 at its radius. A buffer with a count of 0 adds nothing.
+
+struct RheoSegment {
+	// Start and end in cell units of the segment's tile.
+	vec2 start;
+	vec2 end;
+	// What a cell on the segment gains.
+	vec4 value;
+	float radius;
+	int tile;
+	int reserved0;
+	int reserved1;
+};
+
+layout(set = 0, binding = RHEO_SEGMENTS_BINDING, std430) readonly buffer RheoSegments {
+	int count;
+	int reserved0;
+	int reserved1;
+	int reserved2;
+	RheoSegment segments[];
+}
+rheo_segments;
+
+// 1 on the segment, 0 from its radius on, (1 - d²/r²)² between.
+float rheo_segment_weight(vec2 position, RheoSegment segment) {
+	vec2 along = segment.end - segment.start;
+	float length2 = dot(along, along);
+	float s = length2 > 0.0 ? clamp(dot(position - segment.start, along) / length2, 0.0, 1.0) : 0.0;
+	vec2 d = position - (segment.start + along * s);
+	float q = 1.0 - dot(d, d) / (segment.radius * segment.radius);
+	return q > 0.0 ? q * q : 0.0;
+}
+
+// What the segments of this invocation's tile add to a staggered pair: the first channel at the
+// cell's left face, the second at its lower face. One loop over the segments for both.
+vec2 rheo_gather_faces(ivec2 cell) {
+	vec2 sum = vec2(0.0);
+	int tile_index = int(gl_WorkGroupID.z);
+	vec2 left = vec2(cell) + vec2(0.0, 0.5);
+	vec2 lower = vec2(cell) + vec2(0.5, 0.0);
+	for (int i = 0; i < rheo_segments.count; i++) {
+		RheoSegment segment = rheo_segments.segments[i];
+		if (segment.tile == tile_index) {
+			sum.x += rheo_segment_weight(left, segment) * segment.value.r;
+			sum.y += rheo_segment_weight(lower, segment) * segment.value.g;
+		}
+	}
+	return sum;
+}
+
+// What the segments of this invocation's tile add at a position, in cell units of the tile.
+vec4 rheo_gather(vec2 position) {
+	vec4 sum = vec4(0.0);
+	int tile_index = int(gl_WorkGroupID.z);
+	for (int i = 0; i < rheo_segments.count; i++) {
+		RheoSegment segment = rheo_segments.segments[i];
+		if (segment.tile == tile_index) {
+			sum += rheo_segment_weight(position, segment) * segment.value;
+		}
+	}
+	return sum;
+}

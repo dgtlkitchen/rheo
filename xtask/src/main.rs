@@ -48,9 +48,12 @@ enum Command {
     Test,
     /// Run the windowed kernel and image tests (run under `locked gpu`).
     GpuTest {
-        /// Suites, comma-separated: kernels, images.
+        /// Suites, comma-separated: kernels, driver, images.
         #[arg(long, default_value = "kernels,images")]
         suite: String,
+        /// Godot's render thread mode (default: the project's). The driver suite runs under both.
+        #[arg(long, value_enum)]
+        render_thread: Option<gpu_test::RenderThread>,
         /// The rendering driver (default: metal on macOS, d3d12 on Windows, vulkan on Linux).
         #[arg(long, value_enum)]
         driver: Option<gpu_test::Driver>,
@@ -163,6 +166,7 @@ fn main() -> std::process::ExitCode {
         Command::Hooks { action } => hooks::run(&root, action),
         Command::GpuTest {
             suite,
+            render_thread,
             driver,
             bless,
             out,
@@ -173,6 +177,7 @@ fn main() -> std::process::ExitCode {
                 driver,
                 bless,
                 out,
+                render_thread,
                 extra: Vec::new(),
                 command: typed_command(),
             },
@@ -196,6 +201,7 @@ fn main() -> std::process::ExitCode {
                     driver,
                     bless: false,
                     out,
+                    render_thread: None,
                     extra: vec![
                         format!("--frames={frames}"),
                         format!("--warmup={warmup}"),

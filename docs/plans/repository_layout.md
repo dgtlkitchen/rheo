@@ -117,14 +117,13 @@ godot-rheo/
 │   │       ├── precipitation.gdshader
 │   │       ├── floater.gdshader
 │   │       └── compute/
-│   │           ├── include/common.glslinc
-│   │           ├── include/layout.glslinc
+│   │           ├── include/common.glslinc  layout.glslinc  forces.glslinc  segments.glslinc   group size and blends; tile table, grid rules and cell mask; downhill force; disturber gather (WT-078)
 │   │           ├── shift.glsl          inject.glsl        ripples.glsl
 │   │           ├── advect.glsl         maccormack.glsl    divergence.glsl
 │   │           ├── pressure_rb.glsl    pressure_filter.glsl project.glsl
 │   │           ├── vorticity.glsl      scalars.glsl       flood_flux.glsl
 │   │           ├── flood_depth.glsl    film.glsl          binning.glsl
-│   │           ├── floaters.glsl       publish.glsl
+│   │           ├── floaters.glsl       publish.glsl       fade.glsl          mask.glsl
 │   │           └── cloud_raymarch.glsl cloud_accumulate.glsl
 │   ├── debug_draw_3d/              dev only, telemetry opt-out required
 │   └── godot_mcp/                  dev only, copied from godot-mcp
@@ -226,13 +225,19 @@ godot-rheo/
 │       │       ├── gpu/driver.rs  device.rs  resource.rs  texture.rs  buffer.rs
 │       │       ├── gpu/pipeline.rs  kernels.rs  dispatch.rs  probe.rs
 │       │       ├── gpu/timestamps.rs  memory.rs  local.rs
+│       │       ├── gpu/kernels/params.rs  filter_fit.rs  cache.rs   push constants per kernel; our fit of the pressure filter; prepared passes kept by a module (WT-078)
+│       │       ├── gpu/view_slots.rs       view-state texture and published arrays, two layers per slot, one column per publish group (WT-078)
+│       │       ├── gpu/walls.rs            the walls and the cell mask made from them, kept in step (WT-078)
+│       │       ├── gpu/driver/passes.rs    the pass groups of spec §5.2 and the debug list (WT-078)
+│       │       ├── gpu/api.rs              RheoGpu: the engine singleton that owns the frame driver, with its debug calls (WT-078)
+│       │       ├── gpu/stand_in.rs  stand_in/strokes.rs  stand_in_api.rs   a stand-in field built from the kernel library and its RheoGpu calls, behind the feature `stand_in`: in the default library, never in a release library; until WT-035 (WT-078)
 │       │       ├── field.rs            RheoField service
 │       │       ├── field/config.rs  layers.rs  window.rs  clock.rs  step.rs
 │       │       ├── field/ripples.rs  velocity.rs  pressure.rs  scalars.rs
 │       │       ├── field/flood.rs  film.rs  obstacles.rs
 │       │       ├── field/inputs.rs
 │       │       ├── field/inputs/disturbers.rs  events.rs  binning.rs
-│       │       ├── field/atlas.rs  publish.rs  view_slots.rs  rebuild.rs
+│       │       ├── field/atlas.rs  publish.rs  view_slots.rs  rebuild.rs   (view_slots.rs: the field's use of gpu/view_slots.rs, WT-035)
 │       │       ├── sky.rs              RheoSky
 │       │       ├── sky/sun_moon.rs  stars.rs  atmosphere.rs  material.rs
 │       │       ├── sky/ambient.rs  fog.rs  lights.rs
@@ -283,7 +288,11 @@ godot-rheo/
 │       └── rheo_itest/             Rust tests inside Godot, headless and windowed GPU (never shipped)
 │           ├── Cargo.toml
 │           ├── src/lib.rs  entry.rs  runner.rs  physics.rs  rig.rs  data_load.rs  gpu.rs
-│           └── src/gpu/kernels.rs  images.rs  cost.rs  report.rs   windowed GPU tests (WT-079)
+│           ├── src/gpu/kernels.rs  images.rs  cost.rs  report.rs   windowed GPU tests (WT-079)
+│           ├── src/gpu/kernels/grid.rs  harness.rs                  CPU grid with the kernels' grid rules; RheoGpuLocal through the class API (WT-078)
+│           ├── src/gpu/kernels/reference.rs  reference_flow.rs      a CPU reference per kernel, mirrored term by term (WT-078)
+│           ├── src/gpu/kernels/tests_basic.rs  tests_flow.rs  tests_atlas.rs  tests_pressure.rs   kernel tests, atlas tiles, divergence bounds, wall-cell test (WT-078)
+│           └── src/gpu/driver.rs  driver/passes.rs  driver/fallbacks.rs   frame-driver tests on the main device, both thread models (WT-078)
 │
 ├── xtask/
 │   ├── Cargo.toml
@@ -296,6 +305,7 @@ godot-rheo/
 │       ├── catalogue.rs            the examples catalogue and its files (WT-092)
 │       ├── check.rs
 │       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs  crates.rs  examples.rs
+│       ├── check/kernels.rs            every compute kernel's include stamp; `check stamp-kernels` rewrites them (WT-078)
 │       ├── generate.rs             (`gen` is reserved in edition 2024)
 │       └── generate/noise.rs  audio.rs  trig_table.rs  checker.rs
 │
@@ -329,6 +339,9 @@ godot-rheo/
 │   │   itest/physics_engine.gd         selects the engine of the next run (tests, CI)
 │   └── gpu/runner.tscn  runner.gd          windowed GPU test runner (WT-079)
 │       gpu/kernels/wave_step.glsl          test-only kernel for the bench
+│       gpu/driver/driver_views.tscn  driver_views.gd    the driver tests' scene: two windows, one view slot each, and the stamp (WT-078)
+│       gpu/driver/view.gdshader  stamp.gdshader         draws the stand-in field's dye for a slot; shows the stamp texture as it is
+│       gpu/driver/stand_in_bench.tscn  stand_in_bench.gd   cost scene for `bench --scene`: the stand-in field steps in every frame (WT-078)
 │       gpu/images/img_smoke.tscn           fixed synthetic image scene
 │       gpu/reference/<test>.<backend>.png  LFS; one per test per back end, overwritten in place by `gpu-test --bless`
 │       gpu/reference/.gdignore             Godot never imports the reference images

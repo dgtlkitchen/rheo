@@ -49,6 +49,15 @@ impl Driver {
     }
 }
 
+/// Godot's `--render-thread` mode.
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub enum RenderThread {
+    /// The render thread is the main thread (the project's default).
+    Safe,
+    /// The render thread is a thread of its own.
+    Separate,
+}
+
 /// What one Godot run of the GPU runner does.
 #[derive(Clone)]
 pub struct Options {
@@ -60,6 +69,9 @@ pub struct Options {
     pub bless: bool,
     /// The JSON report path; `None` means `$TMPDIR/rheo-gpu/<time>-<suites>.json`.
     pub out: Option<PathBuf>,
+    /// Godot's render thread mode (`safe` or `separate`); `None` means the project's setting.
+    /// The driver suite runs under both (WT-078).
+    pub render_thread: Option<RenderThread>,
     /// Extra arguments for the runner (cost-run settings).
     pub extra: Vec<String>,
     /// The command line as the user typed it, for the evidence row.
@@ -122,6 +134,15 @@ pub fn run_suites(root: &Path, options: &Options) -> Result<i32, String> {
     let suites: Vec<&str> = options.suites.split(',').collect();
     if suites.contains(&"images") && !suites.contains(&"cost") {
         args.splice(0..0, ["--fixed-fps".to_owned(), "60".to_owned()]);
+    }
+    match options.render_thread {
+        Some(RenderThread::Safe) => {
+            args.splice(0..0, ["--render-thread".to_owned(), "safe".to_owned()]);
+        }
+        Some(RenderThread::Separate) => {
+            args.splice(0..0, ["--render-thread".to_owned(), "separate".to_owned()]);
+        }
+        None => {}
     }
     args.extend(options.extra.iter().cloned());
 

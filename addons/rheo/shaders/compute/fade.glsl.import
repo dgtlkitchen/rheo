@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bc4xjrm3qcjd4"
+path="res://.godot/imported/fade.glsl-f509c142ff41b6602a583c4e7c364251.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/fade.glsl"
+dest_files=["res://.godot/imported/fade.glsl-f509c142ff41b6602a583c4e7c364251.res"]
+
+[params]
+

@@ -7,7 +7,7 @@
 - **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R4, 36 decisions (`WX-01` to `WX-36`).
 - **Water interview log:** [interviews/21_water_system.md](../interviews/21_water_system.md): 10 rounds, 38 decisions (`AQ-01` to `AQ-38`), agreed 2026-12-02.
 - **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and two revisions, 18 decisions (`FQ-01` to `FQ-18`), agreed 2026-12-03; revision R2 on 2026-12-04.
-- **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R7, 27 decisions (`TQ-01` to `TQ-27`), agreed 2026-12-03. The engineering contract is the [technical spec](technical_spec.md).
+- **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R10, 31 decisions (`TQ-01` to `TQ-31`), agreed 2026-12-03 and 2026-12-04. The engineering contract is the [technical spec](technical_spec.md).
 - **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, 31 decisions (`RQ-01` to `RQ-31`), signed off 2026-12-03. The file-by-file layout is [repository_layout.md](repository_layout.md).
 - **Examples:** the [examples catalogue](examples.md) lists every example scene (`EX-nnn`) and the task that builds it (TQ-22 to TQ-25).
 - **This plan does not use the repo's task tooling.** No `WP-` ids, no `tools/plan/` scripts, no board, no dispatch table. Tasks here have `WT-` ids and their own short format.
@@ -79,7 +79,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 | Architecture | A Cargo workspace: `rheo_sim` (pure, no `godot` dependency: core, data, rules), `rheo` (the cdylib with every runtime module), `rheo_editor` (feature `editor`), `rheo_itest`, `xtask`; a checked dependency rule. No `rules/` folder. The game's simulation may use `RheoCore` and the physics adapter's API | TQI-001, TQ-11, RQ-06, RQ-22, RQ-23 |
 | Data | One container, `.ovcd`, with kinds `WVOL`, `FCON`, `SPIL`, `FIRE`, `SPOT`, `GRND`, a SHA-256 and provenance | TQI-003, WT-077 |
 | GPU field | One frame driver, a shared kernel library, a format probe, gathered inputs (no float atomics), fixed steps with interpolation, view slots for play and clip export | TQI-005 to TQI-010, WT-078 |
-| Solver | Red-black relaxation for pressure by default, with obstacle cells as walls; a warm-started filter step, half-resolution pressure, downhill flow and a cheap floater mode are measured in WT-031 and adopted per tier only where they pay | TQ-16, TQ-17, TQ-18 |
+| Solver | Red-black relaxation for pressure by default, with obstacle cells as walls; WT-031 measured the options: downhill flow and the folded shift are on every tier, velocity is staggered, the filter step is only the last fallback of Low (FQ-18), and half-resolution pressure and the cheap floater mode are not adopted | TQ-16, TQ-17, TQ-18, TQ-31 |
 | Examples | An `examples/` project with one numbered, copyable scene per example, built with its module and run as image and cost tests; new families: open water, snow and sand, mud and lava, ground mist | TQ-22, TQ-23, TQ-25, WT-092 |
 | Two frontiers | The game-side tasks move to the game's plan; this plan keeps the plugin and mirrors each game feature as an example (handover below) | TQ-24 |
 | Floating things | Non-scoring things float and drift with the live field on the GPU; never read back, never in the simulation | TQ-01, WT-082 |
@@ -113,7 +113,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 16. **Burns reopen the signed-off injury model (FQ-08).** The revision to interview 03 is written in WT-073.
 17. **Rheo's 6 ms leaves the game 8 ms on the Deck (TQ-02).** The game's own scene cost is not measured either.
 18. **Rheo ships a Rust library (TQ-13, RQ-03).** Its repository needs a build and a release on three platforms; our game vendors the release libraries (RQ-05). The x86_64 builds need AVX2 (x86-64-v3, RQ-17). The library's own cost at the caps is unmeasured until WT-089.
-19. **Mac only (TQ-05).** No other GPU is measured before v1; the user accepted the risk. One engine detail is unverified: whether work queued in `frame_pre_draw` is drawn in the same frame (WT-078). A changed global never refreshes the sky's radiance; a sky material uniform does (E24, WT-081). Mac per-pass timestamps are unreliable (E25).
+19. **Mac only (TQ-05).** No other GPU is measured before v1; the user accepted the risk. Work queued in `frame_pre_draw` is drawn in the same frame, under both thread models (E26, WT-078). A changed global never refreshes the sky's radiance; a sky material uniform does (E24, WT-081). Mac per-pass timestamps are unreliable (E25).
 
 ## Assumption to confirm
 

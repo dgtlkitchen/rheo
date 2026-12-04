@@ -83,6 +83,8 @@ sources = ["local", "event", "condition", "override"] # sources.rs `Source`, WI-
 [provisional.classes]
 names = [
     "RheoData", # RQ-55, WT-077: RefCounted .ovcd loader (rheo/src/physics/data_load.rs); frozen when WT-077 lands
+    "RheoGpu", # WT-078: engine singleton that owns the GPU frame driver, with its debug calls (rheo/src/gpu/api.rs); frozen when WT-078 lands
+    "RheoGpuLocal", # WT-078: RefCounted kernel library on a local device, for bakes and kernel tests (rheo/src/gpu/local.rs); frozen when WT-078 lands
 ]
 
 [provisional.units]
@@ -100,6 +102,9 @@ container = "1.0"
 globals = [ # WT-001 registers them; WT-078 and WT-035 fill and freeze them
     "rheo_view_state",
 ]
+# WT-078: globals the stand-in field adds at run time only (gpu/stand_in.rs, feature `stand_in`);
+# never in project.godot. WT-035 removes them with the stand-in.
+runtime_globals = ["rheo_stand_in_ripples", "rheo_stand_in_dye"]
 
 [provisional.event_kinds]
 # Frozen snake_case ids with integer codes, versioned (spec §8.2). WT-084.

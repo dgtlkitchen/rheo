@@ -48,6 +48,10 @@ The engineering contract for Rheo: how the plugin is built, how the game uses it
 | E23 | Godot 4.7.2's Metal driver has no GPU timestamps: it stubs them out (`rendering_device_driver_metal.cpp`), so every `capture_timestamp` GPU time and `viewport_get_measured_render_time_gpu` read 0. Vulkan through MoltenVK on the same M1 gives real values (viewport 0.35 to 0.54 ms). The fix is in Godot's 4.8 milestone [unverified] | [M1] (WT-079) | Until 4.8, Mac cost runs default to `--driver vulkan` and are labelled MoltenVK; kernel and image tests stay on Metal (TQ-26) |
 | E24 | A changed global shader parameter never refreshes the sky's radiance (reflections and ambient), in all four sky process modes including REALTIME. A changed sky material uniform always does. Whether a light change refreshes it is untested | [M1] (Metal and MoltenVK, 4.7.2, WT-081) | The stepped ambient refresh (WI-128) sets a sky material uniform, not a global (§6) |
 | E25 | On MoltenVK, with frames uncapped (vsync off), `capture_timestamp` pairs recorded inside a `CompositorEffect` callback do not bracket the dispatches between them (a 256k-ray trace read 0.022 ms; 1.28 ms with vsync on; cause unknown). With vsync on, the M1 lowers its GPU clock and identical work reads 0.57 or 1.0 ms | [M1] (MoltenVK, 4.7.2, WT-081) | Per-pass costs on the Mac are unreliable either way. Cost runs use the viewport GPU time minus a baseline (about ±0.3 ms; it rests on Godot's own timestamps and is cross-checked only on GPU-bound frames above about 1 ms; baselines must match the frame count of the runs, WT-081), and must force full GPU load or report the clock state ([gpu_tests](../gpu_tests.md)) |
+| E26 | `RenderingServer.frame_pre_draw` is emitted on the main thread under both thread models. Under "Safe", `call_on_render_thread` runs its callable at once; under "Separate" it runs it on a second thread, before the frame's draw. Either way, compute work queued from `frame_pre_draw` is drawn in the same frame: 60 of 60 frames, on Metal and MoltenVK, under both models | [M1] (WT-078, `gpu-test --suite driver`, also with `--render-thread separate`) | Readers blend with the fraction of the frame being drawn; no frame of lag is added (§5.1, §5.7). Under "Separate", gdext needs its `experimental-threads` feature to run Rust on the render thread (RQ-81) |
+| E27 | A value stored into a half-float storage image is not rounded to nearest: the bits a half float cannot hold are dropped (rounded toward zero). Seen on every back end that ran: the M1 on Metal and through MoltenVK, and lavapipe | [M1], [lavapipe, Docker] (WT-078, the kernel tests measure it) | A half-float layer loses up to one step toward zero per store, a small extra damping. CPU references round the way the device does ([gpu_tests](../gpu_tests.md)) |
+| E28 | Under "Separate", a `Texture2DRD` or `Texture2DArrayRD` takes its device texture on the render thread, later than the call. If its RID is asked for in between (a material is given the texture), it shows a placeholder for good. It also emits `changed` on the render thread, so a `Control` that shows it logs thread errors. `RenderingServer.global_shader_parameter_get_list` logs an error outside the editor | [M1] (Godot 4.7.2, WT-078) | `gpu::texture` asks for a wrapper's RID before it sets the device texture; readers take Rheo's textures through shader parameters; Rheo keeps its own record of the globals it added |
+| E29 | The export shader baker does not cover `RDShaderFile` compute shaders. A pack exported with the baker on holds the same 80 baked entries with and without a compute kernel in the project, all of them the engine's own `*ShaderRD` shaders; the kernel is exported as its imported SPIR-V only. A headless export skips the baker (the packs with it on and off are identical), and a windowed export with the baker on stalls while its window is covered | [M1] (Godot 4.7.2, macOS preset, Metal, a scratch project, WT-078) | A kernel is turned into the back end's shader on the device at load. Rheo builds every pipeline at load (§5.1): 36 pipelines in about 30 to 70 ms on Metal, 10 to 17 ms through MoltenVK and 140 to 170 ms on lavapipe [M1, wall clock] |
 
 Measured with a local device on the M1, wall clock around `submit` and `sync`, one wave-equation step on `rgba16f` [M1]:
 
@@ -141,7 +145,7 @@ All of it is `rheo_sim::core`, a pure function of the seed and world time, in in
 
 ### 2.5 The native library (TQ-13, revised by RQ-03 to RQ-05, RQ-14 to RQ-21, RQ-41 to RQ-43, RQ-67 to RQ-73)
 
-- **Language.** Rust, edition 2024, toolchain pinned to 1.100.0 in `rust-toolchain.toml`, on the `godot` crate (gdext) `=0.5.6` with the feature `api-4-7`. `compatibility_minimum` in `addons/rheo/rheo.gdextension` is 4.7. No C++ and no godot-cpp (RQ-03, RQ-04, RQ-14).
+- **Language.** Rust, edition 2024, toolchain pinned to 1.100.0 in `rust-toolchain.toml`, on the `godot` crate (gdext) `=0.5.6` with the features `api-4-7` and `experimental-threads` (RQ-81: Rust code in `gpu/` runs on the render thread under the "Separate" thread model). `compatibility_minimum` in `addons/rheo/rheo.gdextension` is 4.7. No C++ and no godot-cpp (RQ-03, RQ-04, RQ-14).
 - **Build.** One Cargo workspace (§2.1); `cargo xtask build` builds `librheo` for the host into `addons/rheo/bin/`. Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"` so gdext can catch a panic, line tables for crash symbols. Targets: Windows x64, macOS universal (arm64 and x86_64), Linux x64; x86_64 builds use `target-cpu=x86-64-v3` (AVX2), so CPUs without it cannot load Rheo (RQ-17). The Steam Deck uses the Linux build.
 - **Floats.** Rust has no fast-math flag and never fuses a multiply and an add unless the code calls `mul_add`, so the strict-float flag checks of the C++ plan fall away. The rules are integer anyway (§3); floats appear only in `physics/quantise.rs` and in presentation code (RQ-16).
 - **Checks** in the plugin's CI, automatically on Linux (pushes to `main` and pull requests) and by hand on Windows and macOS through the `os` input of `rust.yml` and `godot.yml` (RQ-67): `rustfmt --check`, `clippy -D warnings` with the lints of RQ-16, cargo-deny (bans with the crate allow-list of RQ-07, licences and sources; advisories weekly, RQ-70), `cargo xtask check` (modules, frozen names, `references/`, the 600-line cap), cargo-nextest, doctests, gdtoolkit, and the headless Godot runs of `rheo_itest` (RQ-15, RQ-60). The crate allow-list is also checked by `cargo xtask check crates` (RQ-43). The steps are `cargo xtask ci` commands (RQ-72), and a pre-push hook runs the quick ones (RQ-73). A push that changes only documents nothing checks starts no build (RQ-68). The GPU tests on lavapipe run by hand (TQ-30). Fat-LTO release builds and release-profile tests are in the manually started `release.yml` (RQ-67).
@@ -205,8 +209,8 @@ A spill's file size target is **4 MB or less** for 20 to 40 seconds [target]. WT
 ### 5.1 Devices, threads and the frame driver
 
 - **Everything displayed runs on the main device** (E7). A local device is used for offline bakes (spills, gas loops, cloud loops) and for kernel tests with readback (E1).
-- **One frame driver** in `gpu/` connects to `RenderingServer.frame_pre_draw`. Once per frame it records the field's work for that frame and runs it through `RenderingServer.call_on_render_thread` (E9). No module calls the main device anywhere else, which keeps the code correct under the "Separate" thread model (E10). Whether the work queued in `frame_pre_draw` is drawn in the same frame is checked in WT-078; if it is not, materials read the previous frame's result, which interpolation (§5.7) hides.
-- **Pipelines are made at load**, not on first use, so the first splash does not hitch. GLSL sources are `.glsl` files imported as `RDShaderFile` [unverified that the export shader baker covers them; WT-078 checks].
+- **One frame driver** in `gpu/` connects to `RenderingServer.frame_pre_draw`. Once per frame it records the field's work for that frame and runs it through `RenderingServer.call_on_render_thread` (E9). No module calls the main device anywhere else, which keeps the code correct under the "Separate" thread model (E10). Work queued in `frame_pre_draw` is drawn in the same frame, under both thread models (E26, WT-078). The driver is owned by the `RheoGpu` engine singleton; each module adds a render-thread half that records its passes, and a frame keeps a debug list of them. Under "Separate" the render thread is a second thread, so what crosses to it is plain data (RIDs, bytes, numbers) and gdext runs with `experimental-threads` (RQ-81).
+- **Pipelines are made at load**, not on first use, so the first splash does not hitch. GLSL sources are `.glsl` files imported as `RDShaderFile`. The export shader baker does not cover them (E29), so each is built on the device at load; that took about 30 to 70 ms for all 36 pipelines on the M1's Metal driver (WT-078).
 - **No readback in a frame's critical path.** `texture_get_data_async` is allowed only for tools and tests (WT-047).
 
 ### 5.2 Pass order in one field step
@@ -214,8 +218,8 @@ A spill's file size target is **4 MB or less** for 20 to 40 seconds [target]. WT
 | # | Pass | Notes |
 |---|---|---|
 | 1 | Upload | Disturbers and events to storage buffers, parameters to a uniform buffer, with `buffer_update` |
-| 2 | Shift | If the anchor crossed whole cells, copy the window's content by that integer offset (§5.5) |
-| 3 | Inject | Events and disturbers gathered into ripple, velocity, dye, gas, flood and floater inputs (§5.8) |
+| 2 | Shift | If the anchor crossed whole cells, the window's content moves by that integer offset (§5.5). The shift is folded into each layer's first read; only pressure is copied. Every texture that still holds the last step's state is read at the position plus the shift (TQ-31) |
+| 3 | Inject | Events and disturbers gathered into ripple, velocity, dye, gas, flood and floater inputs (§5.8). For ripples, velocity and scalars the gather is folded into the layer's own pass (4, 5 and 6), after the layer's step, and the scalars' fade into the same pass, so each of these layers takes one pass per step; a separate inject kernel stays for layers without a pass of their own (WT-078) |
 | 4 | Ripples | Wave step on the ripple layer |
 | 5 | Velocity | Advect velocity, add forces (gas buoyancy), vorticity on the tiers that have it, divergence, pressure, projection |
 | 6 | Scalars | Advect foam, dye, blood paint, gas density and temperature |
@@ -223,7 +227,7 @@ A spill's file size target is **4 MB or less** for 20 to 40 seconds [target]. WT
 | 8 | Floaters | Integrate the floaters (§5.10) |
 | 9 | Containers | Passes 3 to 8 for every active tile of the container atlas, with per-tile parameters and an indirect dispatch |
 | 10 | Publish | Copy the current state into the published textures; keep the previous state for interpolation; write the view-state texture (§5.9) |
-| 11 | Timestamps | One timestamp per pass group, read by the budget view |
+| 11 | Timestamps | One pair of timestamps per module, read by the budget view, and only in a frame where the module records a pass. A pair per pass group inflates what it measures (WT-031) and is a debug mode (TQ-31) |
 
 Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 10 and the interpolation factor update every frame.
 
@@ -232,14 +236,16 @@ Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 1
 | Layer | Format | Algorithm | Stability |
 |---|---|---|---|
 | Ripples | `R16G16_SFLOAT` (height, previous height) | Damped explicit wave equation on a 5-point stencil | Courant number c·Δt/Δx ≤ 0.5. The wave speed is clamped from Δt and Δx each step |
-| Velocity | `R16G16_SFLOAT` | Semi-Lagrangian advection; on High and up a MacCormack correction clamped to the neighbour range | Semi-Lagrangian is unconditionally stable; the clamp keeps MacCormack bounded |
-| Pressure | `R32_SFLOAT`, plus divergence in `R32_SFLOAT` | **Default:** red-black successive over-relaxation, warm-started from the last step, with `GRND` obstacle cells as walls (§5.3.1): 8 iterations on Deck and Low, 12 on Medium, 16 on High, 24 on Ultra [target, WT-031]. **Measured option (TQ-16):** a warm-started separable filter step, one horizontal and one vertical pass of a wide filter that we fit ourselves from the published Poisson filters [R13], with a leak below one; adopted per tier only where WT-031 shows it saves real cost and its wall leaks look acceptable. **Measured option (TQ-18):** pressure on a half-resolution grid on Deck and Low | Red and black passes are separate dispatches, so there is no write race |
-| Foam, dye, blood paint | `R8G8B8A8_UNORM` | Advected by velocity, made at fast flow and impacts, faded at a set rate | — |
+| Velocity | `R16G16_SFLOAT`, staggered: the x component on a cell's left face, the y component on its lower face (TQ-31) | Semi-Lagrangian advection; on High and up a MacCormack correction clamped to the neighbour range | Semi-Lagrangian is unconditionally stable; the clamp keeps MacCormack bounded |
+| Pressure | `R32_SFLOAT`, plus divergence in `R32_SFLOAT` | **Default:** red-black successive over-relaxation, warm-started from the last step, with `GRND` obstacle cells as walls (§5.3.1): 8 iterations on Deck and Low, 12 on Medium, 16 on High and Very High, 24 on Ultra [target, WT-031]. **Fallback only (TQ-16, TQ-31):** a warm-started separable filter step, one horizontal and one vertical pass of a wide filter that we fit ourselves from the published Poisson filters [R13], applied to the residual (divergence minus the Laplacian of the last pressure) and added to the last pressure times a leak below one. The fit caps the gain so that one step removes at most the whole residual at every wavelength, and more than none: the projection runs in the same step, so pressure and velocity form a loop that settles in one step at exactly the whole residual, oscillates more and more up to four thirds of it, and grows beyond (WT-031 saw that) or at none. No tier uses it; it is the last fallback of the Low tier (FQ-18). Pressure on a half-resolution grid (TQ-18) is not adopted: it leaves 33 % of the divergence (WT-031) | Red and black passes are separate dispatches, so there is no write race |
+| Foam, dye, blood paint | `R8G8B8A8_UNORM` | Advected by velocity, made at fast flow and impacts, faded by a fixed amount per step. A factor just below one rounds back to the same 8-bit value, so faint dye would never fade (TQ-31) | — |
 | Flood patches | depth `R32_SFLOAT`, outflow to four neighbours `R32G32B32A32_SFLOAT`, ground from `GRND` | Virtual-pipe shallow water (Mei, Decaudin and Hu 2007) with the clamps of Chentanez and Müller 2010: depth ≥ 0, a wet-and-dry threshold of 1 mm, outflow scaled so a cell never goes below zero | Substeps n = ceil(Δt / Δt_max), Δt_max = 0.5·Δx / (u_max + √(g·h_max)), at most 4 per step; beyond that, speed is clamped and the overflow is counted in the budget view |
 | Gas | density and temperature `R16G16_SFLOAT`, velocity `R16G16_SFLOAT`, pressure `R32_SFLOAT` | As velocity, plus buoyancy (up force from temperature minus a weight from density), dissipation per second, and vorticity confinement on High and up | As velocity |
 | Thick-liquid pool (blood) | `R16_SFLOAT` height | Thin-film spreading: flux grows with the cube of height along the slope of height plus ground | Explicit; Δt ≤ Δx² / (4·D_max), substepped |
 
 - **Why 32-bit for pressure and flood depth:** pressure needs the precision to converge, and flood water must conserve volume; half floats lose millimetres at metre depths. The other layers carry looks only, and half floats halve their bandwidth.
+- **The edge (TQ-31).** The window's edge is open: pressure is 0 outside. The last column and row are outside cells, so every solved cell has its four faces stored. A container tile's edge is closed instead: it is a wall.
+- **The cell mask (WT-078).** Only one kernel reads the walls: it packs what a pass needs to know about a cell and its neighbours into one texel of a cell mask (`R32_UINT`). Every other kernel reads the mask, so no two passes can disagree about where the walls are, and a pass reads one texel where it would read the walls of up to five cells. The mask is made again whenever the walls or the tiles change; in a follow window that is every step that shifts, because the obstacles stay fixed in the world. Each red or black half sweep visits only its own cells: its dispatch is half as wide.
 - **Fallbacks.** At start-up `gpu/` checks every format with `texture_is_format_supported_for_usage` and `sampler_is_format_supported_for_filter`, and swaps a missing half-float format for its 32-bit twin. If a 32-bit format is missing, the module that needs it stays off and says so in the log and the debug panel. There is no solver-free tier (AQ-13; AQI-020 parked).
 
 #### 5.3.1 Obstacles in the velocity and gas layers (TQ-17)
@@ -248,7 +254,7 @@ Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 1
 - **Moving bodies** stay disturbers (§5.8). They push the flow; they are not walls.
 - **On a tier that uses the filter step** (TQ-16), the filter reaches across walls. Walls there become damping masks: velocity and dye are scaled down in and next to wall cells. Fluid can leak through walls one or two cells thick. WT-031 shows the leak beside a kerb and a bench before a tier adopts the filter step.
 - **Convergence test.** On the relaxation step, divergence after the step stays below a stated bound. The filter step only approximates the solve and, being warm-started, settles over several steps, so its bound applies after k steps of a still scene. Projection still runs in the same step on both methods (§5.2); we do not take over the studied product's one-step lag. WT-078 states both bounds.
-- **Downhill flow (measured option, TQ-18).** Where dye or foam lies on a slope, the `GRND` slope adds a small downhill force, so a spill in the window runs downhill without a flood patch. It is weighted by the local density, so it does not stir empty cells.
+- **Downhill flow (TQ-18; on every tier, TQ-31).** Where dye or foam lies on a slope, the `GRND` slope adds a small downhill force, so a spill in the window runs downhill without a flood patch. It is weighted by the local density, so it does not stir empty cells.
 
 ### 5.4 Grid sizes and rates per tier
 
@@ -260,7 +266,7 @@ Passes 1 to 9 run only in a frame where the field clock advances (§5.7). Pass 1
 | Very High | 512² | 0.125 m | 60 Hz | 2048² | 3 | 2048 |
 | Ultra | 512² | 0.1 m | 60 Hz | 2048² | 4 | 2048 |
 
-The tier ids are `low`, `medium`, `high`, `very_high` and `ultra` (RQ-39). Low is the tier the Steam Deck runs, so every Deck budget of §5.11 is a Low budget. Tiers change only GPU and presentation costs, never what the simulation computes (RQ-37). All of these are **[target]** values. WT-031 sets the final ones from measurements (window size, cell size and whether the window must lead the anchor at 10 to 15 m/s). WT-031 also decides, per tier, the pressure method, half-resolution pressure, downhill flow and the cheap floater mode (TQ-16, TQ-18).
+The tier ids are `low`, `medium`, `high`, `very_high` and `ultra` (RQ-39). Low is the tier the Steam Deck runs, so every Deck budget of §5.11 is a Low budget. Tiers change only GPU and presentation costs, never what the simulation computes (RQ-37). All of these are **[target]** values. WT-031 sets the final ones from measurements (window size, cell size and whether the window must lead the anchor at 10 to 15 m/s). WT-031 also decided the options of TQ-16 and TQ-18 (TQ-31): red-black pressure, downhill flow and the folded shift on every tier; no filter step, no half-resolution pressure and no cheap floater mode on any tier.
 
 ### 5.5 The follow window
 
@@ -272,13 +278,13 @@ The tier ids are `low`, `medium`, `high`, `very_high` and `ultra` (RQ-39). Low i
 
 - Containers (basins, pools, hydrant patches, gas containers) are tiles of one atlas per layer set: 64², 128² or 256² tiles.
 - Each tile has an activation distance, a pause when unseen, a lower rate when far, and a start from a saved snapshot (AQI-004, AQI-005).
-- One indirect dispatch per pass covers all active tiles, with a tile table in a storage buffer. The number of active tiles per tier is a budget value.
+- One indirect dispatch per pass covers all active tiles, with a tile table in a storage buffer. The number of active tiles per tier is a budget value. Every kernel reads the table at binding 0, and a follow window is a table with one tile, so the window and the containers run the same kernels. The table starts with two sets of dispatch arguments: one for every cell, one half as wide for the red-black half sweeps (WT-078).
 
 ### 5.7 Time
 
 - **The field steps on simulation time** (AQ-11). Its clock is the simulation tick. One field step covers `step_ticks = 120 / rate` ticks: 2 at 60 Hz and 4 at 30 Hz.
 - Each frame the driver runs the steps that the simulation ticks of that frame cover, **at most 4 per frame**. The remainder is carried to the next frame.
-- **Interpolation.** Readers blend the previous and the current published state by the fraction of the next step that has passed. Slow motion (fewer ticks per second, physics §4) then plays smoothly with no change to the solver, and the field moves at the same speed in kind at every frame rate.
+- **Interpolation.** Readers blend the previous and the current published state by the fraction of the next step that has passed. A state published in a frame is drawn in that frame (E26), so the fraction is the one of the frame being drawn. Slow motion (fewer ticks per second, physics §4) then plays smoothly with no change to the solver, and the field moves at the same speed in kind at every frame rate.
 - **Hit-stop and pause** run no steps, and the fraction stays where it is.
 - **Fast playback** (replays at 2× and more) hits the 4-step cap. Further steps are dropped, the field lags and looks calmer. This is accepted, because replays restore looks "in kind" (AQ-11).
 - **Seek and camera cuts.** The field is cleared and rebuilt from the last W seconds of disturbers (from the transform track) and events (from the cosmetic event track, TQ-09). W is 2 s, and 1 s on the Deck [target]. The rebuild runs at most 30 steps per frame while the replay holds its first frame.
@@ -293,8 +299,9 @@ The tier ids are `low`, `medium`, `high`, `very_high` and `ultra` (RQ-39). Low i
 
 - One include, `addons/rheo/shaders/field.gdshaderinc` (RQ-10), samples the field with the window origin, the edge fade, the interpolation and the passive fallback.
 - **Global shader parameters are process-wide** (E8), but more than one view can draw in the same frame. The clip export runs as a background queue (host-task) next to play. So the field and the clouds are published per **view slot**:
-  - Textures are `sampler2DArray` globals with one layer per slot.
-  - Per-view scalars (window origin, cell size, interpolation, time, sun and wind) are rows of a small `RGBA32F` view-state texture, also a global.
+  - Textures are `sampler2DArray` globals with two layers per slot: the current and the previous state, for the blend of §5.7. A publish writes the older layer and flips which one is current, so nothing else is copied (WT-078).
+  - Per-view scalars (window origin, cell size, time, sun and wind) are rows of a small `RGBA32F` view-state texture, also a global.
+  - Textures that are published together form a publish group (the field, the clouds, the gas). Each group steps at its own rate, so each has a column of the view state of its own, with the share of its next step that has passed and which of its two layers is current (WT-078).
   - A reader picks its slot from an instance uniform (`instance uniform int rheo_view_slot`). A sky material gets its slot as a material uniform per environment.
   - Two slots in v1: play and clip export. On the Deck the second slot exists only while an export runs [target].
 - `StandardMaterial3D` cannot read globals [R03]. Every reader of the field is an Rheo shader or uses the include.
@@ -444,7 +451,7 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 ## 12. Debugging, profiling and testing
 
 **Tools.**
-- Timestamps per pass group (E11; on the Mac through MoltenVK until Godot 4.8, E23, TQ-26) and CPU timers per module, shown in a budget view next to the targets of §5.11 (WT-047, WT-007).
+- One pair of timestamps per module (TQ-31; E11; on the Mac through MoltenVK until Godot 4.8, E23, TQ-26) and CPU timers per module, shown in a budget view next to the targets of §5.11 (WT-047, WT-007).
 - Wire boxes for the window, the tiles and the activation ranges.
 - A viewer for every field texture.
 - Counters for capacity overflow (disturbers, tiles, patches, floaters, particles).
@@ -537,7 +544,7 @@ The native module (§2.5) is built for Windows x64, macOS universal (arm64 and x
 
 - **Every non-Mac GPU figure is unverified (TQ-05).** Risks 1, 5, 7 and 14 in the README stay open until a Deck or another machine measures them.
 - **The 6 ms share leaves the game 8 ms on the Deck** (TQ-02). The game's own scene costs are not measured either (AC-RND-04).
-- **One item is unverified and checked in WT-078:** whether work queued in `frame_pre_draw` is drawn in the same frame. Whether a changed global refreshes the sky's radiance is answered: it never does (E24, WT-081).
+- **Answered by WT-078:** work queued in `frame_pre_draw` is drawn in the same frame, under both thread models (E26). Whether a changed global refreshes the sky's radiance is answered: it never does (E24, WT-081).
 - **Rheo is a Rust library (TQ-13, RQ-03).** The plugin repository needs a three-platform Rust build and release job. Our game vendors the release libraries (RQ-05), so a Rheo change reaches the game only through a release. The x86-64-v3 baseline excludes CPUs without AVX2 (RQ-17).
 - **The native module's own cost is unmeasured.** WT-089 measures it at the caps before the rules are built.
 - **host-task still plans buoyancy in `native/host/`.** The pending revision replaces it with the plugin's water volumes (game task host-task).

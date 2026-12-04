@@ -12,7 +12,7 @@ Run what covers your change: the table says which. Report each command you ran w
 | Any `.rs` | 1, 2, 3 |
 | `rheo_sim` | 1, 2, 3, 4 |
 | `rheo` / `rheo_editor` (classes, editor) | 1, 2, 3, 6, 7, 8 |
-| Shaders, `.glsl`, `.gdshader` | 6, 7; GPU tests (9) if behaviour changed |
+| Shaders, `.glsl`, `.gdshader` | 3 (`cargo xtask check kernels`), 6, 7; GPU tests (9) if behaviour changed. After editing a `.glslinc`: `cargo xtask check stamp-kernels`, then import |
 | GDScript (`plugin.gd`, examples, tests) | 5, 7, 8 |
 | `Cargo.toml` / dependencies | 1, 2, 4 (including `cargo xtask check crates`) |
 | `.github/` | `actionlint`; 3 (the skip-rule tests read the workflows) |
@@ -26,7 +26,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy -p rheo --no-default-features -- -D warnings
 
-# 3. Tests and Rheo's own checks (modules, frozen names, references, file size, crates, examples)
+# 3. Tests and Rheo's own checks (modules, frozen names, references, file size, crates, examples, kernel include stamps)
 cargo nextest run --workspace --no-tests=pass
 cargo test --workspace --doc
 cargo xtask check

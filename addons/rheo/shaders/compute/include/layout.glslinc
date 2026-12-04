@@ -1,1 +1,159 @@
-// Shared binding layout for field kernels (spec §5.3). Filled in by WT-078.
+// Shared binding layout for field kernels (spec §5.3, §5.6). Include after common.glslinc.
+//
+// Binding 0 of set 0 is the tile table in every kernel. A follow window is a table with one tile;
+// a container atlas has one tile per active container. One dispatch covers every tile: the work
+// group's z index picks the tile, and its x and y run over the largest tile. The table starts
+// with two sets of indirect dispatch arguments (gpu/dispatch.rs): one that covers every cell, and
+// one with half the groups along x for the checkerboard passes, which visit every second cell.
+//
+// Grid rules (TQ-31):
+// - Cell (x, y) of a tile is texel origin + (x, y). Reads outside the tile return 0, so cells that
+//   enter a window start empty.
+// - Velocity is staggered: channel r is the x component on the cell's left face, at (x, y + 0.5);
+//   channel g is the y component on its lower face, at (x + 0.5, y).
+// - The last column and row are outside cells, so every solved cell has its four faces stored.
+// - An open edge has pressure 0 outside. A closed edge is a wall.
+// - A stale texture (last step's state) is read at the cell plus the window's shift.
+
+#define RHEO_EDGE_OPEN 0
+#define RHEO_EDGE_CLOSED 1
+
+struct RheoTile {
+	int origin_x;
+	int origin_y;
+	int size_x;
+	int size_y;
+	int edge;
+	int reserved0;
+	int reserved1;
+	int reserved2;
+};
+
+layout(set = 0, binding = 0, std430) readonly buffer RheoTiles {
+	uint groups_x;
+	uint groups_y;
+	uint groups_z;
+	uint count;
+	uint checker_groups_x;
+	uint checker_groups_y;
+	uint checker_groups_z;
+	uint reserved;
+	RheoTile tiles[];
+}
+rheo_tiles;
+
+RheoTile rheo_tile() {
+	return rheo_tiles.tiles[gl_WorkGroupID.z];
+}
+
+// The cell this invocation works on, relative to its tile.
+ivec2 rheo_cell() {
+	return ivec2(gl_GlobalInvocationID.xy);
+}
+
+// The cell of a checkerboard pass: only the cells whose x + y has this parity (0 or 1) are
+// visited, so the dispatch is half as wide. The caller still checks rheo_in_tile.
+ivec2 rheo_checker_cell(int parity) {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	return ivec2(2 * id.x + ((id.y + parity) & 1), id.y);
+}
+
+ivec2 rheo_texel(RheoTile tile, ivec2 cell) {
+	return ivec2(tile.origin_x, tile.origin_y) + cell;
+}
+
+bool rheo_in_tile(RheoTile tile, ivec2 cell) {
+	return cell.x >= 0 && cell.y >= 0 && cell.x < tile.size_x && cell.y < tile.size_y;
+}
+
+// Outside cells: beyond the tile, and its last column and row.
+bool rheo_outside(RheoTile tile, ivec2 cell) {
+	return cell.x < 0 || cell.y < 0 || cell.x >= tile.size_x - 1 || cell.y >= tile.size_y - 1;
+}
+
+// One texel of a tile, or 0 outside it.
+vec4 rheo_fetch(sampler2D tex, RheoTile tile, ivec2 cell) {
+	if (!rheo_in_tile(tile, cell)) {
+		return vec4(0.0);
+	}
+	return texelFetch(tex, rheo_texel(tile, cell), 0);
+}
+
+// Bilinear sample at a texel-space position (texel centres at +0.5), from four exact fetches.
+// Hardware filtering is not used: its weights have 8 bits, and results would differ per back end.
+vec4 rheo_bilinear(sampler2D tex, RheoTile tile, vec2 position) {
+	vec2 q = position - vec2(0.5);
+	vec2 base = floor(q);
+	vec2 f = q - base;
+	ivec2 i = ivec2(base);
+	vec4 low = rheo_lerp4(rheo_fetch(tex, tile, i), rheo_fetch(tex, tile, i + ivec2(1, 0)), f.x);
+	vec4 high = rheo_lerp4(
+			rheo_fetch(tex, tile, i + ivec2(0, 1)), rheo_fetch(tex, tile, i + ivec2(1, 1)), f.x);
+	return rheo_lerp4(low, high, f.y);
+}
+
+// The staggered velocity at a position in cell units.
+float rheo_velocity_x(sampler2D velocity, RheoTile tile, vec2 position) {
+	return rheo_bilinear(velocity, tile, position + vec2(0.5, 0.0)).r;
+}
+
+float rheo_velocity_y(sampler2D velocity, RheoTile tile, vec2 position) {
+	return rheo_bilinear(velocity, tile, position + vec2(0.0, 0.5)).g;
+}
+
+vec2 rheo_velocity(sampler2D velocity, RheoTile tile, vec2 position) {
+	return vec2(rheo_velocity_x(velocity, tile, position), rheo_velocity_y(velocity, tile, position));
+}
+
+// The velocity at a cell's centre: each component is the mean of its two faces. The same value
+// as rheo_velocity at the centre, from three fetches where that takes eight.
+vec2 rheo_velocity_centre(sampler2D velocity, RheoTile tile, ivec2 cell) {
+	vec2 here = rheo_fetch(velocity, tile, cell).rg;
+	return vec2(
+			rheo_lerp(here.r, rheo_fetch(velocity, tile, cell + ivec2(1, 0)).r, 0.5),
+			rheo_lerp(here.g, rheo_fetch(velocity, tile, cell + ivec2(0, 1)).g, 0.5));
+}
+
+// The cell mask (mask.glsl): what a kernel needs to know about a cell and its neighbours, in one
+// texel. Only mask.glsl reads the walls; every other kernel reads the mask, so they cannot
+// disagree about where the walls are, and a pass reads one texel where it would read the walls
+// of up to five cells. The mask is made again whenever the walls or the tiles change: in a
+// follow window that is every step that shifts. Neighbours are in the order -x, +x, -y, +y.
+#define RHEO_MASK_SOLVED 1u
+#define RHEO_MASK_WALL 2u
+#define RHEO_MASK_OUTSIDE 4u
+// Bits 4 to 7: the neighbour is not a wall. Bits 8 to 11: its pressure is read (not a wall and
+// not outside).
+#define RHEO_MASK_OPEN_SHIFT 4
+#define RHEO_MASK_READ_SHIFT 8
+// The cell's left, lower, right and upper face is closed.
+#define RHEO_MASK_CLOSED_LEFT 4096u
+#define RHEO_MASK_CLOSED_LOWER 8192u
+#define RHEO_MASK_CLOSED_RIGHT 16384u
+#define RHEO_MASK_CLOSED_UPPER 32768u
+
+uint rheo_mask(usampler2D mask, RheoTile tile, ivec2 cell) {
+	return texelFetch(mask, rheo_texel(tile, cell), 0).r;
+}
+
+bool rheo_has(uint bits, uint flag) {
+	return (bits & flag) != 0u;
+}
+
+// Whether neighbour i (0 to 3) is not a wall, and whether it is a solved cell.
+bool rheo_neighbour_open(uint bits, int i) {
+	return (bits & (1u << (RHEO_MASK_OPEN_SHIFT + i))) != 0u;
+}
+
+bool rheo_neighbour_solved(uint bits, int i) {
+	return (bits & (1u << (RHEO_MASK_READ_SHIFT + i))) != 0u;
+}
+
+// Whether any cell is a wall, also one beyond the tile (where a trace may land): an obstacle, or
+// an outside cell of a closed tile.
+bool rheo_is_wall(usampler2D mask, RheoTile tile, ivec2 cell) {
+	if (!rheo_in_tile(tile, cell)) {
+		return tile.edge == RHEO_EDGE_CLOSED;
+	}
+	return rheo_has(rheo_mask(mask, tile, cell), RHEO_MASK_WALL);
+}

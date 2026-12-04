@@ -336,7 +336,7 @@ Ideas described in [ideas/15](ideas/15_technical_foundation.md); the details are
 | TQI-028 | Plug-and-play evidence | water | Proves the rules do not depend on Box3D | TQ-11 | WT-084, WT-050 |
 | TQI-029 | The environment physics as a C++ module inside Rheo (Rust since RQ-03) | water | GDScript misses the CPU target several times over (E22); native code stays plug and play. Interview 24 made it Rust on gdext and moved all CPU-side code there | TQ-13, TQ-15, RQ-03 | WT-090, WT-084, WT-085, WT-086, WT-087, WT-088, WT-089 |
 | TQI-030 | Our game builds the module from source | water game | Keeps the rule of no committed binaries (physics §2) | TQ-14 | WT-091 |
-| TQI-031 | A measured filter step for pressure | water | The shipped product uses it; it may be far cheaper on the Deck, but it leaks through walls | TQ-16 | WT-031, WT-078, WT-037, WT-066 |
+| TQI-031 | A measured filter step for pressure | water | The shipped product uses it; it may be far cheaper on the Deck, but it leaks through walls. Measured by WT-031: built, but no tier uses it; the last fallback of Low | TQ-16, TQ-31, FQ-18 | WT-031, WT-078, WT-037, WT-066 |
 | TQI-032 | Obstacles are walls in the solver | water | The spec left obstacles open (G21); walls stop flow at kerbs and benches | TQ-17 | WT-037, WT-078, WT-066 |
 | TQI-033 | Cheap options measured per tier | water | Half-res pressure, downhill flow and a cheap floater mode may save Deck time | TQ-18 | WT-031, WT-037, WT-082 |
 | TQI-034 | Linux correctness on software Vulkan | stage 1 | The Deck and desktop Linux run the Linux build; no Linux GPU machine exists | TQ-21 | WT-079 |

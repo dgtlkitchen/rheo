@@ -27,7 +27,7 @@ Make the field's state and cost visible, and catch a broken GPU path early.
 - [ ] A benchmark scene with many containers and patches.
 - [ ] A format test scene that runs every kernel and checks every texture format at start-up, on Metal first, then Vulkan and D3D12.
 - [ ] The benchmark and the format test run through the bench of WT-079 and follow its evidence protocol.
-- [ ] The budget view shows timestamps per pass group against the shares of TQ-02, memory against 128 MB, and CPU against 0.5 ms (0.2 ms on the M1).
+- [ ] The budget view shows timestamps per module (`RheoGpu.get_timestamps`, TQ-31) against the shares of TQ-02, memory against 128 MB, and CPU against 0.5 ms (0.2 ms on the M1).
 
 ## Done when
 
@@ -41,3 +41,4 @@ Make the field's state and cost visible, and catch a broken GPU path early.
 - 2026-12-02 — Written from the accepted water ideas after interview 21 (sign-off 10.2).
 - 2026-12-03 — Technical edits after interview 23 (TQ-02, TQ-05): bench, budget view targets.
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
+- 2026-12-04 — Interview 23 revision R10 (TQ-31, WT-078): timestamps are one pair per module, read through `RheoGpu.get_timestamps`; per-pass pairs are a debug mode. CPU time per module is `RheoGpu.get_cpu_times`, memory `get_memory_usage`.

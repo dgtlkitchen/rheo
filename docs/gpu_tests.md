@@ -16,6 +16,8 @@ cargo xtask locked build -- cargo xtask build                          # librheo
 cargo xtask locked gpu -- cargo xtask gpu-test                         # kernels and images, host driver
 cargo xtask locked gpu -- cargo xtask gpu-test --driver vulkan         # the same on MoltenVK (macOS)
 cargo xtask locked gpu -- cargo xtask gpu-test --bless                 # rewrite this back end's references
+cargo xtask locked gpu -- cargo xtask gpu-test --suite driver          # the frame driver, "Safe" thread model
+cargo xtask locked gpu -- cargo xtask gpu-test --suite driver --render-thread separate   # the same, "Separate"
 cargo xtask locked gpu -- cargo xtask bench --driver vulkan            # cost run: 60 warm-up + 300 frames, 3 repeats
 docker compose -f docker/compose.yaml run --rm linux-gpu-test          # Linux, lavapipe, under Xvfb
 ```
@@ -42,6 +44,7 @@ The runner prints one `PASS`, `FAIL` or `BLESSED` line per test. `BLESSED` means
 | Suite | What it checks | Where |
 |---|---|---|
 | `kernels` | One kernel runs on a local device, is read back, and is compared with a CPU reference in Rust within a stated tolerance | Kernels in `tests/gpu/kernels/` (test-only) or `addons/rheo/shaders/compute/`; tests in `native/crates/rheo_itest/src/gpu/kernels.rs` |
+| `driver` | Rheo's frame driver on the main device, through the `RheoGpu` singleton and the stand-in field (in the default library only, feature `stand_in`): start and format probe, no work in a frame without a step, the pass order of spec §5.2, the four-step cap, work drawn in the frame that queued it, two views in two windows, a tier change, and the format fallbacks of spec §13. Not in the default suites; opens a second window | `rheo_itest/src/gpu/driver.rs`, `tests/gpu/driver/` |
 | `images` | A fixed scene renders into a 320×180 `SubViewport` for 12 frames and is compared with `tests/gpu/reference/<test>.<backend>.png` | `tests/gpu/images/img_smoke.tscn` and every example scene, found in `examples/` and named `img_ex_<nnn>` (`rheo_itest/src/gpu/images.rs`) |
 | `cost` (`bench`) | Main-device timestamps per pass group; p50 and p95 over a fixed number of frames after a warm-up; repeated | `rheo_itest/src/gpu/cost.rs` |
 
@@ -49,11 +52,17 @@ The runner prints one `PASS`, `FAIL` or `BLESSED` line per test. `BLESSED` means
 
 - A kernel test names its tolerance in code, and the tolerance is printed in the result.
 - The bench's own kernel, `tests/gpu/kernels/wave_step.glsl` (16 damped wave steps on 64×64), uses 1e-5 absolute. Breaking it on purpose fails the test (WT-079 evidence).
-- WT-078 adds tests for the real kernels here, one function each, with the same pattern:
-  1. create a local device;
-  2. load the `RDShaderFile` and check the compile error;
-  3. dispatch, `submit`, `sync`, `buffer_get_data`;
-  4. compare with the reference.
+- Rheo's kernel library (WT-078) is tested through the `RheoGpuLocal` class, because `rheo_itest` never links `rheo`. So a test runs Rheo's own pipeline, tile-table and dispatch code on a local device:
+  1. `kernels/harness.rs` makes a `RheoGpuLocal` and checks that every kernel built;
+  2. a test uploads grids, runs passes by kernel name with named parameters, and reads a texture back; `Local::walls` uploads the walls and makes the cell mask that every kernel but `mask` binds;
+  3. `kernels/reference.rs` and `reference_flow.rs` hold a CPU reference per kernel that mirrors it term by term, in `f32`, on the grid rules of `kernels/grid.rs` (the mirror of `include/layout.glslinc`);
+  4. the result lists each comparison with its error and its limit.
+- **Tolerances** (`kernels.rs`): `FLOAT_TOLERANCE` 1e-5 for a 32-bit layer of values of order 1, a stated multiple of it for chains and larger values; `HALF_TOLERANCE`, one step of a half float at 1; `UNORM_TOLERANCE`, one 8-bit step. Copies and wall tests are exact (limit 0).
+- **A stored half float is not rounded to nearest.** Every back end that ran (the M1 on Metal and through MoltenVK, and lavapipe) drops the bits a half float cannot hold (WT-078, spec E27). The harness measures what the device does and the references round the same way, so they follow the device over many steps; a device that does neither fails the suite.
+- **The pressure tests** (`tests_pressure.rs`, spec §5.3.1): the divergence bounds of both pressure steps on a steady jet, with the velocity in half floats as every tier stores it, and the wall-cell test (a kerb with a gap: the flow goes round, and every face of every wall cell is exactly 0).
+- **Atlas tests** (`tests_atlas.rs`): two tiles of odd sizes in one texture, one at an odd origin, one open and one closed, run by indirect dispatches, for ripples and for the whole pressure path.
+- **Test inputs use exact operations only**, never a library sine or cosine: those may differ in their last bit between platforms, and one bit can move a trace across a cell edge.
+- **Under the "Separate" thread model** a test that reads what the render thread reported first calls `RenderingServer.force_sync()`, as `driver.rs` does every frame; otherwise it may read the frame before.
 
 ### Image tests
 
@@ -131,7 +140,7 @@ How it runs:
 
 ## Adding a test
 
-- **A kernel test:** a function in `rheo_itest/src/gpu/kernels.rs` that returns a `TestResult`, added to `run_all`. Give it a CPU reference and a stated tolerance, and check that a planted bug fails it.
+- **A kernel test:** a function in `rheo_itest/src/gpu/kernels/tests_*.rs` that takes the `Local` and returns a `TestResult`, added to `run_all` in `kernels.rs`. Give it a CPU reference in `reference*.rs` and a stated tolerance, and check that a planted bug fails it. After editing a `.glslinc`, run `cargo xtask check stamp-kernels` and import the project: Godot re-imports a kernel only when its own text changes, so every kernel carries a hash of its includes (`// rheo-includes:`), and `cargo xtask check kernels` fails when one is out of date.
 - **An image test:** an example scene is one automatically (TQ-22); scaffold it with `cargo xtask new-example EX-nnn`. A scene in `tests/gpu/images/` is added to `tests()` in `images.rs`. Run `--bless` on each back end you have, review the images, and commit them through LFS.
 - **A pass group for cost runs:** capture `rheo:<group>:begin` and `rheo:<group>:end` on the main device in a drawn frame.
 - **A new file:** add it to `repository_layout.md` first (RQ-31).

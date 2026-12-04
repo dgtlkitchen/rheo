@@ -1,0 +1,17 @@
+// Forces on the staggered velocity. Include after layout.glslinc.
+
+// Downhill flow (spec §5.3.1, TQ-18): where dye lies on a slope, the ground's slope pulls the
+// flow downhill, weighted by how much dye is there, so empty cells are not stirred. `ground` is
+// this step's height map in metres. `density` is last step's dye, so it is read at the cell plus
+// the dye's own shift (the velocity may already have been shifted by an earlier pass); its alpha
+// is the amount. Returns the change of the velocity on the face between `cell - axis` and `cell`.
+float rheo_downhill(
+		sampler2D ground, sampler2D density, RheoTile tile, ivec2 cell, ivec2 axis, ivec2 shift, float strength) {
+	ivec2 lower = cell - axis;
+	if (strength == 0.0 || !rheo_in_tile(tile, lower) || !rheo_in_tile(tile, cell)) {
+		return 0.0;
+	}
+	float amount = 0.5 * (rheo_fetch(density, tile, cell + shift).a + rheo_fetch(density, tile, lower + shift).a);
+	float rise = rheo_fetch(ground, tile, cell).r - rheo_fetch(ground, tile, lower).r;
+	return -strength * amount * rise;
+}

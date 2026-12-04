@@ -7,7 +7,7 @@
 use godot::init::InitStage;
 use godot::prelude::{ExtensionLibrary, gdextension};
 
-use crate::{rig, settings};
+use crate::{gpu, rig, settings};
 
 /// The extension library.
 struct RheoExtension;
@@ -19,6 +19,7 @@ unsafe impl ExtensionLibrary for RheoExtension {
         if stage == InitStage::Scene {
             settings::register();
             rig::autoload::install();
+            gpu::api::install();
             #[cfg(feature = "editor")]
             rheo_editor::plugin::install_project_hooks(rheo_editor::plugin::ProjectHooks {
                 register: register_project,
@@ -28,6 +29,8 @@ unsafe impl ExtensionLibrary for RheoExtension {
 
     fn on_stage_deinit(stage: InitStage) {
         if stage == InitStage::Scene {
+            // Stops the frame driver and frees its GPU resources on the render thread.
+            gpu::api::uninstall();
             rig::autoload::uninstall();
         }
     }

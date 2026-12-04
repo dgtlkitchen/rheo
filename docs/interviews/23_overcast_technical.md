@@ -508,3 +508,29 @@ Facts used: the [examples catalogue](../plans/examples.md) kept a dropped exampl
 - **TQ-29** The demo adapter for Godot's own physics bodies (AQI-512) is built by WT-036 alone; it leaves WT-092's Work list.
 
 Applied edits: `docs/plans/examples.md` (rules); tasks WT-092, WT-036.
+
+## Revision R10: WT-031's results enter the spec (WT-078, 2026-12-04)
+
+Asked in the WT-078 User Briefing, in the WT-078 session.
+
+Facts used: [WT-031](../plans/tasks/WT-031-spike-field-metal-deck.md) measured the options of TQ-16 and TQ-18 and gave per-tier answers and ten proposals [M1, Metal and MoltenVK]. Spec §5.3 and §5.4 still called them "measured options" and named neither the staggered grid nor the folded shift. The spec wins over a task's wording, so WT-078 could not build the kernels from the task file alone.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R10.1 | Are WT-031's answers written into spec §5.3 and §5.4 (its proposals 2, 8 and 9) before WT-078 builds the kernels? | Yes, as a revision here; no, build from the task files | Yes | "Approve as recommended" |
+| R10.2 | Does WT-078 take one pair of timestamps per module, with per-pass pairs only as a debug mode (WT-031's proposal 5)? Not asked as a question of its own: the briefing listed it under "Adopted, so built in" ("one timestamp pair per module, with per-pass pairs only in a debug mode") | Per module; per pass group as spec §5.2 said | Per module | "Approve as recommended", the one reply to the whole briefing |
+
+**Reading.** Nothing new is decided about looks or budgets. The spec now says what the spike measured and the user accepted with WT-031.
+
+**Agreed:**
+- **TQ-31** WT-031's results are the spec's field design:
+  - **Staggered velocity.** The two velocity components live on cell faces, so a wall face closes exactly.
+  - **Folded shift on every tier.** The window's shift is folded into each layer's first read; only pressure is copied. Every texture that still holds the last step's state is read at the position plus the shift.
+  - **Downhill flow on every tier.**
+  - **Pressure.** Red-black relaxation on every tier, 16 iterations on Very High [target]. The filter step is built and tested but no tier uses it; it is the last fallback of the Low tier (FQ-18). Its fit caps the gain so that one step removes at most the whole residual at every wavelength, and it works on the residual (divergence minus the Laplacian of the last pressure). Half-resolution pressure is not adopted and not built. The cheap floater mode is not adopted.
+  - **One edge rule.** The window's edge is open: pressure is 0 outside. The last column and row are outside cells, so every solved cell has its four faces stored. A container tile's edge is closed instead (a wall).
+  - **The dye fade subtracts.** Foam, dye and blood paint in `R8G8B8A8_UNORM` fade by a fixed amount per step, never by a factor, so faint dye still reaches zero.
+  - **One pair of timestamps per module** (R10.2). A pair per pass group inflates what it measures and overflows Godot's timestamp list (WT-031); per-pass pairs are a debug mode. Revises "one timestamp per pass group" in spec §5.2 and §12.
+  Completes TQ-16 and TQ-18.
+
+**Applied edits:** `docs/plans/technical_spec.md` (§5.2 rows 2 and 11, §5.3, §5.3.1, §5.4, §12); `docs/plans/README.md` (the Solver row); `docs/plans/ACCEPTED.md` (TQI-031); WT-078 (Log); WT-047 (the budget view's wording, Log).

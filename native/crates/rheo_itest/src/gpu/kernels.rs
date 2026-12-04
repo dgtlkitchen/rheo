@@ -1,4 +1,17 @@
 //! Kernel tests: one kernel on a local device, read back, compared with a CPU reference in Rust.
+//!
+//! The bench's own kernel (`tests/gpu/kernels/wave_step.glsl`) is tested here. Rheo's kernel
+//! library is tested through the `RheoGpuLocal` class in the modules below (WT-078): a CPU
+//! reference per kernel that mirrors it term by term, and a stated tolerance per comparison.
+
+pub mod grid;
+pub mod harness;
+pub mod reference;
+pub mod reference_flow;
+pub mod tests_atlas;
+pub mod tests_basic;
+pub mod tests_flow;
+pub mod tests_pressure;
 
 use godot::classes::rendering_device::{ShaderStage, UniformType};
 use godot::classes::{RdShaderFile, RdUniform, RenderingDevice, RenderingServer};
@@ -43,9 +56,60 @@ impl WaveParams {
     }
 }
 
+/// Tolerance of a 32-bit float layer against its CPU reference, for values of order 1. The CPU
+/// mirrors every term, so what is left is how a GPU fuses a multiply and an add or orders a sum:
+/// a few units in the last place per operation. Tests that chain passes or work on values of
+/// order 3 state a multiple of it.
+pub const FLOAT_TOLERANCE: f32 = 1.0e-5;
+
+/// Tolerance of a half-float layer of values up to 1: one step of a half float there (2^-11).
+/// The reference rounds a stored value the way the device does (`harness::device_truncates`), but
+/// a value that the GPU computes one unit in the last place apart can still land on the other
+/// side of a step.
+pub const HALF_TOLERANCE: f32 = 1.0 / 2048.0;
+
+/// Tolerance of an 8-bit layer: one step, for a value that lands on the edge between two bytes.
+pub const UNORM_TOLERANCE: f32 = 1.0 / 255.0 + 1.0e-6;
+
 /// The kernel tests, run in order.
 pub fn run_all() -> Vec<TestResult> {
-    vec![wave_step_matches_cpu()]
+    let mut results = vec![wave_step_matches_cpu()];
+    match harness::Local::create() {
+        Err(message) => results.push(TestResult::fail("kernels", "kernel_library", message)),
+        Ok(mut local) => {
+            let rounding = if harness::device_truncates() {
+                "toward zero (the bits a half float cannot hold are dropped)"
+            } else {
+                "to nearest"
+            };
+            results.push(TestResult::pass(
+                "kernels",
+                "kernel_library",
+                format!("every kernel built on a local device; it stores half floats {rounding}"),
+            ));
+            let tests: [fn(&mut harness::Local) -> TestResult; 17] = [
+                tests_basic::shift,
+                tests_basic::inject,
+                tests_basic::ripples,
+                tests_basic::fade,
+                tests_basic::flood,
+                tests_basic::film,
+                tests_atlas::tiles,
+                tests_flow::advect_velocity,
+                tests_flow::advect_scalar,
+                tests_flow::maccormack,
+                tests_flow::divergence,
+                tests_flow::pressure_rb,
+                tests_flow::pressure_filter,
+                tests_flow::project,
+                tests_atlas::pressure,
+                tests_pressure::divergence_bounds,
+                tests_pressure::closed_wall,
+            ];
+            results.extend(tests.iter().map(|test| test(&mut local)));
+        }
+    }
+    results
 }
 
 /// Absolute tolerance of the wave-step test on every back end. The GPU may fuse multiply-adds

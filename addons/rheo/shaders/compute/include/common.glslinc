@@ -1,2 +1,12 @@
 // Shared helpers for Rheo compute kernels. Included, never imported on its own.
 #define RHEO_GROUP_SIZE 8
+
+// Linear blends are spelled out as a + (b - a) * t, so the CPU references of the kernel tests
+// (native/crates/rheo_itest/src/gpu/kernels/) can mirror them term by term.
+float rheo_lerp(float a, float b, float t) {
+	return a + (b - a) * t;
+}
+
+vec4 rheo_lerp4(vec4 a, vec4 b, float t) {
+	return a + (b - a) * t;
+}

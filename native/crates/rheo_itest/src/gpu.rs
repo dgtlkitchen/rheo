@@ -3,11 +3,12 @@
 //!
 //! These need a window and a GPU: headless Godot has no rendering device (spec E13).
 //! The arguments come after `--` on Godot's command line:
-//! `--suite=kernels,images,cost --out=<file.json> --bless --commit=<sha> --command=<text>
+//! `--suite=kernels,driver,images,cost --out=<file.json> --bless --commit=<sha> --command=<text>
 //!  --frames=<n> --warmup=<n> --repeats=<n> --scene=<res://...> --tier=<id> --label=<text>
 //!  --budget-ms=<n>`.
 
 pub mod cost;
+pub mod driver;
 pub mod images;
 pub mod kernels;
 pub mod report;
@@ -17,6 +18,7 @@ use godot::obj::{Base, Singleton, WithBaseField};
 use godot::prelude::{GString, GodotClass, godot_api, godot_error, godot_print};
 
 use cost::{CostRunner, CostSettings};
+use driver::DriverRunner;
 use images::ImageRunner;
 use report::{Report, TestResult};
 
@@ -81,6 +83,7 @@ impl Args {
 
 /// Where the run is.
 enum Phase {
+    Driver(DriverRunner),
     Images(ImageRunner),
     Cost(CostRunner),
     Done,
@@ -157,6 +160,13 @@ impl INode for RheoGpuBench {
                 }
                 None => Phase::Images(runner),
             },
+            Some(Phase::Driver(mut runner)) => match runner.step(&mut host) {
+                Some(results) => {
+                    self.record(results, Vec::new());
+                    self.after("driver")
+                }
+                None => Phase::Driver(runner),
+            },
             Some(Phase::Cost(mut runner)) => match runner.step(&mut host) {
                 Some((results, rows)) => {
                     self.record(results, rows);
@@ -183,7 +193,7 @@ impl RheoGpuBench {
 
 /// The phase after `finished` (or the first one).
 fn next_phase(args: &Args, finished: Option<&str>) -> Phase {
-    let order = ["images", "cost"];
+    let order = ["driver", "images", "cost"];
     let start = finished
         .and_then(|f| order.iter().position(|s| *s == f))
         .map_or(0, |i| i + 1);
@@ -192,6 +202,7 @@ fn next_phase(args: &Args, finished: Option<&str>) -> Phase {
             continue;
         }
         return match *suite {
+            "driver" => Phase::Driver(DriverRunner::new()),
             "images" => Phase::Images(ImageRunner::new(
                 report::backend(),
                 args.bless,
