@@ -196,9 +196,11 @@ godot-rheo/
 │       │   │   ├── rules_water_volume.rs  rules_force_cone.rs  rules_spill.rs
 │       │   │   ├── rules_valve.rs      rules_fire.rs      determinism.rs
 │       │   │   ├── hash_properties.rs  SHA-256 proptest and insta snapshot (WT-090)
-│       │   │   ├── vectors/math.rs  rng.rs   inline golden reference values, included by math_vectors.rs and rng_vectors.rs via #[path] (WT-002)
 │       │   │   ├── schedule_year.rs    a simulated year: shares per weather type, no forbidden jump; prints the table (WT-010)
 │       │   │   ├── forecast_exact.rs   the forecast for the next hour against every tick (WT-010)
+│       │   │   ├── vectors/math.rs  rng.rs   inline golden reference values, included by math_vectors.rs and rng_vectors.rs via #[path] (WT-002)
+│       │   │   ├── container_hostile.rs  crafted .ovcd files that pass the hash: size cap, huge counts, longer records (WT-077)
+│       │   │   ├── vectors/container.rs  golden .ovcd files and SHA-256s, included by container_roundtrip.rs and container_hostile.rs (WT-077)
 │       │   │   └── snapshots/hash_properties__known_digests.snap   insta snapshot, committed (CI writes none) (WT-090)
 │       │   └── benches/
 │       │       ├── rules_at_caps.rs    divan
@@ -212,8 +214,6 @@ godot-rheo/
 │       │       ├── entry.rs            the gdext entry point (unsafe impl, allowed here only)
 │       │       ├── prelude.rs
 │       │       ├── error.rs            RheoError -> godot_error!/godot_warn!
-│       │   │   ├── container_hostile.rs  crafted .ovcd files that pass the hash: size cap, huge counts, longer records (WT-077)
-│       │   │   ├── vectors/container.rs  golden .ovcd files and SHA-256s, included by container_roundtrip.rs and container_hostile.rs (WT-077)
 │       │       ├── settings.rs         project settings
 │       │       ├── globals.rs          rheo_* global shader parameters
 │       │       ├── frozen.rs           frozen paths and names
@@ -288,6 +288,7 @@ godot-rheo/
 │   └── src/
 │       ├── main.rs  godot.rs  build.rs  package.rs  test.rs  gpu_test.rs  locked.rs
 │       ├── bench.rs  hash.rs  new_example.rs
+│       ├── ovcd_dump.rs            `cargo xtask ovcd-dump <file>`: an .ovcd file as text (WT-077)
 │       ├── catalogue.rs            the examples catalogue and its files (WT-092)
 │       ├── check.rs
 │       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs  crates.rs  examples.rs
@@ -301,7 +302,6 @@ godot-rheo/
 │   ├── _template/ex_template.gd    title card, fixed camera path, navigation; start time and seed are the RheoRig's
 │   ├── shared/checker.png          generated
 │   ├── shared/placeholder_materials.tres
-│       ├── ovcd_dump.rs            `cargo xtask ovcd-dump <file>`: an .ovcd file as text (WT-077)
 │   ├── shared/physics_engine.gd    selects the physics engine through the settings override (RQ-63)
 │   ├── shared/example_index.gd     finds the example scenes and their titles
 │   ├── shared/example_nav.gd       back, previous, next, quick jump in a running example
