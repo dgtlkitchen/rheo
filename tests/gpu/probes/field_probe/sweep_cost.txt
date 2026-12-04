@@ -1,0 +1,102 @@
+# Field probe (WT-031): the cost sweep. One run per line, "<name>: <settings>".
+# All runs share one Godot process and one small window (tests/gpu/probes/sweep.gd):
+#   RHEO_SWEEP_SCENE=res://tests/gpu/probes/field_probe/probe.tscn \
+#   RHEO_SWEEP_LIST=tests/gpu/probes/field_probe/sweep_cost.txt RHEO_SWEEP_OUT=<folder> RHEO_SWEEP_REPEATS=3 \
+#   cargo xtask locked gpu -- cargo xtask locked godot -- godot --rendering-driver vulkan \
+#     --resolution 320x200 --position 0,60 --always-on-top --path . res://tests/gpu/probes/sweep.tscn
+# Field runs switch the number of steps per frame (ab=reps, reps=a:b) and read the cost of one
+# step from the difference. No per-pass timestamps (timed=none) and one upload per frame (lean=1),
+# because each timestamp and each upload costs about 0.03 ms on MoltenVK.
+
+# The whole window step per tier and grid
+low: quit=520,timed=none,lean=1,readers=none,ab=reps,reps=8:24
+low_r4: quit=520,timed=none,lean=1,readers=none,ab=reps,reps=4:12
+low_r16: quit=520,timed=none,lean=1,readers=none,ab=reps,reps=16:48
+low_64: quit=520,timed=none,lean=1,readers=none,ab=reps,n=64,reps=8:24
+low_128: quit=520,timed=none,lean=1,readers=none,ab=reps,n=128,reps=8:24
+low_512: quit=520,timed=none,lean=1,readers=none,ab=reps,n=512,reps=4:12
+medium: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=medium,reps=6:18
+high: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=high,reps=4:12
+high_128: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=high,n=128,reps=4:12
+high_512: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=high,n=512,reps=3:9
+very_high: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=very_high,reps=3:9
+ultra: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=ultra,reps=2:6
+
+# Options on the Low step
+low_fold: quit=520,timed=none,lean=1,readers=none,ab=reps,shift=fold,reps=8:24
+low_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,pressure=filter,walls=mask,reps=16:48
+low_f5_fold: quit=520,timed=none,lean=1,readers=none,ab=reps,pressure=filter,walls=mask,shift=fold,reps=16:48
+low_half: quit=520,timed=none,lean=1,readers=none,ab=reps,pscale=2,reps=8:24
+low_fmt32: quit=520,timed=none,lean=1,readers=none,ab=reps,fmt=full,reps=8:24
+low_downhill: quit=520,timed=none,lean=1,readers=none,ab=reps,downhill=1,reps=8:24
+low_uploads: quit=520,timed=none,lean=0,readers=none,ab=reps,reps=8:24
+high_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=high,pressure=filter,walls=mask,reps=8:24
+medium_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=medium,pressure=filter,walls=mask,reps=16:48
+very_high_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=very_high,pressure=filter,walls=mask,reps=4:12
+ultra_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=ultra,pressure=filter,walls=mask,reps=4:12
+
+# Window, gas tile, flood patch and floaters together (do independent domains share pass slots?)
+low_gas: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=shift+inject+ripples+velocity+scalars+publish+gas,reps=8:24
+low_all: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=all,reps=8:24
+low_all_f5_fold: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=all,pressure=filter,walls=mask,shift=fold,reps=16:48
+high_all: quit=520,timed=none,lean=1,readers=none,ab=reps,tier=high,layers=all,reps=4:12
+
+# One layer at a time, Low tier
+shift_copy: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=shift,reps=60:180
+shift_fold: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=shift,shift=fold,reps=100:300
+inject1: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=inject,dist=1,reps=100:300
+inject32: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=inject,dist=32,reps=60:180
+inject64: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=inject,dist=64,reps=40:120
+ripples: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=ripples,reps=100:300
+scalars: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=scalars,reps=100:300
+publish: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=publish,reps=100:300
+vel_none: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=none,reps=60:180
+vel_downhill: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=none,downhill=1,reps=60:180
+vel_mac: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=none,mac=1,vort=0,reps=40:120
+vel_vort: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=none,mac=0,vort=1,reps=40:120
+vel_rb8: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=8,reps=8:24
+vel_rb8_64: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=8,n=64,reps=8:24
+vel_rb8_512: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=8,n=512,reps=4:12
+vel_rb12: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=12,reps=8:24
+vel_rb16: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=16,reps=6:18
+vel_rb24: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=24,reps=4:12
+vel_rb8_half: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,iters=8,pscale=2,reps=8:24
+vel_f3: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=filter,walls=mask,filter=3:6,reps=30:90
+vel_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=filter,walls=mask,reps=30:90
+vel_f5_hard: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=filter,walls=hard,reps=30:90
+vel_f7: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=filter,walls=mask,filter=7:16,reps=30:90
+vel_f5_half: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=filter,walls=mask,pscale=2,reps=30:90
+vel_f5_512: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=velocity,pressure=filter,walls=mask,n=512,reps=10:30
+flood128: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=flood,reps=40:120
+flood128_60: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=flood,rate=60,reps=80:240
+flood256: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=flood,flood_n=256,reps=30:90
+gas128: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=gas,reps=8:24
+gas256: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=gas,gas_n=256,reps=8:24
+gas128_f5: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=gas,pressure=filter,reps=24:72
+floaters256: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=floaters,reps=100:300
+floaters256_cheap: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=floaters,cheap=1,reps=100:300
+floaters2048: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=floaters,floaters=2048,reps=100:300
+floaters2048_cheap: quit=520,timed=none,lean=1,readers=none,ab=reps,layers=floaters,floaters=2048,cheap=1,reps=100:300
+
+# Readers, each alone, shown only in phase b. The field runs 8 steps every frame (rate=60) in
+# both phases, which keeps the GPU's clock up; the reader's cost is the difference.
+rd_ground: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground,ab=ground
+rd_ground_top: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground,ab=ground,cam=top
+rd_water: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+water,ab=water
+rd_water_top: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+water,ab=water,cam=top
+rd_water_plain: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+water,ab=water,refract=0
+rd_water_plain_top: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+water,ab=water,cam=top,refract=0
+rd_water_128: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+water,ab=water,n=128
+rd_water_512: quit=520,timed=none,lean=1,rate=60,reps=3,readers=ground+water,ab=water,n=512
+rd_ground_128: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground,ab=ground,n=128
+rd_ground_512: quit=520,timed=none,lean=1,rate=60,reps=3,readers=ground,ab=ground,n=512
+rd_particles: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+particles,ab=particles
+rd_particles_16k: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+particles,ab=particles,flecks=16384
+rd_floaters: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+floaters,ab=floaters,layers=shift+inject+ripples+velocity+scalars+publish+floaters,scene=still
+rd_three: quit=520,timed=none,lean=1,rate=60,reps=8,readers=ground+water+particles,ab=ground+water+particles
+rd_card_small: quit=520,timed=none,lean=1,rate=60,reps=4,readers=ground+card,ab=card,layers=shift+inject+ripples+velocity+scalars+publish+gas,card=small
+rd_card_full: quit=520,timed=none,lean=1,rate=60,reps=4,readers=ground+card,ab=card,layers=shift+inject+ripples+velocity+scalars+publish+gas,card=full
+rd_card_full_8_0: quit=520,timed=none,lean=1,rate=60,reps=4,readers=ground+card,ab=card,layers=shift+inject+ripples+velocity+scalars+publish+gas,card=full,csteps=8,lsteps=0
+rd_card_full_16_0: quit=520,timed=none,lean=1,rate=60,reps=4,readers=ground+card,ab=card,layers=shift+inject+ripples+velocity+scalars+publish+gas,card=full,csteps=16,lsteps=0
+rd_card_full_8_2: quit=520,timed=none,lean=1,rate=60,reps=4,readers=ground+card,ab=card,layers=shift+inject+ripples+velocity+scalars+publish+gas,card=full,csteps=8,lsteps=2
+rd_card_full_32_2: quit=520,timed=none,lean=1,rate=60,reps=4,readers=ground+card,ab=card,layers=shift+inject+ripples+velocity+scalars+publish+gas,card=full,csteps=32,lsteps=2

@@ -1,0 +1,43 @@
+// Field probe (WT-031): the forces on one velocity face, shared by advect and maccormack.
+// Needs USE_GROUND, `input_tex` (cell-centred inputs: impulse, push x, push y, dye) and
+// `scal_tex` (window: dye, density in a; gas: density in r, temperature in g).
+// `input_tex` is in this step's window frame. `scal_tex` is last step's result, so with a
+// folded shift it is still in the last frame and is read at the position plus the shift.
+
+// `x` is the face position in cell units, `axis` 0 for a u face and 1 for a v face.
+float face_force(vec2 x, ivec2 c, int axis) {
+	vec2 inv = 1.0 / vec2(p.grid.xy);
+	float f = pick(texture(input_tex, x * inv).gb, axis);
+	vec2 xs = x + vec2(p.grid.zw);
+	vec4 scal = texture(scal_tex, xs * inv) * in_window(xs);
+	if (flag(FLAG_GAS) && axis == 1) {
+		vec2 s = scal.rg;
+		f += p.step.x * (p.gas.x * s.g - p.gas.y * s.r);
+	}
+	if (flag(FLAG_DOWNHILL)) {
+		ivec2 back = c - ivec2(1 - axis, axis);
+		float slope = (ground_at(c, 1).r - ground_at(back, 1).r) * p.step.z;
+		f -= p.step.x * p.flow.z * slope * scal.a;
+	}
+	return f;
+}
+
+// Closes or damps a face next to a wall. `c` is the face's cell, `axis` as above.
+float face_walls(float value, ivec2 c, int axis) {
+	ivec2 back = c - ivec2(1 - axis, axis);
+	bool here = wall_at(c);
+	bool behind = wall_at(back);
+	if (flag(FLAG_HARD_WALLS) && (here || behind)) {
+		return 0.0;
+	}
+	if (flag(FLAG_WALL_MASK)) {
+		if (here || behind) {
+			return value * (1.0 - p.flow.w);
+		}
+		ivec2 side = ivec2(axis, 1 - axis);
+		if (wall_at(c + side) || wall_at(c - side) || wall_at(back + side) || wall_at(back - side)) {
+			return value * (1.0 - 0.5 * p.flow.w);
+		}
+	}
+	return value;
+}

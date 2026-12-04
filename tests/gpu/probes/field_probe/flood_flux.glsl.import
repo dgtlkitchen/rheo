@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://digdcmvavfut5"
+path="res://.godot/imported/flood_flux.glsl-264878c4002a13a7cb04f3fa75e04d74.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/flood_flux.glsl"
+dest_files=["res://.godot/imported/flood_flux.glsl-264878c4002a13a7cb04f3fa75e04d74.res"]
+
+[params]
+

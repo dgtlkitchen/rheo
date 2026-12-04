@@ -6,7 +6,7 @@
 - **Two repositories.** This plan and interviews 20 to 24 live in the plugin's repository (TQ-20). Paths such as `game/…`, `native/…` and `docs/plans/mbnb-v1/…` are in the game repository, `~/Repos/meat-bones-n-boards-game`. Game tasks say so in their `where` field.
 - **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R4, 36 decisions (`WX-01` to `WX-36`).
 - **Water interview log:** [interviews/21_water_system.md](../interviews/21_water_system.md): 10 rounds, 38 decisions (`AQ-01` to `AQ-38`), agreed 2026-12-02.
-- **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and one revision, 17 decisions (`FQ-01` to `FQ-17`), agreed 2026-12-03.
+- **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and two revisions, 18 decisions (`FQ-01` to `FQ-18`), agreed 2026-12-03; revision R2 on 2026-12-04.
 - **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R7, 27 decisions (`TQ-01` to `TQ-27`), agreed 2026-12-03. The engineering contract is the [technical spec](technical_spec.md).
 - **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, 31 decisions (`RQ-01` to `RQ-31`), signed off 2026-12-03. The file-by-file layout is [repository_layout.md](repository_layout.md).
 - **Examples:** the [examples catalogue](examples.md) lists every example scene (`EX-nnn`) and the task that builds it (TQ-22 to TQ-25).
@@ -64,7 +64,7 @@
 | Fire | Set pieces, crash fires and a burning ragdoll. It spreads over flammable objects and a coarse ground grid, capped, burns out, resets on retry; water puts it out | FQ-06, FQ-10, FQ-12, FQ-13, FQ-15 |
 | Wind | Each spot has a fixed wind that steers fire spread; it does not push bodies | FQ-17 |
 | Burns | One whole-body burn value with a few grades that adds score; bones unchanged. Body burning visuals on by default, with an off switch | FQ-08, FQ-11, FQ-14 |
-| Proof and order | WT-031 also measures gas; the Deck fallback is decided on its numbers. Fire is built last | FQ-03, FQ-07, FQ-16 |
+| Proof and order | WT-031 also measures gas; the Deck fallback is decided on its numbers: gas cards capped, then water without refraction, then the filter pressure step. Fire is built last | FQ-03, FQ-07, FQ-18, FQ-16 |
 
 ## The technical foundation in short
 
@@ -108,7 +108,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 11. **v1 water leaves the ground dry (AQ-37).** A hydrant or the tower spill floods the street and drains away, but no wet street stays behind until stage 2. If that looks wrong in WT-059 or WT-060, the question comes back to the user.
 12. **Some water research is thin.** Research 11 rests mostly on search summaries, and research 06 to 10 mark several product details as unverified. Each file says which claims were read at the source.
 13. **v1 grew again (FQ-01, FQ-16).** Gas, a baked sky, steam vents and fire with spread and burns come on top of stage 1 and all of water. Fire is last in line and is the first thing that can slip.
-14. **Clouds, water and gas share the Deck's 14 ms frame, with no agreed fallback (FQ-07).** Smoke cards are overdraw-bound and worst with a close camera. FluidNinja's own Deck fog demo is quoted at 45 FPS (research 12), though its engine and scene differ from ours. TQ-02 caps Rheo at 6 ms of the 14 ms, split per module.
+14. **Clouds, water and gas share the Deck's 14 ms frame. The order of what gives way on Low is agreed (FQ-18), but no Deck has measured it.** On the M1 through MoltenVK, WT-031 measured field, water and gas at 2.4 to 4.8 ms against their 3.1 ms. Smoke cards are overdraw-bound and worst with a close camera. FluidNinja's own Deck fog demo is quoted at 45 FPS (research 12), though its engine and scene differ from ours. TQ-02 caps Rheo at 6 ms of the 14 ms, split per module.
 15. **Free-spreading fire is new simulation (FQ-10, FQ-12).** It needs integer rules, caps, golden replays and an epoch.
 16. **Burns reopen the signed-off injury model (FQ-08).** The revision to interview 03 is written in WT-073.
 17. **Rheo's 6 ms leaves the game 8 ms on the Deck (TQ-02).** The game's own scene cost is not measured either.

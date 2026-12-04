@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://csl207mujcteo"
+path="res://.godot/imported/pressure_filter.glsl-d40366a463e7e9880987156729961c01.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/pressure_filter.glsl"
+dest_files=["res://.godot/imported/pressure_filter.glsl-d40366a463e7e9880987156729961c01.res"]
+
+[params]
+

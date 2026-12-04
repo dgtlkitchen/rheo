@@ -469,7 +469,7 @@ Moved to the game plan (TQ-24): the replay header additions, the cosmetic event 
 |---|---|---|
 | A format is missing on a back end | the start-up probe (§5.3) | 32-bit twin, or the module turns off and says so |
 | A compute pipeline fails to build | `compute_pipeline_is_valid` at load | the module turns off and logs; the game runs without it |
-| A GPU frame goes over budget | timestamps against §5.11 | the budget view warns; a tier change is the player's or the preset's choice. Nothing changes automatically, because FQ-07 decides after the spike |
+| A GPU frame goes over budget | timestamps against §5.11 | the budget view warns; a tier change is the player's or the preset's choice. Nothing changes automatically. If Low does not fit on a Deck-class machine, its preset gives way in the order of FQ-18: gas cards capped at 8 march steps and unlit when they fill the screen, then water without refraction, then the filter pressure step |
 | Flood patch instability (NaN, negative depth) | a debug check pass on the debug tier; clamps on all tiers | the clamps of §5.3; a patch with NaN is reset and counted |
 | Too many disturbers or events | counters | the extra ones are dropped by a stable rule (lowest strength first) and counted |
 | Seek with a missing event track (an old replay) | the replay's event schema version | rebuild from disturbers only |

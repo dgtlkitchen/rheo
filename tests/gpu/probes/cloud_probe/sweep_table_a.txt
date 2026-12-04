@@ -1,0 +1,37 @@
+# Cloud cost probe (WT-081): the two baselines, the reference and one change at a time
+# (WT-081's table A). One run per line, "<name>: <settings>". All runs share one Godot process
+# and one small window (tests/gpu/probes/sweep.gd):
+#   RHEO_SWEEP_SCENE=res://tests/gpu/probes/cloud_probe/probe.tscn \
+#   RHEO_SWEEP_LIST=tests/gpu/probes/cloud_probe/sweep_table_a.txt RHEO_SWEEP_OUT=<folder> RHEO_SWEEP_REPEATS=2 \
+#   cargo xtask locked gpu -- cargo xtask locked godot -- godot --rendering-driver vulkan \
+#     --resolution 320x200 --position 0,60 --always-on-top --path . res://tests/gpu/probes/sweep.tscn
+# Cost = the viewport's GPU time (p50) minus the baseline of the same camera (WT-081, method 3).
+
+baseline_roof: timed=none,quit=1500,clouds=0
+baseline_street: timed=none,quit=1500,clouds=0,camera=street
+ref: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1
+camera_street: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,camera=street
+cover_clear: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,cover=clear
+cover_overcast: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,cover=overcast
+sun_low: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,sun=low
+light_march4: timed=none,quit=1500,scale=2,steps=64,lmode=march,light=4,cycle=4,skip=1,geo=1,flow=1
+light_march6: timed=none,quit=1500,scale=2,steps=64,lmode=march,light=6,cycle=4,skip=1,geo=1,flow=1
+light_shadow1: timed=none,quit=1500,scale=2,steps=64,lmode=shadow1,light=0,cycle=4,skip=1,geo=1,flow=1
+cycle_1: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=1,skip=1,geo=1,flow=1
+cycle_16: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=16,skip=1,geo=1,flow=1
+rule_fixed: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,rule=fixed
+rule_grow: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,rule=grow
+horizon_off: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,horizon=0
+geo_off: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=0,flow=1
+geo_off_horizon_off: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=0,flow=1,horizon=0
+layer2_on: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,layer2=1
+ms_shape: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,ms=shape
+noise_64r8: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,noise=64r8
+noise_128rgba8: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,noise=128rgba8
+exit_0.002: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,exit=0.002
+exit_0.05: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,exit=0.05
+shadow_slices_8: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,sslice=8
+composite_off: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,composite=0
+street_geo_off: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=0,flow=1,camera=street
+overcast_march4: timed=none,quit=1500,scale=2,steps=64,lmode=march,light=4,cycle=4,skip=1,geo=1,flow=1,cover=overcast
+overcast_sslice8: timed=none,quit=1500,scale=2,steps=64,lmode=shadow,light=0,cycle=4,skip=1,geo=1,flow=1,cover=overcast,sslice=8

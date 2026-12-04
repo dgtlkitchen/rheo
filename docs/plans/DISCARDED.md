@@ -79,6 +79,7 @@ Choices in [interview 22](../interviews/22_fluid_field_gas.md) that went another
 | A separate gas spike; a throwaway gas prototype before planning | The field spike is widened | FQ-03 |
 | Fire after v1; no build-order rule for fire | Fire stays in v1 and is built last | FQ-16 |
 | Fire that ignores wind in v1 | Each spot has a fixed wind | FQ-17 |
+| On Low, water losing refraction before the gas cards are capped; the filter pressure step as the first thing to give way; no order until a Deck is measured | Gas cards are capped first, then water loses refraction, then the filter step | FQ-18 |
 
 ## The technical foundation (interview 23)
 

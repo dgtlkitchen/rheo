@@ -12,6 +12,12 @@ extends Node
 ##   timed=<group>     times only that pass group, plus cloud_total (default: all);
 ##   clouds=0          runs no cloud pass: the baseline for the viewport GPU time.
 ## The camera path depends on the frame count only. A test, never shipped.
+##
+## A sweep of many settings runs in one process and one small window through
+## tests/gpu/probes/sweep.tscn (see the list sweep_table_a.txt), never one Godot run per setting.
+
+## Emitted instead of quitting when a sweep hosts this scene (tests/gpu/probes/sweep.gd).
+signal finished(code: int)
 
 const SIZE := Vector2i(1280, 800)
 const EFFECT := preload("res://tests/gpu/probes/cloud_probe/probe_effect.gd")
@@ -48,6 +54,9 @@ const RULES := {"fixed": 0, "length": 1, "grow": 2}
 const BLOCKS := {"1": 1, "4": 2, "16": 4}
 const TIMING_FROM := 120
 
+## Set by the sweep before the scene enters the tree: the settings, instead of the environment.
+var hosted_settings := ""
+
 var _raw := {}
 var _viewport: SubViewport
 var _camera: Camera3D
@@ -58,7 +67,10 @@ var _frame := 0
 
 
 func _ready() -> void:
-	_raw = _parse(OS.get_environment("RHEO_CLOUD_PROBE"))
+	var text := hosted_settings
+	if text == "":
+		text = OS.get_environment("RHEO_CLOUD_PROBE")
+	_raw = _parse(text)
 	if _raw.vsync == "0":
 		# Uncapped frames keep the GPU busy, so its clock stays high and timings are comparable.
 		# Under a 60 fps cap the M1 drops its GPU clock and pass times swing by up to 1.8x.
@@ -78,6 +90,11 @@ func _ready() -> void:
 	print("cloud_probe: settings ", _raw)
 
 
+## The sky lets go of the effect's output before the effect frees it.
+func _exit_tree() -> void:
+	_effect.output_texture.texture_rd_rid = RID()
+
+
 func _process(delta: float) -> void:
 	_frame += 1
 	_move_camera()
@@ -88,12 +105,18 @@ func _process(delta: float) -> void:
 		)
 	if _raw.has("shot") and _frame == 240:
 		_viewport.get_texture().get_image().save_png(_raw.shot)
-	if _raw.has("out") and _frame % 60 == 0:
+	# Under a sweep the report is written once, at the end, so a report on disk means a finished run.
+	if _raw.has("out") and _frame % 60 == 0 and hosted_settings == "":
 		_write_report(_raw.out)
 	if _raw.has("quit") and _frame >= int(_raw.quit):
 		if _raw.has("out"):
 			_write_report(_raw.out)
-		get_tree().quit(0 if _effect.failure == "" else 1)
+		set_process(false)
+		var code := 0 if _effect.failure == "" else 1
+		if hosted_settings == "":
+			get_tree().quit(code)
+		else:
+			finished.emit(code)
 
 
 func _parse(text: String) -> Dictionary:

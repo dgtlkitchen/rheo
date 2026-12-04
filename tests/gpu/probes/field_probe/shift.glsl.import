@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cclnuaqfiopiq"
+path="res://.godot/imported/shift.glsl-a467499e75b7cf69d0bf52ed4b653d0e.res"
+
+[deps]
+
+source_file="res://tests/gpu/probes/field_probe/shift.glsl"
+dest_files=["res://.godot/imported/shift.glsl-a467499e75b7cf69d0bf52ed4b653d0e.res"]
+
+[params]
+
