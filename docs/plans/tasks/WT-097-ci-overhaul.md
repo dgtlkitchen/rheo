@@ -51,7 +51,7 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
 ## Work
 
 - [x] Log the agreed design as a revision of interview 24 (replaces RQ-42; any new action or version under RQ-46) and of interview 23 (TQ-21), then update the spec, the plan README and this file.
-- [ ] **Caching**, one Linux debug cache shared by jobs that build the same thing:
+- [x] **Caching**, one Linux debug cache shared by jobs that build the same thing: Evidence: push `79125ff` under Evidence.
   - `rust` saves it; `godot` restores it and does not save. Lavapipe builds inside Docker and keeps one entry of its own.
   - Only `main` saves. Pull requests and other branches restore only.
   - After a save, older entries of the same job and OS are deleted, so each keeps one.
@@ -236,6 +236,8 @@ Seconds, medians of two jobs.
 
 Push wall clock: 86 s (`60aad24`, toolchain entry not yet there) and 55 to 56 s (`1343bd3`), against 92 to 124 s for the warm pushes before. This is one fully warm push. The cache restore of the 543 MB entry has taken 9 to 25 s, so a slow restore can put a push above 70 s.
 
+Cache replacement, `79125ff` (a comment in `xtask/Cargo.toml`, so a new key; `Cargo.lock` unchanged), 2026-12-04: [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47328146704) restored the older `debug` entry (partial hit), saved the new one and logged `Deleted rust-v2-debug-Linux-…-12dead98…`. Afterwards one `debug` Linux entry; 11 entries, 2287 MB. `lint`, `rust` and `godot` passed, wall clock 79 s, `rust` job 76 s.
+
 Open point: without its own entry, the lavapipe job spends 21 s restoring the 543 MB Linux entry only to copy the downloaded crates. Downloading them in the container is likely quicker [unverified].
 
 
@@ -255,3 +257,4 @@ Open point: without its own entry, the lavapipe job spends 21 s restoring the 54
 - 2026-12-04 — The user: "commit and push the task file, and add the lavapipe note". Claude Sonnet 5.5 pushes this file (the third push, `Cargo.lock` unchanged) and then the note in `docs/gpu_tests.md` on its own, as the documents-only push.
 - 2026-12-04 — Claude Sonnet 5.5: `1343bd3` ran in 56 s; the documents-only push `530d0ba` started nothing; audit recorded. Status in_review. Unticked: Work "Caching", because deleting a superseded entry has not happened on GitHub yet (no cache key has changed); it does at the next change of `Cargo.lock` or a manifest.
 - 2026-12-04 — The user: "commit and push the 3 remaining task file and 097 should probably be marked as done now". Status done (Claude Sonnet 5.5). The Caching item stays unticked: deleting a superseded cache entry is still unproven on GitHub. Committed with the pending changes to WT-077 and WT-092, at the user's request.
+- 2026-12-04 — The user asked to do the remaining verification and approved a manifest comment with two pushes. Claude Sonnet 5.5: `79125ff` replaced the Linux `debug` cache and deleted the old one. Caching ticked; every box is ticked. The statements above that the deletion is unproven are superseded.
