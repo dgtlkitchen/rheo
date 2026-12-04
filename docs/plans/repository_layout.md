@@ -202,6 +202,7 @@ godot-rheo/
 │       │   │   ├── vectors/math.rs  rng.rs   inline golden reference values, included by math_vectors.rs and rng_vectors.rs via #[path] (WT-002)
 │       │   │   ├── container_hostile.rs  crafted .ovcd files that pass the hash: size cap, huge counts, longer records (WT-077)
 │       │   │   ├── vectors/container.rs  golden .ovcd files and SHA-256s, included by container_roundtrip.rs and container_hostile.rs (WT-077)
+│       │   │   ├── vectors/determinism.rs  golden weather checksums and tick-run digests every platform must match, included by determinism.rs (WT-003)
 │       │   │   └── snapshots/hash_properties__known_digests.snap   insta snapshot, committed (CI writes none) (WT-090)
 │       │   └── benches/
 │       │       ├── rules_at_caps.rs    divan
