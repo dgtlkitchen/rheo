@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# `cargo xtask ci` and the pre-push hook (WT-097) run cargo, git and gh; they need no crate.
 clap.workspace = true
 # SHA-256 for the VERSION tree hash (spec §2.4); allow-listed for xtask in repository_layout.md.
 sha2.workspace = true
