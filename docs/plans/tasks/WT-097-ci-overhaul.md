@@ -57,19 +57,19 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
   - After a save, older entries of the same job and OS are deleted, so each keeps one.
   - The Rust toolchain is cached instead of installed on every run.
   - The Windows and macOS entries are left to GitHub's 7-day eviction.
-- [ ] **Triggers:** pushes to `main` and pull requests, no double runs; `concurrency` cancels a superseded run; docs-only changes skip the build workflows.
-- [ ] **GPU tests manual only:** delete `gpu-lavapipe.yml`; a manual run with `gpu: true` (and the release dry run) runs `cargo xtask gpu-test` on lavapipe in the pinned image. Revise TQ-21 in interview 23 first.
+- [x] **Triggers:** pushes to `main` and pull requests, no double runs; `concurrency` cancels a superseded run; docs-only changes skip the build workflows. Evidence: rheo#1.
+- [x] **GPU tests manual only:** delete `gpu-lavapipe.yml`; a manual run with `gpu: true` (and the release dry run) runs `cargo xtask gpu-test` on lavapipe in the pinned image. Revise TQ-21 in interview 23 first.
 - [x] **OS choice:** `workflow_dispatch` with `os` (`linux`, `windows`, `macos`, `all`) on `rust` and `godot`; delete `windows.yml` and `macos.yml`.
 - [x] **lint** runs only gdlint and gdformat (about 15 s); `cargo xtask check` moves into `rust`, where xtask is already built (5 s instead of 37 s).
-- [ ] `cargo xtask check` runs once; `cargo deny` moves to a weekly `deny.yml` (plus `workflow_dispatch`).
-- [ ] `release.yml`: a `dry_run` input; the macOS universal build moves out of `godot.yml` into the release path.
+- [x] `cargo xtask check` runs once; `cargo deny` moves to a weekly `deny.yml` (plus `workflow_dispatch`).
+- [x] `release.yml`: a `dry_run` input; the macOS universal build moves out of `godot.yml` into the release path.
 - [x] CI steps call `cargo xtask` commands that a developer can run on the Mac (for example `cargo xtask ci <job>`), so the shell in the workflows stays thin.
 - [x] Every workflow uses the same, approved action versions (RQ-46), `gpu-lavapipe.yml` included.
 - [ ] **Timing audit (6a):** `cargo xtask ci-audit` (or a script under `xtask`) pulls the last N runs through `gh api` and splits every job into waiting, setup and running. Run it before and after the change; the numbers go in this file.
-- [ ] **Cache seeded from `main` (6b):** pull-request runs restore `main`'s entries (GitHub scopes caches to the branch, with the base branch as fallback), and only `main` saves. A test pull request shows a cache hit.
-- [ ] **Checkout (6d):** blobless (`filter: blob:none`) instead of shallow wherever a step reads git history (for example `xtask hash` and its commit parent); Git LFS only in jobs that need the LFS files.
-- [ ] **Skip rules are tested (8):** docs-only pushes skip the build workflows, and a check proves that a change to code, shaders, scenes, `Cargo.lock` or the workflows themselves is never skipped (a deliberate test change must fail, not pass as skipped).
-- [ ] **Pre-push hook (9):** a versioned git hook (installed by `cargo xtask hooks`) runs `cargo fmt --check`, clippy and `cargo xtask check` before every push, and gdlint/gdformat on changed `.gd` files. A hook, not an AGENTS.md line, because agents skip steps. Target: under 30 s on a warm build [target].
+- [x] **Cache seeded from `main` (6b):** pull-request runs restore `main`'s entries (GitHub scopes caches to the branch, with the base branch as fallback), and only `main` saves. A test pull request shows a cache hit. Evidence: rheo#1.
+- [x] **Checkout (6d):** blobless (`filter: blob:none`) instead of shallow wherever a step reads git history (for example `xtask hash` and its commit parent); Git LFS only in jobs that need the LFS files.
+- [x] **Skip rules are tested (8):** docs-only pushes skip the build workflows, and a check proves that a change to code, shaders, scenes, `Cargo.lock` or the workflows themselves is never skipped (a deliberate test change must fail, not pass as skipped). Evidence: the `xtask` skip-rule tests and rheo#1.
+- [x] **Pre-push hook (9):** a versioned git hook (installed by `cargo xtask hooks`) runs `cargo fmt --check`, clippy and `cargo xtask check` before every push, and gdlint/gdformat on changed `.gd` files. A hook, not an AGENTS.md line, because agents skip steps. Target: under 30 s on a warm build [target].
 - [x] Update `repository_layout.md`, `docs/gpu_tests.md`, the `rheo-verify` skill and any doc that names `windows.yml` or `macos.yml`.
 
 ## Done when
@@ -77,11 +77,11 @@ The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md)
 - [ ] A Linux push finishes in about 60 to 70 s wall clock, from about 2 minutes [target]; the timing audit shows it.
 - [ ] A push to `main` runs only the Linux workflows, and a second push with no change to `Cargo.lock` restores the shared cache in every Linux job (cache hit in the log, build time recorded before and after).
 - [ ] A docs-only push starts no build workflow.
-- [ ] A manual run with `os=all` passes on Linux, Windows and macOS (run URLs recorded).
-- [ ] A release dry run passes on the three platforms and creates no tag and no release (run URL recorded).
+- [x] A manual run with `os=all` passes on Linux, Windows and macOS (run URLs recorded). Evidence: runs [47317605978](https://github.com/dgtlkitchen/rheo/actions/runs/47317605978) and [47317611899](https://github.com/dgtlkitchen/rheo/actions/runs/47317611899).
+- [x] A release dry run passes on the three platforms and creates no tag and no release (run URL recorded). Evidence: run [47317617472](https://github.com/dgtlkitchen/rheo/actions/runs/47317617472); 0 tags and 0 releases afterwards.
 - [ ] The cache holds one entry per job and OS after two pushes, and its total size is recorded.
-- [ ] `deny.yml` passes when started by hand.
-- [ ] No check of the current workflows is lost: a table maps every old step to its new place.
+- [x] `deny.yml` passes when started by hand. Evidence: run [47314318449](https://github.com/dgtlkitchen/rheo/actions/runs/47314318449) on `7104b91`.
+- [x] No check of the current workflows is lost: a table maps every old step to its new place. Evidence: "Where every old check went", and the runs under Evidence.
 
 ## Where every old check went
 
@@ -163,7 +163,53 @@ Push wall clock: `cecfb74` 124 s, `22f89c6` 106 s, `9dabb10` 92 s, `aafdb16` 98 
 
 ### CI
 
-Not run yet: nothing is pushed.
+Push 1, `7104b91`, 2026-12-04, `ubuntu-latest` (image `ubuntu26`). No `rust-v2` entry existed, so both caches started empty. The pre-push hook ran on this push: passed in 0.7 s [M1].
+
+| Run | Job time | Largest steps | Result |
+|---|---|---|---|
+| [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47313211226) | 287 s | nextest 158 s, clippy 76 s, rustfmt with the xtask build 28 s, toolchain 9 s (was 16 s) | success; saved `rust-v2-debug-Linux-…`, 543 MB |
+| [godot](https://github.com/dgtlkitchen/rheo/actions/runs/47313211259) | 179 s | build `librheo` and `rheo_itest` 155 s, toolchain 9 s | success; 0 failures on both physics engines; `lavapipe` job skipped |
+| [lint](https://github.com/dgtlkitchen/rheo/actions/runs/47313211244) | 18 s (was 46 s, median) | install gdtoolkit 4 s, checkout 4 s | success |
+
+No `windows`, `macos`, `gpu-lavapipe` or `deny` run started.
+
+Manual runs on `7104b91`, 2026-12-04:
+
+| Run | Job time | Detail | Result |
+|---|---|---|---|
+| [godot, `os=linux`, `gpu=true`](https://github.com/dgtlkitchen/rheo/actions/runs/47314313287): headless | 62 s | warm: `debug` exact hit; cache restore 18 s, build `librheo` and `rheo_itest` 16 s (155 s cold) | success |
+| same run: lavapipe | 290 s | cold: image build 59 s without a layer cache (43 s before, with one); restore of the Linux entry for its downloads 21 s; container builds 27 s and 120 s; saved `rust-v2-lavapipe-…`, 291 MB | 3 tests, 0 failures: kernel error 0 (tolerance 1e-5), both images mean difference 0.000; report uploaded |
+| [deny](https://github.com/dgtlkitchen/rheo/actions/runs/47314318449) | 37 s | `debug` exact hit | success |
+
+The lavapipe GPU row: GitHub `ubuntu-latest`, container Ubuntu 24.04, llvmpipe (LLVM 20.1.2), Vulkan 1.4.318, Godot 4.7.2-stable, commit `7104b91`, `cargo xtask gpu-test --driver vulkan`.
+
+Three-OS runs and the release dry run on `7104b91`, 2026-12-04:
+
+| Run | Jobs (job time) | Result |
+|---|---|---|
+| [rust, `os=all`](https://github.com/dgtlkitchen/rheo/actions/runs/47317605978) | Linux 65 s (warm), macOS 389 s and Windows 502 s (cold) | success; nextest 177 of 177 on all three |
+| [godot, `os=all`](https://github.com/dgtlkitchen/rheo/actions/runs/47317611899) | Linux 51 s (warm), Windows 228 s and macOS 557 s (cold) | success; 0 failures on both physics engines on all three; `lavapipe` skipped |
+| [release, `dry_run=true`](https://github.com/dgtlkitchen/rheo/actions/runs/47317617472) | tag 9 s, gpu 178 s, libraries: Linux 541 s, Windows 1131 s, macOS 2158 s, package 57 s | success; release-profile nextest 177 of 177 on each; `lipo` check passed; both packaged libraries load with 0 failures; `rheo-0.1.0.zip`, 79 files; lavapipe 3 tests, 0 failures; `publish` skipped |
+
+Before and after the dry run: 0 tags (`git ls-remote --tags`), 0 releases (`gh release list`).
+
+Both `os=all` runs were started with `cargo xtask ci dispatch --os all`.
+
+Caches: before the cleanup 38 entries, 6511 MB. Once the new keys had worked, the 28 old entries (`rust-v1-*`, `buildkit-blob-*`, `index-buildkit-*`) were deleted: **10 entries, 2087 MB**, one per job and OS (`debug` ×3, `release` ×3, `lavapipe`, Godot ×3). The "after two pushes" check is still open.
+
+Test pull request [rheo#1](https://github.com/dgtlkitchen/rheo/pull/1), from a throwaway clone, 2026-12-04; closed without merging, its branch and caches deleted:
+
+| Commit on the branch | Seen |
+|---|---|
+| `1e24a85`: one document under `docs/plans/research/` | no workflow run at all (0 checks) |
+| `1435733`: a failing test planted in `rheo_sim`, plus a temporary toolchain-timing workflow | `rust` and `godot` started, then were cancelled by the next push ("a higher priority waiting request for rust-pull_request-refs/pull/1/merge exists") |
+| `a51498c`: a newer commit, 35 s later | one run per workflow, event `pull_request`. [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47324376043) **failed** on the planted test (177 passed, 1 failed), 63 s; `godot` passed, 50 s; `lint` passed, 13 s |
+
+- Cache from `main`: `rust` and `godot` on the pull request both logged `Rust cache debug: exact hit`. No `rust-v2` entry appeared under `refs/pull/1/merge`. The save step was skipped because of the exact hit, so the `main`-only guard itself was not exercised.
+- Toolchain, six samples each on `ubuntu-latest` (runs [47324280906](https://github.com/dgtlkitchen/rheo/actions/runs/47324280906), [47324375990](https://github.com/dgtlkitchen/rheo/actions/runs/47324375990)): slim install 7, 9, 9, 9, 10, 10 s (median 9); restore from a 199 MB entry plus the confirming step 2, 3, 4, 3, 4, 6 s (median 3.5). **Cached is faster**, so the toolchain action now caches it on Linux (RQ-69); not yet run on `main`.
+
+Open point: without its own entry, the lavapipe job spends 21 s restoring the 543 MB Linux entry only to copy the downloaded crates. Downloading them in the container is likely quicker [unverified].
+
 
 ## Log
 
@@ -172,3 +218,8 @@ Not run yet: nothing is pushed.
 - 2026-12-04 — Drafted by the orchestrator (Claude Opus 5.5) from the CI discussion with the user; status `todo`, design not yet agreed.
 - 2026-12-04 — Claude Sonnet 5.5: built. The toolchain action installs a slim host toolchain; caching it instead is to be measured on a test branch before the choice is final (RQ-69). 6d: checkouts stay shallow, no step reads history (RQ-74). Added beyond the Work list: `cargo xtask ci release-load`, and a `tag` job that fails a wrong release tag before the builds. `git push --no-verify` also skips the LFS upload; the verify skill says so. Local evidence above; no CI run yet.
 - 2026-12-04 — The user: "commit and push it, and install the hook". Claude Sonnet 5.5 installed it with `cargo xtask hooks` in the shared working copy (every session's pushes now run its checks), then committed and pushed its own files.
+- 2026-12-04 — Claude Sonnet 5.5: pushed `7104b91`; all three push runs pass (Evidence). Checkout ticked on RQ-74, the hook on its local and real-push evidence.
+- 2026-12-04 — The user: "Start both runs". Claude Sonnet 5.5 started the GPU run and `deny.yml`; both pass (Evidence).
+- 2026-12-04 — The user: "Start all three". Both `os=all` runs and the release dry run pass (Evidence). Claude Sonnet 5.5 then deleted the 28 superseded cache entries, as approved in the briefing (default 12).
+- 2026-12-04 — The user: "Yes, open test PR", then "Read results". Claude Sonnet 5.5 recorded rheo#1, closed it, deleted its branch and two temporary caches, and made the toolchain action cache the toolchain on Linux (faster than the slim install).
+- 2026-12-04 — The user: "commit and push it". Claude Sonnet 5.5 committed the toolchain cache and the evidence so far.

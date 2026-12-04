@@ -66,7 +66,7 @@ godot-rheo/
 ├── .github/
 │   ├── actions/setup-godot/action.yml      pinned Godot 4.7.2, DD3D telemetry opt-out, switches the godot_mcp addon off in the checkout
 │   ├── actions/rust-cache/action.yml       restore/save of the Cargo registry, git and build folders (never target/ itself), keyed by entry name, OS image, arch, toolchain, lock and manifests; only main saves and deletes the superseded entries (actions/cache@v6, RQ-69)
-│   ├── actions/rust-toolchain/action.yml   the pinned toolchain for CI, host target with clippy and rustfmt only
+│   ├── actions/rust-toolchain/action.yml   the pinned toolchain for CI, host target with clippy and rustfmt only; cached on Linux (only main saves)
 │   ├── actions/lavapipe-tests/action.yml   kernel + image tests on Linux software Vulkan in docker/linux.Dockerfile, by hand only (TQ-30)
 │   └── workflows/
 │       ├── rust.yml                fmt, clippy (debug + release variant), nextest, doctests, xtask check, cargo-deny bans/licences/sources; saves the Linux cache (push and PR on Linux; by hand with `os`, RQ-67)
