@@ -127,6 +127,7 @@ How it runs:
 - Reports go to `$RHEO_GPU_OUT`, which defaults to `$TMPDIR/rheo-gpu`.
 - `--bless` copies only `*.lavapipe.png` back to `tests/gpu/reference/`.
 - CI builds the same image and runs the same entry point, **only by hand** (TQ-30): `gh workflow run godot.yml -f gpu=true`, and in a release dry run (`.github/actions/lavapipe-tests`). No push runs a shader, so run the GPU tests yourself after changing one.
+- The first manual CI run, [47314313287](https://github.com/dgtlkitchen/rheo/actions/runs/47314313287) (2026-12-04, commit `7104b91`): 3 tests, 0 failures. The job took 290 s without a cache entry of its own, 59 s of it building the image.
 
 ## Adding a test
 
