@@ -38,3 +38,4 @@ mod wt097_planted {
         assert_eq!(1 + 1, 3, "WT-097 planted failure");
     }
 }
+// WT-097: a newer push, which must cancel the runs of the one before.
