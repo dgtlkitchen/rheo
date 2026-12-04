@@ -114,6 +114,7 @@ A task session does not edit anything until the user has approved its User Brief
 ## Commands
 
 ```sh
+cargo xtask hooks                                  # once: install the pre-push hook
 cargo xtask locked build -- cargo xtask build      # librheo -> addons/rheo/bin/debug/
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace --no-tests=pass

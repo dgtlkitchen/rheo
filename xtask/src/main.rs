@@ -6,10 +6,12 @@ mod bench;
 mod build;
 mod catalogue;
 mod check;
+mod ci;
 mod generate;
 mod godot;
 mod gpu_test;
 mod hash;
+mod hooks;
 mod locked;
 mod new_example;
 mod ovcd_dump;
@@ -104,6 +106,16 @@ enum Command {
         /// One check, or `all` for these plus fmt, clippy, deny and gdtoolkit.
         which: Option<check::Which>,
     },
+    /// The steps CI runs, the timing audit and the manual runs (RQ-72).
+    Ci {
+        #[command(subcommand)]
+        job: ci::Job,
+    },
+    /// Install the versioned git hooks, or with `pre-push` run that hook's checks (RQ-73).
+    Hooks {
+        #[command(subcommand)]
+        action: Option<hooks::Action>,
+    },
     /// Generate committed assets.
     Gen,
     /// Scaffold an example scene and its docs page.
@@ -147,6 +159,8 @@ fn main() -> std::process::ExitCode {
         Command::Hash { check } => hash::run(&root, check),
         Command::Package { from } => package::run(&root, from.as_deref()),
         Command::Check { which } => check::run(&root, which),
+        Command::Ci { job } => ci::run(&root, job),
+        Command::Hooks { action } => hooks::run(&root, action),
         Command::GpuTest {
             suite,
             driver,

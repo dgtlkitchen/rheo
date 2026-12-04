@@ -36,3 +36,4 @@ Prove the core gives the same result on every platform the game ships on.
 - 2026-12-03 — Technical edits after interview 23 (TQ-10): headless scope.
 - 2026-12-03 — Edits after interview 24 (RQ-15).
 - 2026-12-03 — Interview 24 R4 (RQ-49, RQ-50): golden state hashes key on (seed, day, time_of_day_ms); `RheoState.checksum()` is the small hash call.
+- 2026-12-04 — Interview 24 R8 (RQ-67): CI runs on Linux on every push; Windows and macOS only by hand (`cargo xtask ci dispatch --os all`). "CI is green on all runners" is shown with such a run. No hosted macOS x64 runner is set up.

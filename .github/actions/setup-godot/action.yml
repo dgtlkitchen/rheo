@@ -1,6 +1,6 @@
 # Installs the pinned official Godot release for the runner's OS (Linux x86_64, macOS universal, Windows x64),
 # cached and checksum checked, and sets GODOT to its path. Switches the Godot MCP dev addon off in the
-# checkout. Used by godot.yml and release.yml.
+# checkout. Used by godot.yml and release.yml. Only `main` saves the download in the cache.
 # Needs the repository checked out first.
 # This is the only place the Godot version is pinned. Bump it deliberately, in its own change.
 name: setup-godot
@@ -46,7 +46,7 @@ runs:
           echo "GODOT=$godot"
         } >> "$GITHUB_ENV"
 
-    - uses: actions/cache@v4
+    - uses: actions/cache/restore@v6
       id: godot-cache
       with:
         path: ${{ runner.temp }}/godot
@@ -71,6 +71,12 @@ runs:
           mv "$GODOT_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$GODOT"
         fi
         chmod +x "$GODOT"
+
+    - uses: actions/cache/save@v6
+      if: steps.godot-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      with:
+        path: ${{ runner.temp }}/godot
+        key: ${{ steps.godot-cache.outputs.cache-primary-key }}
 
     # The Debug Draw 3D editor library (addons/debug_draw_3d) sends usage data unless this per-user editor
     # setting is 2 ("Refuse to share data"). Written before Godot first runs. Not verified on CI runners:

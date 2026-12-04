@@ -1,0 +1,21 @@
+# Installs the toolchain pinned in rust-toolchain.toml for a CI job: the host target with clippy and
+# rustfmt only. The file's other targets, rust-src and rust-analyzer are for development and
+# releases. RUSTUP_TOOLCHAIN keeps rustup from installing them when cargo first runs.
+# Needs the repository checked out first.
+name: rust-toolchain
+description: Install the pinned Rust toolchain, host only.
+
+runs:
+  using: composite
+  steps:
+    - name: Install the pinned toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        version=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+        if [ -z "$version" ]; then
+          echo "::error::no channel in rust-toolchain.toml"
+          exit 1
+        fi
+        rustup toolchain install "$version" --profile minimal --component clippy,rustfmt --no-self-update
+        echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"

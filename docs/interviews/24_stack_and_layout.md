@@ -590,3 +590,29 @@ Agreed:
 - **RQ-66** Any main or task session edits hot files itself, with small targeted edits. It messages the other session or the orchestrator itself only when its edit would overwrite or conflict with another session's uncommitted change. Revises the last sentence of RQ-61.
 
 Applied edits: `AGENTS.md`.
+
+## Revision R8: the CI overhaul (WT-097, 2026-12-04)
+
+Discussed with the user in the orchestrator session (quoted in [WT-097](../plans/tasks/WT-097-ci-overhaul.md)); the open points were put as twelve defaults in the WT-097 User Briefing and answered "Approve all defaults".
+
+Facts used [2026-12-04]: seven workflows ran four jobs on every push and pull request. A Linux push took about 2 minutes. The Actions cache held 5.0 GB in 31 to 35 entries, with superseded entries kept. Standard runners cost nothing on this public repository (0 billable ms). In a scratch build folder, `cargo build -p rheo -p rheo_itest` after the rust job's commands recompiled only `libc`, `thiserror`, `cpufeatures`, `sha2` and Rheo's own crates [M1]. `xtask check` reads some files under `docs/`. Git LFS owns `.git/hooks/pre-push`. Only cargo-deny enforces the `godot` wrappers ban (RQ-43).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R8.1 | Which workflows, and where do Windows and macOS run? | — | — | "I like the split workflows but we need to handle caching better." "I like the os choice, that makes it simpler." "We CANNOT run mac and windows on every push, that is extremely worthless. We should run cross-os checks only on huge milestones." |
+| R8.2 | A release without a release? | — | — | "I like the release dry run as well." |
+| R8.3 | Caching and the pinned image | — | — | "yes, the docker build can share the linux cache" and "I like the pinned linux image", then the fastest flow accepted: `godot` beside `rust`, the image only for GPU runs |
+| R8.4 | How often does cargo-deny run? | Every push; weekly | Weekly for advisories only (briefing default 2) | "We have little to no security dangers so weekly is fine." then "Approve all defaults" |
+| R8.5 | The twelve defaults of the briefing (docs skip, cargo-deny split, toolchain, lavapipe cache, GPU input, Docker actions, concurrency, pre-push hook, checkout, `xtask ci`, dispatch helper, old caches) and the action versions | As briefed | As briefed | "Approve all defaults" |
+
+**Agreed:**
+- **RQ-67** The workflows are `lint`, `rust`, `godot`, `release` and the weekly `deny`. Pushes to `main` and pull requests run `lint`, `rust` and `godot` on Linux. Windows and macOS run only by hand, through the `os` input (`linux`, `windows`, `macos`, `all`) of `rust` and `godot`, and in `release`. `windows.yml`, `macos.yml` and `gpu-lavapipe.yml` are removed. Fat-LTO builds and release-profile tests stay in `release.yml`, which gains `dry_run`: it builds and tests without a tag or a release. Replaces RQ-42.
+- **RQ-68** A change that touches only documents nothing checks starts no build workflow. A file `xtask check` reads, and anything under `.github/`, never counts as such a document; an xtask test enforces this. A newer push cancels the older run of the same branch; manual runs are never cancelled.
+- **RQ-69** `rust` and `godot` start together and share one Linux debug cache: `rust` saves it, `godot` restores it. Only `main` saves, and a save deletes the older entries of the same job and OS. The toolchain is cached or installed slim, whichever measures faster. The lavapipe run shares the downloaded crates and keeps a build entry of its own.
+- **RQ-70** `cargo deny check bans licenses sources` runs in `rust` on Linux; `advisories` run weekly in `deny.yml`, which can also be started by hand.
+- **RQ-71** `actions/cache` (with `restore` and `save`) moves to `@v6`; the GPU steps use `actions/checkout@v7` and `actions/upload-artifact@v7`; `docker/setup-buildx-action` and `docker/build-push-action` are removed in favour of `docker compose build`. Extends RQ-46.
+- **RQ-72** CI steps are `cargo xtask ci …` commands that also run on a developer's machine, except `lint`, which stays plain shell. `cargo xtask ci audit` reports run timings, and `cargo xtask ci dispatch` starts the manual runs.
+- **RQ-73** A versioned pre-push hook (`.githooks/pre-push`, installed by `cargo xtask hooks`) runs `cargo fmt --check`, clippy, `cargo xtask check` and gdlint/gdformat on changed `.gd` files, then `git lfs pre-push`. It checks the working tree.
+- **RQ-74** Checkouts stay shallow: no CI step reads git history. Git LFS files are fetched only by jobs that load them.
+
+Applied edits: `.github/**`; `.githooks/pre-push`; `xtask/src/`; `docs/plans/repository_layout.md`, `technical_spec.md` §2.5 and §12, `README.md`; `docs/gpu_tests.md`; `.claude/skills/rheo-verify/SKILL.md` and `rheo-gpu/SKILL.md`; `AGENTS.md`; tasks WT-097 and WT-003 (Log line).

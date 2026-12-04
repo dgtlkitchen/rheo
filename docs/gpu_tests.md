@@ -1,6 +1,6 @@
 # GPU tests and the evidence protocol
 
-How Rheo checks its GPU code, and how a task records a GPU result (WT-079; technical spec §12; TQ-03, TQ-05, TQ-07, TQ-21).
+How Rheo checks its GPU code, and how a task records a GPU result (WT-079; technical spec §12; TQ-03, TQ-05, TQ-07, TQ-21, TQ-30).
 
 Headless Godot has no rendering device (spec E13). Kernel tests, image tests and cost runs therefore need a window and a GPU: the Apple Silicon Mac (TQ-03), or Linux on Mesa's lavapipe software Vulkan for correctness only (TQ-21).
 
@@ -126,7 +126,7 @@ How it runs:
 - The repository is mounted read-only and copied inside the container. The container never writes the host's `.godot/`, `target/` or libraries.
 - Reports go to `$RHEO_GPU_OUT`, which defaults to `$TMPDIR/rheo-gpu`.
 - `--bless` copies only `*.lavapipe.png` back to `tests/gpu/reference/`.
-- The CI job `gpu-lavapipe.yml` builds the same image and runs the same entry point.
+- CI builds the same image and runs the same entry point, **only by hand** (TQ-30): `gh workflow run godot.yml -f gpu=true`, and in a release dry run (`.github/actions/lavapipe-tests`). No push runs a shader, so run the GPU tests yourself after changing one.
 
 ## Adding a test
 

@@ -15,7 +15,7 @@ Run what covers your change: the table says which. Report each command you ran w
 | Shaders, `.glsl`, `.gdshader` | 6, 7; GPU tests (9) if behaviour changed |
 | GDScript (`plugin.gd`, examples, tests) | 5, 7, 8 |
 | `Cargo.toml` / dependencies | 1, 2, 4 (including `cargo xtask check crates`) |
-| `.github/workflows/` | `actionlint` on the changed files |
+| `.github/` | `actionlint`; 3 (the skip-rule tests read the workflows) |
 | Docs only | none; check links and ids by reading |
 
 ```sh
@@ -33,6 +33,10 @@ cargo xtask check
 
 # 4. Advisories, licences, bans, sources (cargo-deny 0.22.3; nextest is 0.9.152)
 cargo deny check
+
+# 1 to 3 and the per-push part of 4 as CI runs them; 7 and 8 likewise (they take the locks)
+cargo xtask ci rust
+cargo xtask ci godot
 
 # 5. GDScript (our files only; dev addons excluded), gdtoolkit 4.3.3
 gdformat --check $(git ls-files -co --exclude-standard -- '*.gd' ':!addons/debug_draw_3d' ':!addons/godot_mcp')
@@ -55,7 +59,7 @@ cargo xtask locked gpu -- cargo xtask locked godot -- sh -c 'godot --headless --
 # 9. GPU tests: windowed, see the rheo-gpu skill and docs/gpu_tests.md
 cargo xtask locked gpu -- cargo xtask gpu-test                       # kernels + images on Metal
 cargo xtask locked gpu -- cargo xtask bench                          # cost runs: MoltenVK by default on macOS until Godot 4.8 (TQ-26)
-docker compose -f docker/compose.yaml run --rm linux-gpu-test        # Linux lavapipe, same as CI gpu-lavapipe.yml
+docker compose -f docker/compose.yaml run --rm linux-gpu-test        # Linux lavapipe, same as CI's manual `gpu` run
 ```
 
 Notes:
@@ -63,8 +67,9 @@ Notes:
 - **Library names:** on Linux the itest library is `librheo_itest.so`, on Windows `rheo_itest.dll`.
 - **Stubs:** `cargo xtask test` and `gen` are stubs. Use the commands above for tests.
 - **Examples:** `cargo xtask new-example EX-nnn` scaffolds a scene and its docs page; `cargo xtask check` includes `check examples`.
-- **CI:** pushes and pull requests run `rust.yml`, `godot.yml`, `lint.yml` and `gpu-lavapipe.yml` on Linux, debug only. Windows and macOS run only by hand: `gh workflow run windows.yml`, `gh workflow run macos.yml`.
-- **Before a release** (a manual step, never automated CI): the release-profile tests and fat-LTO libraries. `gh workflow run release.yml -f tag=v<version>` runs them on all three platforms and makes a draft release. By hand on one machine:
+- **CI:** pushes to `main` and pull requests run `lint.yml`, `rust.yml` and `godot.yml` on Linux, debug only; a push of unchecked documents only runs nothing (`paths-ignore`). By hand: `cargo xtask ci dispatch --os all [--gpu]` (Windows, macOS, lavapipe). `deny.yml` checks advisories weekly. `cargo xtask ci audit` shows where runs spend their time.
+- **Pre-push hook:** `cargo xtask hooks` installs it (once per clone). It checks the working tree, including other sessions' unfinished work; `git push --no-verify` skips it, Git LFS upload included, so after that run `git lfs push origin main`.
+- **Before a release** (a manual step, never automated CI): the release-profile tests and fat-LTO libraries. `gh workflow run release.yml -f tag=v<version>` runs them on all three platforms and makes a draft release; `-f dry_run=true` instead builds and tests the same, GPU tests included, and creates nothing. By hand on one machine:
   ```sh
   cargo nextest run --workspace --release --no-tests=pass
   cargo xtask package                  # this platform's libraries -> target/package/libs/

@@ -5,7 +5,7 @@ description: Rheo's GPU side - the RenderingDevice frame driver in Rust (rheo::g
 
 # Rheo GPU
 
-Spec §1 (engine facts E1 to E19), §5 (field), §6 (clouds), §5.11 (budgets), §12 (tests). Decisions TQ-01 to TQ-03, TQ-05, TQ-16 to TQ-18, TQ-21, RQ-10, RQ-30.
+Spec §1 (engine facts E1 to E19), §5 (field), §6 (clouds), §5.11 (budgets), §12 (tests). Decisions TQ-01 to TQ-03, TQ-05, TQ-16 to TQ-18, TQ-21, TQ-30, RQ-10, RQ-30.
 
 ## Threads and devices
 
@@ -43,7 +43,7 @@ cargo xtask locked godot -- godot --headless --path . --import
 
 ## GPU tests and evidence
 
-- **Headless Godot has no rendering device** (E13). Kernel, image and cost tests need a window and a GPU: the Mac (Metal), or Linux CI on lavapipe for correctness only (TQ-21). Run them under the `gpu` lock:
+- **Headless Godot has no rendering device** (E13). Kernel, image and cost tests need a window and a GPU: the Mac (Metal), or Linux on lavapipe for correctness only (TQ-21). No push runs them: CI runs lavapipe only by hand (`gh workflow run godot.yml -f gpu=true`, TQ-30), so run the GPU tests yourself after changing a kernel or shader. Run them under the `gpu` lock:
   ```sh
   cargo xtask locked gpu -- cargo xtask gpu-test
   ```

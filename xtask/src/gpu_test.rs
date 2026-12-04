@@ -174,7 +174,7 @@ fn commit(root: &Path) -> String {
 }
 
 /// The platform's file name of a cdylib.
-fn library_file(name: &str) -> String {
+pub fn library_file(name: &str) -> String {
     if cfg!(target_os = "windows") {
         format!("{name}.dll")
     } else if cfg!(target_os = "macos") {
@@ -215,7 +215,7 @@ fn build_itest(root: &Path) -> Result<PathBuf, String> {
 }
 
 /// Copies the `rheo_itest` library to `tests/itest/bin/`, replacing the file (see `build.rs`).
-fn install_itest(root: &Path, from: &Path) -> Result<(), String> {
+pub fn install_itest(root: &Path, from: &Path) -> Result<(), String> {
     let dir = root.join("tests/itest/bin");
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let to = dir.join(library_file("rheo_itest"));
