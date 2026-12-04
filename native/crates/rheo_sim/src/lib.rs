@@ -30,3 +30,11 @@ pub mod math;
 pub mod rng;
 pub mod rules;
 pub mod units;
+
+#[cfg(test)]
+mod wt097_planted {
+    #[test]
+    fn planted_failure() {
+        assert_eq!(1 + 1, 3, "WT-097 planted failure");
+    }
+}

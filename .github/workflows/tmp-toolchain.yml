@@ -1,0 +1,54 @@
+# Temporary (WT-097 test pull request, never merged): the slim toolchain install against restoring
+# the same toolchain from the cache.
+name: tmp-toolchain
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  FILES: |
+    ~/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu
+    ~/.rustup/update-hashes
+
+jobs:
+  slim:
+    strategy:
+      matrix:
+        n: [1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain, installed
+        uses: ./.github/actions/rust-toolchain
+
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust-toolchain
+      - name: Save the toolchain
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.FILES }}
+          key: tmp-toolchain-${{ github.run_id }}
+
+  cached:
+    needs: seed
+    strategy:
+      matrix:
+        n: [1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain, restored
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.FILES }}
+          key: tmp-toolchain-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Toolchain, confirmed
+        uses: ./.github/actions/rust-toolchain
+      - run: cargo --version && cargo clippy --version
