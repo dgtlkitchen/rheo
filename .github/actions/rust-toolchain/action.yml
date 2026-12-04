@@ -1,6 +1,10 @@
 # Installs the toolchain pinned in rust-toolchain.toml for a CI job: the host target with clippy and
 # rustfmt only. The file's other targets, rust-src and rust-analyzer are for development and
 # releases. RUSTUP_TOOLCHAIN keeps rustup from installing them when cargo first runs.
+#
+# On Linux the installed toolchain is cached, because restoring it measured faster than installing
+# it (about 3.5 s against 9 s, WT-097). Only `main` saves. Windows and macOS runs are rare and
+# started by hand, so they install it every time.
 # Needs the repository checked out first.
 name: rust-toolchain
 description: Install the pinned Rust toolchain, host only.
@@ -8,7 +12,8 @@ description: Install the pinned Rust toolchain, host only.
 runs:
   using: composite
   steps:
-    - name: Install the pinned toolchain
+    - name: Read the pinned version
+      id: pin
       shell: bash
       run: |
         set -euo pipefail
@@ -17,5 +22,35 @@ runs:
           echo "::error::no channel in rust-toolchain.toml"
           exit 1
         fi
-        rustup toolchain install "$version" --profile minimal --component clippy,rustfmt --no-self-update
-        echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        # ImageOS tells runner images apart that share runner.os.
+        echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the toolchain
+      id: restore
+      if: runner.os == 'Linux'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.rustup/toolchains/${{ steps.pin.outputs.version }}-*
+          ~/.rustup/update-hashes
+        key: toolchain-v1-${{ steps.pin.outputs.version }}-${{ runner.os }}-${{ steps.pin.outputs.image }}-${{ runner.arch }}-${{ hashFiles('.github/actions/rust-toolchain/action.yml') }}
+
+    # After a restore this only confirms what is there.
+    - name: Install the pinned toolchain
+      shell: bash
+      env:
+        VERSION: ${{ steps.pin.outputs.version }}
+      run: |
+        set -euo pipefail
+        rustup toolchain install "$VERSION" --profile minimal --component clippy,rustfmt --no-self-update
+        echo "RUSTUP_TOOLCHAIN=$VERSION" >> "$GITHUB_ENV"
+
+    - name: Save the toolchain
+      if: runner.os == 'Linux' && steps.restore.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ~/.rustup/toolchains/${{ steps.pin.outputs.version }}-*
+          ~/.rustup/update-hashes
+        key: ${{ steps.restore.outputs.cache-primary-key }}
