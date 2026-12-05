@@ -1,0 +1,168 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://examples/1000_tools/ex_1005_your_own_rule.gd" id="1"]
+[ext_resource type="Material" path="res://examples/shared/placeholder_materials.tres" id="2"]
+
+[sub_resource type="Environment" id="Environment_sky"]
+background_mode = 1
+background_color = Color(0.32, 0.42, 0.55, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.6, 0.65, 1)
+
+[sub_resource type="Curve3D" id="Curve3D_camera"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -3, 2.6, 7.5, 0, 0, 0, 0, 0, 0, 0, 2.2, 8, 0, 0, 0, 0, 0, 0, 3, 2.6, 7.5),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxShape3D" id="BoxShape_ground"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+size = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape_crate"]
+size = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="SphereShape3D" id="SphereShape_ball"]
+radius = 0.35
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_column"]
+top_radius = 1.5
+bottom_radius = 1.5
+height = 4.0
+
+[sub_resource type="StandardMaterial3D" id="Material_column"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.55, 0.8, 1, 0.18)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ball"]
+radius = 0.35
+height = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Material_crate"]
+albedo_color = Color(0.8, 0.38, 0.24, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_ball"]
+albedo_color = Color(0.3, 0.68, 0.42, 1)
+
+[node name="Ex1005YourOwnRule" type="Node3D"]
+script = ExtResource("1")
+example_id = "EX-1005"
+title = "Your own rule"
+camera_target = Vector3(0, 1.5, 0)
+
+[node name="RheoRig" type="RheoRig" parent="."]
+seed = 1
+time_of_day_ms = 43200000
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 5, 0)
+
+[node name="CameraPath" type="Path3D" parent="."]
+curve = SubResource("Curve3D_camera")
+
+[node name="Follow" type="PathFollow3D" parent="CameraPath"]
+rotation_mode = 0
+loop = false
+
+[node name="Camera3D" type="Camera3D" parent="CameraPath/Follow"]
+current = true
+fov = 60.0
+
+[node name="RheoPhysics" type="RheoPhysics" parent="."]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("BoxMesh_ground")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("BoxShape_ground")
+
+[node name="Column" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_column")
+surface_material_override/0 = SubResource("Material_column")
+
+[node name="Bodies" type="Node3D" parent="."]
+
+[node name="Crate1" type="RigidBody3D" parent="Bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.3, 0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Bodies/Crate1"]
+mesh = SubResource("BoxMesh_crate")
+surface_material_override/0 = SubResource("Material_crate")
+
+[node name="Shape" type="CollisionShape3D" parent="Bodies/Crate1"]
+shape = SubResource("BoxShape_crate")
+
+[node name="Ball1" type="RigidBody3D" parent="Bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.35, -0.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Bodies/Ball1"]
+mesh = SubResource("SphereMesh_ball")
+surface_material_override/0 = SubResource("Material_ball")
+
+[node name="Shape" type="CollisionShape3D" parent="Bodies/Ball1"]
+shape = SubResource("SphereShape_ball")
+
+[node name="Crate2" type="RigidBody3D" parent="Bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, 0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Bodies/Crate2"]
+mesh = SubResource("BoxMesh_crate")
+surface_material_override/0 = SubResource("Material_crate")
+
+[node name="Shape" type="CollisionShape3D" parent="Bodies/Crate2"]
+shape = SubResource("BoxShape_crate")
+
+[node name="Ball2" type="RigidBody3D" parent="Bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.35, 0.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Bodies/Ball2"]
+mesh = SubResource("SphereMesh_ball")
+surface_material_override/0 = SubResource("Material_ball")
+
+[node name="Shape" type="CollisionShape3D" parent="Bodies/Ball2"]
+shape = SubResource("SphereShape_ball")
+
+[node name="Crate3" type="RigidBody3D" parent="Bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 0.3, -0.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Bodies/Crate3"]
+mesh = SubResource("BoxMesh_crate")
+surface_material_override/0 = SubResource("Material_crate")
+
+[node name="Shape" type="CollisionShape3D" parent="Bodies/Crate3"]
+shape = SubResource("BoxShape_crate")
+
+[node name="Card" type="CanvasLayer" parent="."]
+
+[node name="TitleCard" type="Label" parent="Card"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -52.0
+offset_right = -12.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+vertical_alignment = 2
+autowrap_mode = 3
+text = "EX-1005 · Your own rule"

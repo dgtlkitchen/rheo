@@ -1,5 +1,6 @@
 //! Unit newtypes (spec §3 rule 1, RQ-18, RQ-54): `Mm`, `MmPerTick`, `Tick`, `WorldMs`, `Q16`,
-//! `Q14`, `CentiC`, `Turn16`, `Dir8`, `BodyId`, `OwnerId`. Conversions go through
+//! `Q14`, `CentiC`, `Turn16`, `Dir8`, `BodyId`, `OwnerId`, and for bodies `Mm3`, `Grams`, `GMmPerTick`,
+//! `TurnPerTick`, `AngImpulse` (RQ-76). Conversions go through
 //! `From`/`TryFrom` only.
 //!
 //! The frozen unit names are listed in `frozen_names.toml` under `[frozen.units]`.
@@ -137,6 +138,28 @@ pub struct BodyId(pub u32);
 /// The stable id of a world event's owner (a player id, spec §9).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OwnerId(pub u32);
+
+/// A volume in cubic millimetres: a proxy point's share of a body's volume (spec §8.2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Mm3(pub i64);
+
+/// A mass in grams (RQ-76).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Grams(pub i64);
+
+/// A linear impulse in gram millimetres per tick: a mass in grams times a change of velocity in
+/// mm per tick (RQ-76).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct GMmPerTick(pub i64);
+
+/// An angular velocity in 1/65536 of a turn per tick (RQ-76). Signed, unlike [`Turn16`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TurnPerTick(pub i32);
+
+/// An angular impulse in g·mm²·(1/65536 turn) per tick: a moment of inertia times a change of
+/// [`TurnPerTick`] (RQ-76).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AngImpulse(pub i64);
 
 #[cfg(test)]
 mod tests {

@@ -617,6 +617,33 @@ Facts used [2026-12-04]: seven workflows ran four jobs on every push and pull re
 
 Applied edits: `.github/**`; `.githooks/pre-push`; `xtask/src/`; `docs/plans/repository_layout.md`, `technical_spec.md` §2.5 and §12, `README.md`; `docs/gpu_tests.md`; `.claude/skills/rheo-verify/SKILL.md` and `rheo-gpu/SKILL.md`; `AGENTS.md`; tasks WT-097 and WT-003 (Log line).
 
+## Revision R9: the physics adapter's units, stand-in rule and event table (WT-084, 2026-12-04)
+
+Asked in the WT-084 User Briefing, after the task session found that no plugin rule exists yet (WT-085 to WT-088 all depend on WT-084).
+
+Facts used [2026-12-04]: WT-085 to WT-088 depend on WT-084, so no plugin rule can produce an impulse or an event while WT-084 is built; three of its Done-when items need one. Spec §3 and `[frozen.units]` name no unit for mass or impulse. `rheo_sim::math::trig` and `math::ivec` are one-line stubs, and no task builds them. `rheo::physics` may reference only `rheo_sim` (spec §2.1), while `RheoDisturbers` lives in `rig`. Spec §2.3 `RheoEvents` has a `flags` field where §8.2 `RheoEnvEvents` has the body id. `RheoData` (WT-077) already loads `.ovcd` files.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R9.1 | What produces impulses and events before WT-085? | A stand-in rule in `rheo_sim`, off by default, shipped; the same behind a cargo feature | Shipped, off by default | "Yes, as recommended" |
+| R9.2 | Units of mass and impulse? | grams, g·mm/tick and g·mm²·turn16/tick; a Q16 change of velocity | grams and g·mm/tick | "Yes, as recommended" |
+| R9.3 | How is orientation quantised? | A Q16 basis plus angular velocity in 1/65536 turn per tick; build the trig table here | Q16 basis | "Yes, as recommended" |
+| R9.4 | Event layout and the v1 kind table? | §8.2 layout, all six kinds reserved now; only the kinds emitted | §8.2, all six | "Yes, as recommended" |
+| R9.5 | What does "loaded through `data_load.rs`" mean? | `RheoPhysics.load_data` hands a decoded kind to its rule slot; only a pointer to WT-077 | `load_data` | "Yes, as recommended" |
+| R9.6 | Disturbers? | Raw §2.3 arrays that `rig` wraps; a `RheoDisturbers` from `physics` | Raw arrays | "Yes, as recommended" |
+
+Reading: the adapter and the rule framework are built and proven now with one stand-in rule; the real rules plug into fixed slots later without changing the API.
+
+Agreed:
+- **RQ-75** `rheo_sim::rules::test_box` is a stand-in plugin rule: an axis-aligned box in mm that gives every body whose origin is inside a constant integer impulse each step and emits `test_box` events on entry and exit. It is off until `RheoPhysics.set_test_box` switches it on, runs first in the fixed order, and ships in every library.
+- **RQ-76** Mass is quantised to grams (`Grams`), a proxy point's volume is in mm³ (`Mm3`), linear impulses are g·mm per tick (`GMmPerTick`), angular impulses g·mm²·(1/65536 turn) per tick (`AngImpulse`), and angular velocity is 1/65536 turn per tick (`TurnPerTick`). Each body gets at most one linear (`body_apply_central_impulse`) and one angular (`body_apply_torque_impulse`) impulse per step.
+- **RQ-77** A body's orientation is quantised to a Q16 3×3 basis; proxy points are rotated with it in integers. This revises the "1/65536 turn" of spec §8.2 for orientation; angular velocity keeps it.
+- **RQ-78** `RheoEnvEvents` uses the spec §8.2 layout (tick, kind, event id, body id, owner id, size class, two parameters), event schema version 1. Kind codes: `surface_crossed` 1, `ignited` 2, `extinguished` 3, `valve_changed` 4, `spill_started` 5, `burn_exposure` 6, `test_box` 7; 0 is invalid; codes from 65536 are the game's. Custom rules add events through the batch they are handed.
+- **RQ-79** `RheoPhysics.load_data(folder, file)` decodes an `.ovcd` file through `rheo_sim::data` and hands the kind to its rule slot; until WT-085 to WT-088 fill the slots it refuses each kind with a message naming the task.
+- **RQ-80** `RheoPhysics.get_disturbers()` and `get_disturber_owners()` return the raw spec §2.3 arrays; `rig` wraps them in `RheoDisturbers`.
+
+Applied edits: `docs/plans/technical_spec.md` §3 and §8.2; `frozen_names.toml` (`[provisional.event_kinds]`, `[provisional.units]`); `docs/plans/README.md` (pending game-plan revisions from interview 24); task WT-084. `Mm3` was added to RQ-76 while building: the proxy volume the spec already names needed a unit newtype (spec §3, RQ-18).
+
 ## Revision R10: gdext's `experimental-threads` feature (WT-078, 2026-12-04)
 
 Asked in the WT-078 session, after the task session measured how the render thread behaves.

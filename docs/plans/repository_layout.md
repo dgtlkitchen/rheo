@@ -179,14 +179,15 @@ godot-rheo/
 │       │   │   ├── data/kind.rs        Kind, Version, Unit codes, KindCodec, Visit
 │       │   │   ├── data/kinds.rs       shared field helpers, AnyKind
 │       │   │   ├── data/kinds/wvol.rs  fcon.rs  spil.rs  fire.rs  spot.rs  grnd.rs
-│       │   │   ├── rules.rs            Rule trait, fixed order
-│       │   │   ├── rules/body.rs       QuantBody, Proxy
-│       │   │   ├── rules/registry.rs
-│       │   │   ├── rules/step.rs
+│       │   │   ├── rules.rs            Rule trait, RuleId and the fixed order (WT-084)
+│       │   │   ├── rules/body.rs       QuantBody, Proxy, Basis16 (Q16 orientation, RQ-77), packed layouts
+│       │   │   ├── rules/registry.rs   bodies by stable id; the cap keeps the lowest ids
+│       │   │   ├── rules/step.rs       World: begin, finish, state, load (RQ-79)
 │       │   │   ├── rules/impulse.rs
-│       │   │   ├── rules/events.rs     EnvEvent, kind table v1
-│       │   │   ├── rules/env_state.rs
+│       │   │   ├── rules/events.rs     EnvEvent, kind table v1 (RQ-78)
+│       │   │   ├── rules/env_state.rs  packed state: header, core section, one section per rule
 │       │   │   ├── rules/caps.rs
+│       │   │   ├── rules/test_box.rs   the stand-in rule (RQ-75, WT-084)
 │       │   │   ├── rules/water_volume.rs
 │       │   │   ├── rules/force_cone.rs
 │       │   │   ├── rules/spill.rs
@@ -198,6 +199,7 @@ godot-rheo/
 │       │   │   ├── math_vectors.rs     rng_vectors.rs     container_roundtrip.rs
 │       │   │   ├── rules_water_volume.rs  rules_force_cone.rs  rules_spill.rs
 │       │   │   ├── rules_valve.rs      rules_fire.rs      determinism.rs
+│       │   │   ├── rules_step.rs       one step: the fixed order, events, the event cap, state round trip (WT-084)
 │       │   │   ├── hash_properties.rs  SHA-256 proptest and insta snapshot (WT-090)
 │       │   │   ├── schedule_year.rs    a simulated year: shares per weather type, no forbidden jump; prints the table (WT-010)
 │       │   │   ├── forecast_exact.rs   the forecast for the next hour against every tick (WT-010)
@@ -273,10 +275,10 @@ godot-rheo/
 │       │       ├── weather.rs          RheoWeather (stage 2)
 │       │       ├── weather/precipitation.rs  cover.rs  wind.rs  wetness.rs
 │       │       ├── weather/frost.rs  lightning.rs  audio.rs  tracks.rs
-│       │       ├── physics.rs          RheoPhysics
+│       │       ├── physics.rs          RheoPhysics (WT-084)
 │       │       ├── physics/bodies.rs  quantise.rs  step.rs  apply.rs
-│       │       ├── physics/env_events.rs  queries.rs  state_io.rs
-│       │       ├── physics/custom_rules.rs  disturbers.rs  data_load.rs (RheoData, RQ-55)
+│       │       ├── physics/env_events.rs (RheoEnvEvents)  queries.rs  state_io.rs
+│       │       ├── physics/custom_rules.rs  disturbers.rs  data_load.rs (RheoData, RQ-55; RheoPhysics.load_data, RQ-79)
 │       │       ├── rig.rs              RheoRig (tool class; seed, day, time, weather, cover, wind, tier saved as authored start)
 │       │       ├── rig/node.rs  module.rs  children.rs  clock_input.rs  views.rs
 │       │       ├── rig/batches.rs  history.rs  cues.rs  autoload.rs
@@ -347,7 +349,8 @@ godot-rheo/
 │   ├── 700_snow_sand/.gitkeep
 │   ├── 800_steam_smoke_dust/.gitkeep
 │   ├── 900_fire/.gitkeep
-│   └── 1000_tools/.gitkeep
+│   ├── 1000_tools/ex_1005_your_own_rule.tscn  .gd   a custom rule through RheoPhysics (WT-084)
+│   └── 1000_tools/updraft_rule.gd      EX-1005's rule: an integer updraft column
 │
 ├── tests/
 │   ├── itest/runner.tscn  runner.gd  rheo_itest.gdextension   headless tests: rheo_itest, then every test_*.gd (RQ-28, RQ-60)
@@ -392,7 +395,7 @@ godot-rheo/
 │   ├── rust_style.md               code rules of RQ-16, RQ-18, RQ-19
 │   ├── gpu_tests.md                GPU tests and the evidence protocol (WT-079)
 │   ├── examples/_template.md
-│   ├── examples/EX-101.md  EX-102.md
+│   ├── examples/EX-101.md  EX-102.md  EX-1005.md
 │   ├── interviews/                 20 to 24
 │   └── plans/                      plan, spec, tasks, research, ideas, this file
 │

@@ -94,6 +94,9 @@ names = [
 [provisional.units]
 # RQ-54, WT-077: rheo_sim::units::Q14 (16384 = 1.0); joins [frozen.units] when WT-077 lands.
 names = ["q14"]
+# RQ-76, WT-084: mm³, grams, g·mm per tick, g·mm²·turn16 per tick, turn16 per tick (rheo_sim::units
+# Mm3, Grams, GMmPerTick, AngImpulse, TurnPerTick); join [frozen.units] when WT-084 lands.
+physics = ["mm3", "grams", "g_mm_per_tick", "ang_impulse", "turn16_per_tick"]
 
 [provisional.data_kind_versions]
 # RQ-53, WT-077: the kind versions (major.minor) rheo_sim::data writes and reads. Each freezes when
@@ -110,13 +113,24 @@ globals = [ # WT-001 registers them; WT-078 and WT-035 fill and freeze them
 # never in project.godot. WT-035 removes them with the stand-in.
 runtime_globals = ["rheo_stand_in_ripples", "rheo_stand_in_dye"]
 
-[provisional.event_kinds]
-# Frozen snake_case ids with integer codes, versioned (spec §8.2). WT-084.
-
 [provisional.sky]
 # WT-004: the sky look key ids (rheo_sim::core::sky_time::LookKey), the RheoSky signals, and the
 # PCG stream of the look variants (rheo_sim::rng::streams::SKY = 6); frozen when WT-004 lands.
 looks = ["dawn", "day", "dusk", "night"]
 signals = ["light_changed", "darkness_changed"]
 stream = "sky 6"
+
+[provisional.event_kinds]
+# Frozen snake_case ids with integer codes, versioned (spec §8.2). WT-084, RQ-78: event schema
+# version 1, code 0 invalid, codes from 65536 belong to games. rheo_sim::rules::events::EventKind.
+schema = "1"
+kinds = [
+    "surface_crossed 1",
+    "ignited 2",
+    "extinguished 3",
+    "valve_changed 4",
+    "spill_started 5",
+    "burn_exposure 6",
+    "test_box 7",
+]
 

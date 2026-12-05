@@ -16,6 +16,9 @@ use godot::meta::ToGodot;
 use godot::prelude::{GodotClass, godot_api, godot_error};
 use rheo_sim::data::kind::{Unit, Visit};
 use rheo_sim::data::kinds::AnyKind;
+use rheo_sim::rules::step::Refused;
+
+use super::RheoPhysics;
 
 /// Loads `.ovcd` files. Create one with `RheoData.new()`.
 ///
@@ -100,7 +103,7 @@ impl RheoData {
 /// Joins `folder` and `file` and reads the bytes. Refuses an empty folder, and a `file` with a
 /// scheme, a leading `/`, a backslash (Godot reads `\` as `/`) or a `..` segment, so a caller
 /// cannot read outside the data folder by accident.
-fn read_file(folder: &str, file: &str) -> Result<(String, PackedByteArray), String> {
+pub(crate) fn read_file(folder: &str, file: &str) -> Result<(String, PackedByteArray), String> {
     if folder.is_empty() {
         return Err(format!("{file}: the data folder is empty"));
     }
@@ -223,5 +226,48 @@ impl Visit for Builder {
             None => return,
         };
         self.set(name, &value);
+    }
+}
+
+#[godot_api(secondary)]
+impl RheoPhysics {
+    /// Loads `file` from `folder` (as `RheoData.load`) and hands its kind to the rule that uses
+    /// it (RQ-79). Returns whether a rule took it; otherwise `last_error()` says why. Until
+    /// WT-085 to WT-088 land, every kind is refused with the task that will use it.
+    #[func]
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "#[func] parameters are values, never references"
+    )]
+    fn load_data(&mut self, folder: GString, file: GString) -> bool {
+        self.last_error = GString::new();
+        let file = file.to_string();
+        let result = read_file(&folder.to_string(), &file).and_then(|(path, bytes)| {
+            AnyKind::read(bytes.as_slice())
+                .map(|(_, kind)| kind)
+                .map_err(|e| format!("{path}: {e}"))
+        });
+        let message = match result {
+            Ok(kind) => match self.world.load(&kind) {
+                Ok(()) => return true,
+                Err(Refused::NotBuilt(rule)) => format!(
+                    "{file}: {} data is used by the {} rule, which {} builds",
+                    kind.kind().name(),
+                    rule.id(),
+                    rule.task()
+                ),
+                Err(Refused::NotARuleKind) => format!(
+                    "{file}: no physics rule uses {} data; load it with RheoData",
+                    kind.kind().name()
+                ),
+            },
+            Err(message) => {
+                // A missing, unreadable or broken file is an error, not a refusal.
+                self.fail(&message);
+                return false;
+            }
+        };
+        self.refuse(&message);
+        false
     }
 }
