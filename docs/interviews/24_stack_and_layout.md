@@ -703,3 +703,16 @@ Agreed:
 - **RQ-83** Besides `rheo::gpu`'s render-thread code (RQ-81), a module may run pure Rust computation on scoped worker threads (`std::thread::scope`) that call no engine API, hold no Godot object and are joined before the call that started them returns. A thread the OS refuses is not an error: the work runs on the calling thread instead. First use: WT-004's atmosphere tables (`sky/physical/luts.rs`). Revises RQ-81.
 
 Applied edits: `docs/plans/technical_spec.md` §2.5; `native/crates/rheo/src/sky/physical/luts.rs`; task WT-004 (Log).
+
+## Revision R13: a task is set done in the commit that lands it (2026-12-05)
+
+Asked in the WT-084 session, after WT-003 and WT-084 each landed as a change commit followed by a separate "WT-nnn done" commit once CI had run.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R13.1 | When does a task session set its task to `done`? | After CI on the pushed commit, in a commit of its own; before committing, in the commit that lands the task | Before committing | "we need to change instructions so that orchestrator agents now mark their task done before comitting and pushing." |
+
+Agreed:
+- **RQ-84** When the user asks a task session to commit and push its finished task, the session sets `status: done`, fills the evidence, ticks the Done-when items and adds the Log line before committing, so the done flip lands in the same commit as the task's changes, never in a separate one. A Done-when item that names CI is ticked on the same checks run locally beforehand (for example the itest on both physics engines), with the evidence saying CI confirms it on the pushed commit. After the push the session follows the CI runs. If one fails, it sets the task back to `in_progress`, fixes the cause, and the fix commit sets `done` again. Revises step 5 of "How a task runs" in `AGENTS.md` (RQ-65).
+
+Applied edits: `AGENTS.md`; `docs/plans/README.md` (the interview line).

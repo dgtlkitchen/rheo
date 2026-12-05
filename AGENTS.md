@@ -89,6 +89,7 @@ A task session does not edit anything until the user has approved its User Brief
    - A back end with no machine is recorded as "not run: no machine (TQ-05)".
    - Never tick what your change does not prove.
 5. Set `status: in_review`. Your report lists EVERY file you created or changed.
+   - When the user asks you to commit and push the finished task, set `status: done` first (RQ-84). The done flip, the evidence, the ticked Done-when items and the Log line go into the same commit as the task's changes, never into a commit of their own. Tick a Done-when item that names CI on the same checks run locally beforehand. After the push, follow the CI runs. If one fails, set `status: in_progress`, fix the cause, and set `done` again in the fix commit.
 6. If blocked, set `status: blocked`, explain in the Log and leave the boxes unticked. A check that fails twice is reported, not retried a third time.
 
 ## Skills and agents
