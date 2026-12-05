@@ -1,7 +1,7 @@
 ---
 id: WT-084
 title: "Physics adapter and extension API: plug and play on any physics server"
-status: in_review
+status: done
 stage: water
 where: godot-rheo
 depends_on: [WT-090, WT-077, WT-092]
@@ -33,7 +33,7 @@ Give the plugin one physics adapter that works with any Godot physics server, an
 ## Done when
 
 - [x] Its examples run in the examples project (WT-092) and pass their image tests: EX-1005 ([catalogue](../examples.md)).
-- [ ] API tests run headless in the plugin's CI on `GodotPhysics3D` and `Jolt Physics` (spec E20): a body in a test volume gets the expected integer impulse, and the event batch is identical on both.
+- [x] API tests run headless in the plugin's CI on `GodotPhysics3D` and `Jolt Physics` (spec E20): a body in a test volume gets the expected integer impulse, and the event batch is identical on both.
 - [x] A held space stepped by hand gets exactly one impulse per step.
 - [x] A GDScript custom rule runs after the plugin's rules and sees the same quantised states.
 - [x] `get_state()` then `set_state()` on a fresh node gives the same next step.
@@ -59,7 +59,7 @@ What the tests prove (`native/crates/rheo_itest/src/physics.rs`, `tests/itest/te
 - After the review: a rule may call back into the node (states, rule list, queries, registering and unregistering rules, effective next step); a step from inside a step is refused and the body still gets one impulse; a failing rule adds neither impulses nor the events it pushed; a freed rule and a freed body are unregistered and reported; a RID is registered under one id only; `set_caps` drops the highest ids and the last events.
 - Also: auto step exactly once per physics tick with the `stepped` signal, queries, game-only event kinds, disturber packing, `load_data` (a missing file is an error; a valid `WVOL` is refused naming `water_volume` and WT-085).
 
-The CI part of the second Done-when waits for a commit and a `godot.yml` run.
+**CI** on `44539e8` (contains WT-084's `8fb06ef`), pushed 2026-12-05, Linux (`ubuntu-latest`): `godot` [run 47520711944](https://github.com/dgtlkitchen/rheo/actions/runs/47520711944) success. Its step "rheo_itest" (default engine) and step "rheo_itest on Jolt Physics" each ran the 8 `rheo_itest::physics_*` and 14 `test_physics.gd` tests, all passed, `itest: 0 failures` on both, the default engine restored after the Jolt run. The tests compare the body's velocity change and the whole event batch (`events.ints()`) with fixed integer values, so passing on both engines means both got the same impulse and the same batch. `rust` [run 47520711910](https://github.com/dgtlkitchen/rheo/actions/runs/47520711910) and `lint` [run 47520711907](https://github.com/dgtlkitchen/rheo/actions/runs/47520711907) success.
 
 **nextest** [M1]: `cargo nextest run --workspace --no-tests=pass` 252 of 252 pass (after the review), among them `physics::quantise` (7 vectors: rounding half away from zero, saturation, NaN, mm per tick, turn16 per tick, the Q16 basis, mass, impulses back to SI and an exact velocity round trip), `rheo_sim::rules_step` (7: the fixed order, body order of events and ids, custom output after the plugin rules, unsorted bodies, the event cap, state round trip, broken states) and the unit tests of `rules/*` and `physics/*`.
 
@@ -92,3 +92,4 @@ References re-blessed on 2026-12-05 (see the Log): the rows above hold for the n
 - 2026-12-04 — Checks [M1] after the review fixes: `cargo fmt --all --check` clean; clippy default and `--no-default-features` clean; nextest 252 of 252; doctests ok; `cargo xtask check` all ok; `cargo xtask build`; full itest runner 0 failures on the default engine; Jolt line (`test_physics`, `test_examples`) 0 failures, default engine restored. Image references unchanged (the scene did not change). Status stays in_review; the CI Done-when waits for a commit.
 - 2026-12-05 — EX-1005's image references re-blessed (Metal, MoltenVK, lavapipe), reported by the WT-004 session: `img_ex_1005` failed at mean abs diff 2.413 (11.9% of pixels over 8) on Metal and MoltenVK. Two runs gave the same capture, the bodies sat at the same positions, and only the ground differed: Godot's detect-3D auto-reimport had changed the shared `examples/shared/checker.png.import` to VRAM compression with mipmaps (uncommitted, not WT-084's file; WT-004 commits it with its EX-101/102 references). The physics in the example did not change. All runs on default physics, with the user's Jolt choice in `rheo_examples_override.cfg` parked and put back. After the re-bless all three pass at mean abs diff 0.000 (Metal and MoltenVK on the M1, lavapipe in Docker); every other reference was copied back byte for byte (cmp-checked).
 - 2026-12-05 — Committed by the WT-084 task session at the user's request (RQ-65), WT-084's files and hunks only. In `repository_layout.md` only WT-084's rows went in; WT-004's re-placed rows stay uncommitted with WT-004. `examples/shared/checker.png.import` was committed by WT-004. Status stays in_review until CI runs on both engines.
+- 2026-12-05 — CI on `44539e8` passed: `godot`, `rust` and `lint` green; the physics API tests passed on the default engine and on Jolt (run 47520711944). Second Done-when ticked; status done (Opus 5.5). Left uncommitted: the user decides how this lands.
