@@ -13,15 +13,16 @@ composite = "#define RHEO_COMPOSITE";
 // geometry and the sky by RheoSkyEffect (sky/effect.rs). Not a library kernel: it has no tile
 // table and works on the frame's own colour and depth. Three versions, run in this order:
 //   mask:      at half resolution, how much open sky each texel shows, weighted by how near it is
-//              to the sun on screen: the source of the shafts. Geometry is 0.
+//              to the sun on screen: the source of the shafts (r; geometry is 0).
 //   blur:      at half resolution, three times: each texel averages the mask along its line towards
 //              the sun. The last pass covers the whole way in a few taps, each earlier pass the gap
 //              between two taps of the one after, so together they sample the whole line finely.
-//              Where something stands in front of the source, the line carries its shadow: beams.
 //   composite: at full resolution, two exponential height layers of fog (a broad haze and a thin
 //              ground mist), integrated along the view ray in closed form, in the sky's horizon
-//              colour plus a forward lobe towards the sun; then the shafts are added, scaled by the
-//              air in front of each surface. The sky itself (depth 0, reverse Z) keeps its colour.
+//              colour plus a forward lobe towards the sun; then the shafts, scaled by the air in front
+//              of each surface. The shafts only add light; shadowed beams through fog come with
+//              the volumetric fog (WT-006). The sky (depth 0, reverse Z) keeps its own colour under
+//              the shafts.
 
 // rheo-includes: 2a5b5b46b82ff4aa
 #include "include/common.glslinc"
@@ -49,7 +50,7 @@ layout(set = 0, binding = 2, std430) restrict readonly buffer Params {
 	vec4 sun_color; // rgb: the sunlight after the air; w: the sun lobe's strength
 	vec4 fog_color; // rgb: the fog's colour (the sky's horizon); w: haze density per metre
 	vec4 layers;    // x: mist density per metre, y: mist falloff, z: haze falloff, w: base height
-	vec4 shafts;    // x: strength, y: unused, z: taps per blur pass (0 off), w: reach in screen heights
+	vec4 shafts;    // x: added light, y: unused, z: taps per blur pass (0 off), w: reach in screen heights
 	vec4 limits;    // x: the most the fog may cover, y: width, z: height, w: unused
 } p;
 #if defined(RHEO_COMPOSITE)
@@ -179,17 +180,17 @@ float forward_distance(float depth) {
 	return p.cam_fwd.w / (p.cam_up.w - 2.0 * depth);
 }
 
-// The shafts at `uv`: the blurred source, in the sunlight's colour, fading away from the sun.
-vec3 light_shafts(vec2 uv) {
+// The shafts at `uv` over `color`, with `air` the share of the light the air in front adds.
+vec3 light_shafts(vec2 uv, vec3 color, float air) {
 	vec2 sun_uv;
 	float on_screen;
 	if (!sun_on_screen(sun_uv, on_screen)) {
-		return vec3(0.0);
+		return color;
 	}
-	float light = textureLod(shafts_tex, uv, 0.0).r;
+	float blurred = textureLod(shafts_tex, uv, 0.0).r;
 	vec2 from_sun = (uv - sun_uv) * aspect();
-	light *= exp(-dot(from_sun, from_sun) / (SHAFT_FADE * SHAFT_FADE));
-	return p.sun_color.rgb * light * on_screen * p.shafts.x * p.sun_dir.w;
+	float fade = exp(-dot(from_sun, from_sun) / (SHAFT_FADE * SHAFT_FADE)) * on_screen * p.sun_dir.w;
+	return color + p.sun_color.rgb * blurred * p.shafts.x * fade * air;
 }
 
 void main() {
@@ -198,9 +199,15 @@ void main() {
 	if (any(greaterThanEqual(pixel, size))) {
 		return;
 	}
+	float depth = texelFetch(depth_tex, pixel, 0).r;
+	vec2 sun_uv;
+	float on_screen;
+	// The sky takes no fog; with no shafts to add it is left untouched, saving its read and write.
+	if (depth <= 0.0 && !sun_on_screen(sun_uv, on_screen)) {
+		return;
+	}
 	vec2 uv = (vec2(pixel) + 0.5) / vec2(size);
 	vec4 color = imageLoad(color_image, pixel);
-	float depth = texelFetch(depth_tex, pixel, 0).r;
 	vec3 ray = ray_through(uv);
 	vec3 dir = normalize(ray);
 	vec3 sun = p.sun_dir.xyz;
@@ -220,7 +227,7 @@ void main() {
 		color.rgb = rheo_lerp4(vec4(color.rgb, 0.0), vec4(inscatter, 0.0), cover).rgb;
 	}
 
-	color.rgb += light_shafts(uv) * air;
+	color.rgb = light_shafts(uv, color.rgb, air);
 	imageStore(color_image, pixel, color);
 }
 

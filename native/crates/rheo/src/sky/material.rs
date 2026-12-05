@@ -58,6 +58,13 @@ pub struct Uniforms {
     pub moon_lit: f32,
     /// The Belt of Venus above the antisolar horizon around sunset (WI-130).
     pub belt: f32,
+    /// Its colour.
+    pub belt_color: Color,
+    /// The earth's shadow on the antisolar horizon at twilight.
+    pub shadow_color: Color,
+    /// How far the sky is split into a warm side towards the sun and a cool side away from it:
+    /// 1 from sunset to the sun 6 degrees down, 0 by day and at night.
+    pub twilight: f32,
     /// City skyglow at the horizon at night (WI-129).
     pub city_glow: f32,
     /// Its colour.
@@ -70,6 +77,10 @@ pub struct Uniforms {
     pub twinkle: f32,
     /// The view slot whose world time the stars read (spec §5.9).
     pub view_slot: i32,
+    /// The sun disc's angular radius, radians.
+    pub sun_radius: f32,
+    /// The moon disc's angular radius, radians.
+    pub moon_radius: f32,
 }
 
 /// The sky material of `env`: Rheo's own if it is there; otherwise a new sky with Rheo's
@@ -107,6 +118,50 @@ fn set(m: &mut Gd<ShaderMaterial>, name: &str, value: &Variant) {
     m.set_shader_parameter(&StringName::from(name), value);
 }
 
+/// Every uniform [`apply`] sets; keep the two lists together.
+const UNIFORMS: [&str; 32] = [
+    "zenith_color",
+    "horizon_color",
+    "ground_color",
+    "glow_color",
+    "glow_strength",
+    "sun_direction",
+    "sun_color",
+    "moon_direction",
+    "moon_phase",
+    "star_rotation",
+    "star_strength",
+    "tint_color",
+    "tint_saturation",
+    "tint_value",
+    "sky_view",
+    "sky_scale",
+    "grade",
+    "floor_amount",
+    "night",
+    "moon_lit",
+    "belt",
+    "belt_color",
+    "shadow_color",
+    "twilight",
+    "city_glow",
+    "city_glow_color",
+    "airglow",
+    "serial",
+    "twinkle_rate",
+    "view_slot",
+    "sun_radius",
+    "moon_radius",
+];
+
+/// Takes every uniform [`apply`] set off the material, back to the shader's defaults, so an
+/// editor save keeps no per-step values in the scene. The next refresh sets them again.
+pub fn clear(m: &mut Gd<ShaderMaterial>) {
+    for name in UNIFORMS {
+        set(m, name, &Variant::nil());
+    }
+}
+
 /// Sets every uniform.
 pub fn apply(m: &mut Gd<ShaderMaterial>, u: &Uniforms) {
     set(m, "zenith_color", &u.zenith.to_variant());
@@ -132,10 +187,15 @@ pub fn apply(m: &mut Gd<ShaderMaterial>, u: &Uniforms) {
     set(m, "night", &u.night.to_variant());
     set(m, "moon_lit", &u.moon_lit.to_variant());
     set(m, "belt", &u.belt.to_variant());
+    set(m, "belt_color", &u.belt_color.to_variant());
+    set(m, "shadow_color", &u.shadow_color.to_variant());
+    set(m, "twilight", &u.twilight.to_variant());
     set(m, "city_glow", &u.city_glow.to_variant());
     set(m, "city_glow_color", &u.city_glow_color.to_variant());
     set(m, "airglow", &u.airglow.to_variant());
     set(m, "serial", &u.serial.to_variant());
     set(m, "twinkle_rate", &u.twinkle.to_variant());
     set(m, "view_slot", &u.view_slot.to_variant());
+    set(m, "sun_radius", &u.sun_radius.to_variant());
+    set(m, "moon_radius", &u.moon_radius.to_variant());
 }

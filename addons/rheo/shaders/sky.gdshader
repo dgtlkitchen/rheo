@@ -2,12 +2,15 @@ shader_type sky;
 render_mode use_debanding;
 
 // Rheo's sky (WT-004, WX-37): a physically based atmosphere, computed once per sky step on the
-// CPU into `sky_view`, graded by the authored key-time look. On top: the sun disc with limb
-// darkening, flattened near the horizon; the Belt of Venus; and the night pack (Milky Way,
-// coloured stars, airglow, city skyglow, the moon with maria, halo and earthshine). RheoSky sets
-// every uniform once per step, so the radiance refreshes then (spec E24). No TIME (spec E15):
-// the stars twinkle from the world time in rheo_view_state, read only on screen, never in the
-// radiance pass. Clouds are composited by WT-005.
+// CPU into `sky_view`, graded by the authored key-time look. At twilight the look splits into a
+// warm side under the sun (afterglow) and a cool side away from it (the earth's shadow and the
+// Belt of Venus). On top: the sun disc with limb darkening, flattened near the horizon; and the
+// night pack (Milky Way, coloured stars, airglow, city skyglow, the moon with maria, halo and
+// earthshine). RheoSky sets every uniform once per step, so the radiance refreshes then (spec
+// E24). No TIME (spec E15):
+// the stars twinkle from the world time in rheo_view_state, and the sun and moon are drawn where
+// they are this frame (WX-41), both read only on screen, never in the radiance pass. Clouds are
+// composited by WT-005.
 
 #define RHEO_VIEW_SLOT_UNIFORM_OFF
 #include "res://addons/rheo/shaders/globals.gdshaderinc"
@@ -38,18 +41,23 @@ uniform float moon_phase = 0.5;
 uniform float moon_lit = 1.0;
 uniform float night = 0.0;
 uniform float belt = 0.0;
+uniform vec3 belt_color : source_color = vec3(1.0, 0.72, 0.74);
+uniform vec3 shadow_color : source_color = vec3(0.34, 0.4, 0.55);
+uniform float twilight = 0.0;
 uniform float star_rotation = 0.0;
 uniform float star_strength = 0.0;
 uniform float airglow = 1.0;
 uniform float city_glow = 0.35;
 uniform vec3 city_glow_color : source_color = vec3(1.0, 0.62, 0.32);
 
+// The discs' angular radii, radians (RheoSky's sun_size and moon_size).
+uniform float sun_radius = 0.044;
+uniform float moon_radius = 0.048;
+
 uniform vec3 tint_color : source_color = vec3(1.0);
 uniform float tint_saturation = 1.0;
 uniform float tint_value = 1.0;
 
-const float SUN_RADIUS = 0.02;
-const float MOON_RADIUS = 0.034;
 // The pole the stars turn around: tilted 40 degrees from straight up, towards north.
 const vec3 STAR_POLE = vec3(0.0, 0.766, -0.643);
 // The Milky Way's plane, as its normal in the star field's own frame.
@@ -110,12 +118,43 @@ vec3 physical_sky(vec3 dir) {
 	return texture(sky_view, vec2(fract(azimuth), v)).rgb * sky_scale;
 }
 
-vec3 authored_sky(vec3 dir) {
+// How far `dir` looks away from the sun, 0..1: 1 on the side opposite it. The stepped sun, like
+// sky_view, so the sky's colours change per step only (WX-41).
+float away_from_sun(vec3 dir) {
+	vec2 d = normalize(dir.xz + vec2(1e-5, 0.0));
+	vec2 s = normalize(sun_direction.xz + vec2(1e-5, 0.0));
+	return smoothstep(0.25, -0.75, dot(d, s));
+}
+
+// The sine of the earth's shadow's top above the antisolar horizon: it rises as the sun sinks.
+float shadow_top() {
+	return 0.03 + 0.9 * max(-sun_direction.y, 0.0);
+}
+
+vec3 authored_sky(vec3 dir, float away) {
 	float h = dir.y;
-	if (h >= 0.0) {
-		return mix(horizon_color, zenith_color, pow(h, 0.45));
+	if (h < 0.0) {
+		return mix(horizon_color, ground_color, smoothstep(0.0, 0.12, -h));
 	}
-	return mix(horizon_color, ground_color, smoothstep(0.0, 0.12, -h));
+	float up = pow(h, 0.45);
+	vec3 sky = mix(horizon_color, zenith_color, up);
+	if (twilight > 0.0) {
+		// A bright warm horizon blended straight into a deep blue zenith turns the sky between
+		// them mauve; blended by square roots, closer to how the eye sees it, the blue holds.
+		vec3 r = mix(sqrt(horizon_color), sqrt(zenith_color), pow(h, 0.35));
+		sky = mix(sky, r * r, twilight);
+	}
+	if (away > 0.0) {
+		// Away from the sun at twilight: the blue-grey earth's shadow on the horizon, the Belt of
+		// Venus above it, then the zenith's blue.
+		float top = shadow_top();
+		float belt_seen = min(belt * 2.0, 1.0);
+		// Soft edges: the shadow's rim is the blurred edge of the earth's own shadow in the air.
+		vec3 cool = mix(shadow_color, belt_color, smoothstep(top * 0.35, top + 0.09, h) * belt_seen);
+		cool = mix(cool, zenith_color, smoothstep(top + 0.05, top + 0.45, h));
+		sky = mix(sky, cool, away);
+	}
+	return sky;
 }
 
 // Star colours from blue-white to orange, by a per-star hash.
@@ -166,16 +205,28 @@ vec3 milky_way(vec3 d) {
 	return colour * band * (0.35 + 0.9 * clouds) * (1.0 - 0.7 * lanes) * (0.6 + 0.8 * core);
 }
 
-// The moon's disc: rgb is its colour, a its coverage.
-vec4 moon(vec3 dir) {
-	vec3 m = normalize(moon_direction);
+// Towards a body: on screen, where it is this frame (column `column` of the view state, WX-41);
+// in the radiance pass, or while the GPU driver is not running, where the step put it.
+vec3 body_direction(int column, vec3 stepped, bool on_screen) {
+	if (on_screen) {
+		vec4 t = rheo_view_texel(view_slot, column);
+		// w is 2 once written; a missing texture reads 1 (Godot's default white).
+		if (abs(t.w - 2.0) < 0.5) {
+			return normalize(t.xyz);
+		}
+	}
+	return normalize(stepped);
+}
+
+// The moon's disc towards `m`: rgb is its colour, a its coverage.
+vec4 moon(vec3 dir, vec3 m) {
 	float c = dot(dir, m);
-	if (c < cos(MOON_RADIUS) - 0.0004) {
+	if (c < cos(moon_radius) - 0.0004) {
 		return vec4(0.0);
 	}
 	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), m) + vec3(1e-5, 0.0, 0.0));
 	vec3 up = cross(m, right);
-	vec2 uv = vec2(dot(dir, right), dot(dir, up)) / sin(MOON_RADIUS);
+	vec2 uv = vec2(dot(dir, right), dot(dir, up)) / sin(moon_radius);
 	float r2 = dot(uv, uv);
 	float cover = smoothstep(1.0, 0.9, r2);
 	vec3 n = vec3(uv, sqrt(max(1.0 - r2, 0.0)));
@@ -193,33 +244,56 @@ vec4 moon(vec3 dir) {
 void sky() {
 	vec3 dir = normalize(EYEDIR);
 	float h = dir.y;
-	vec3 sun = normalize(sun_direction);
+	vec3 sun = body_direction(RHEO_COLUMN_SUN, sun_direction, !AT_CUBEMAP_PASS);
+	vec3 moon_dir = body_direction(RHEO_COLUMN_MOON, moon_direction, !AT_CUBEMAP_PASS);
 
 	// The physical sky, its colour steered by the authored look, plus the authored floor.
 	vec3 up_dir = normalize(vec3(dir.x, max(h, 0.0), dir.z));
 	vec3 phys = physical_sky(up_dir);
-	vec3 authored = authored_sky(up_dir);
+	// At twilight the sky splits into a warm side under the sun and a cool side away from it.
+	float side = away_from_sun(up_dir);
+	float away = side * twilight;
+	vec3 authored = authored_sky(up_dir, away);
 	float lum = luminance(phys);
+	if (away > 0.0) {
+		// The earth's shadow is only a little darker than the belt above it.
+		float above = luminance(physical_sky(normalize(vec3(dir.x, shadow_top() + 0.08, dir.z))));
+		lum = mix(lum, max(lum, 0.6 * above), away);
+	}
 	vec3 steered = authored * (lum / max(luminance(authored), 1e-4));
-	vec3 col = mix(phys, steered, grade) + authored * floor_amount;
+	// The physical twilight sky is a dim red and mauve all round; at twilight the authored look
+	// leads, most of all on the cool side, and the physical sky gives the brightness.
+	float g = mix(mix(grade, max(grade, 0.8), twilight), 0.9, away);
+	// After sunset the physical sky darkens fast; the authored twilight keeps a floor of light
+	// until the night's own floor takes over.
+	float lift = 0.35 * twilight * smoothstep(0.06, -0.03, sun_direction.y);
+	vec3 col = mix(phys, steered, g) + authored * max(floor_amount, lift);
 
 	// The authored halo around the sun and the horizon band under it, on top of the physical
 	// Mie halo.
 	float facing = max(dot(dir, sun), 0.0);
-	float halo = pow(facing, 24.0) + 0.25 * pow(facing, 4.0);
-	float band = exp(-abs(h) * 7.0) * pow(dot(dir, sun) * 0.5 + 0.5, 3.0);
+	float halo = pow(facing, 24.0) + 0.06 * pow(facing, 6.0);
+	float band = exp(-abs(h) * mix(7.0, 12.0, twilight)) * pow(dot(dir, sun) * 0.5 + 0.5, 3.0);
 	col += glow_color * glow_strength * 0.5 * (halo + band) * smoothstep(-0.25, 0.05, sun.y);
 
-	// The Belt of Venus: a pink band above the antisolar horizon around sunset.
-	vec3 anti = normalize(vec3(-sun.x, 0.0, -sun.z));
-	float opposite = max(dot(normalize(vec3(dir.x, 0.0, dir.z)), anti), 0.0);
-	float in_belt = smoothstep(0.02, 0.07, h) * smoothstep(0.24, 0.1, h);
-	col += vec3(1.0, 0.55, 0.62) * belt * in_belt * opposite * opposite * 0.25;
+	// The afterglow: a thin line of the physical sky's own sunset red on the horizon under the
+	// sun, lasting until the sun is about 11 degrees down.
+	float afterglow = twilight * smoothstep(-0.19, -0.03, sun_direction.y)
+			* (1.0 - smoothstep(-0.03, 0.06, sun_direction.y));
+	vec3 warm = phys / max(max(phys.r, max(phys.g, phys.b)), 1e-6);
+	col += warm * afterglow * exp(-max(h, 0.0) * 22.0) * pow(1.0 - side, 3.0) * 0.12;
 
-	// Night: airglow and city skyglow just above the horizon.
+	// The Belt of Venus: a pink band just above the earth's shadow, away from the sun.
+	float top = shadow_top();
+	float in_belt = smoothstep(top * 0.4, top + 0.08, h) * smoothstep(top + 0.35, top + 0.08, h);
+	col += belt_color * belt * in_belt * away * 0.25;
+
+	// Night: airglow and city skyglow just above the horizon, once the twilight has gone (the
+	// sun 6 to 12 degrees down): over the twilight's colours their green and orange read as brown.
+	float dark_sky = night * smoothstep(-0.1, -0.2, sun_direction.y);
 	float low = exp(-max(h, 0.0) * 9.0);
-	col += vec3(0.015, 0.035, 0.022) * airglow * night * low;
-	col += city_glow_color * city_glow * night * exp(-max(h, 0.0) * 6.0) * 0.12;
+	col += vec3(0.015, 0.035, 0.022) * airglow * dark_sky * low;
+	col += city_glow_color * city_glow * dark_sky * exp(-max(h, 0.0) * 6.0) * 0.12;
 
 	if (h < 0.0) {
 		// Below the horizon: the horizon's haze fading slowly into the authored ground, lit by the
@@ -238,8 +312,11 @@ void sky() {
 			col += stars(d, world_time()) * star_strength * clear;
 			col += milky_way(d) * 0.09 * dark * clear * (1.0 - 0.6 * moon_lit);
 		}
-		vec4 mo = moon(dir);
-		float halo_m = pow(max(dot(dir, normalize(moon_direction)), 0.0), 600.0) * 0.4 + pow(max(dot(dir, normalize(moon_direction)), 0.0), 40.0) * 0.04;
+		vec4 mo = moon(dir, moon_dir);
+		// The moon's halo scales with its disc.
+		float moon_c = max(dot(dir, moon_dir), 0.0);
+		float moon_k = 0.0012 / (moon_radius * moon_radius);
+		float halo_m = pow(moon_c, 600.0 * moon_k) * 0.4 + pow(moon_c, 40.0 * moon_k) * 0.04;
 		col += vec3(0.75, 0.82, 1.0) * halo_m * moon_lit * night * above;
 		col = mix(col, mo.rgb, mo.a * above);
 
@@ -247,15 +324,16 @@ void sky() {
 		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), sun) + vec3(1e-5, 0.0, 0.0));
 		vec3 up = cross(sun, right);
 		float flatten = mix(0.78, 1.0, smoothstep(0.0, 0.06, sun.y));
-		vec2 uv = vec2(dot(dir, right), dot(dir, up) / flatten) / sin(SUN_RADIUS);
+		vec2 uv = vec2(dot(dir, right), dot(dir, up) / flatten) / sin(sun_radius);
 		float r2 = dot(uv, uv);
 		if (dot(dir, sun) > 0.0 && r2 < 1.2) {
 			float mu = sqrt(max(1.0 - r2, 0.0));
 			float limb = 1.0 - 0.55 * (1.0 - mu);
 			float disc = smoothstep(1.0, 0.85, r2) * limb;
-			col += sun_color * disc * mix(1.1, 3.0, smoothstep(0.0, 0.25, sun.y)) * above;
+			col += sun_color * disc * mix(2.0, 7.0, smoothstep(0.0, 0.25, sun.y)) * above;
 		}
-		float corona = pow(max(dot(dir, sun), 0.0), 900.0);
+		// A tight corona around the disc, scaled with it.
+		float corona = pow(max(dot(dir, sun), 0.0), 900.0 * 0.0004 / (sun_radius * sun_radius));
 		col += sun_color * corona * 0.8 * above;
 	}
 

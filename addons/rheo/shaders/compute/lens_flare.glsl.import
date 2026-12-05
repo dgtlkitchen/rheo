@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://i4qy1q0n88di"
+path="res://.godot/imported/lens_flare.glsl-99d9e73fe20a2b627fc81198f45cb9ed.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/lens_flare.glsl"
+dest_files=["res://.godot/imported/lens_flare.glsl-99d9e73fe20a2b627fc81198f45cb9ed.res"]
+
+[params]
+

@@ -33,7 +33,7 @@ pub struct FogValues {
 }
 
 /// Linear to sRGB for one channel.
-fn to_srgb(x: f32) -> f32 {
+pub(super) fn to_srgb(x: f32) -> f32 {
     let x = x.max(0.0);
     if x <= 0.003_130_8 {
         12.92 * x
@@ -78,7 +78,7 @@ pub fn apply(env: &mut Gd<Environment>, v: &FogValues) {
 }
 
 /// sRGB to linear for one channel.
-fn to_linear(x: f32) -> f32 {
+pub(super) fn to_linear(x: f32) -> f32 {
     let x = x.max(0.0);
     if x <= 0.040_45 {
         x / 12.92
@@ -125,7 +125,7 @@ pub fn pass(i: &PassInputs) -> FogPass {
         mist_falloff: 0.35,
         base_height: 0.0,
         max_cover: 0.97,
-        shaft_strength: 0.3 + (0.6 + 0.5 * i.aerosols) * i.golden,
+        shaft_strength: 0.12 + (0.25 + 0.25 * i.aerosols) * i.golden,
         shaft_steps: i.shaft_steps,
         shaft_reach: 2.0,
     }

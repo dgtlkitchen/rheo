@@ -5,18 +5,15 @@
     reason = "gdext generates undocumented accessors for #[export] fields"
 )]
 
-use godot::builtin::{Array, Color, Variant, Vector3};
+use godot::builtin::{Color, Vector3};
 use std::sync::Arc;
 
 use godot::classes::notify::NodeNotification;
 use godot::classes::viewport::Msaa;
-use godot::classes::{
-    Compositor, CompositorEffect, DirectionalLight3D, INode, ShaderMaterial, WorldEnvironment,
-};
+use godot::classes::{Compositor, DirectionalLight3D, INode, ShaderMaterial, WorldEnvironment};
 use godot::global::godot_warn;
 use godot::meta::ToGodot;
-use godot::obj::NewGd;
-use godot::obj::{Gd, WithBaseField};
+use godot::obj::{Gd, NewGd, WithBaseField};
 use godot::prelude::{Base, GodotClass, Node, godot_api};
 use rheo_sim::core::sky_time::{SkyTime, sky_time};
 use rheo_sim::core::world_time::WorldTime;
@@ -28,14 +25,17 @@ use super::atmosphere::{Palette, Tint, blended};
 use super::effect::{Link, PassState, RheoSkyEffect};
 use super::environment::{Physical, Step};
 use super::fog;
+use super::lens_flare::effect::{FlareLink, RheoLensFlareEffect};
+use super::lens_flare::{FlareSun, RheoLensFlare};
 use super::lights::{self, LightValues};
 use super::material;
 use super::values::{
-    Extras, fog_values, light_level, light_values, pass_inputs, radiance_size, shaft_steps,
-    time_texel, uniforms,
+    Extras, flare_sun, fog_values, light_level, light_values, pass_inputs, radiance_size,
+    shaft_steps, uniforms,
 };
-use crate::gpu::api::RheoGpu;
-use crate::gpu::view_slots::COLUMN_TIME;
+
+mod compositor;
+mod motion;
 
 /// Time of day, sun, moon, stars and the sky look. A child of `RheoRig`, which hands it the
 /// world time; the sky changes only when a step of `step_ms` passes (WI-111).
@@ -91,6 +91,15 @@ pub struct RheoSky {
     #[export]
     #[init(val = Color::from_rgb(1.0, 0.62, 0.32))]
     city_glow_color: Color,
+    /// The sun disc's apparent size, degrees across. Larger than the real half degree, so the
+    /// sun reads on a small screen.
+    #[export(range = (0.2, 20.0))]
+    #[init(val = 5.0)]
+    sun_size: f32,
+    /// The moon disc's apparent size, degrees across.
+    #[export(range = (0.2, 20.0))]
+    #[init(val = 5.5)]
+    moon_size: f32,
     /// Night airglow, faint green near the horizon (WI-129).
     #[export(range = (0.0, 2.0))]
     #[init(val = 1.0)]
@@ -123,6 +132,11 @@ pub struct RheoSky {
     #[export(enum = (Size32 = 0, Size64 = 1, Size128 = 2, Size256 = 3, Size512 = 4))]
     #[init(val = 2)]
     radiance_size: i32,
+    /// The sun's lens flare (WI-133): every value is in the resource. Empty, or turned off in
+    /// the resource, for no flare (the Low tier).
+    #[export]
+    #[init(val = Some(RheoLensFlare::new_gd()))]
+    lens_flare: Option<Gd<RheoLensFlare>>,
     seed: i64,
     day: i64,
     time_of_day_ms: i64,
@@ -137,13 +151,20 @@ pub struct RheoSky {
     serial: f32,
     link: Arc<Link>,
     effect: Option<Gd<RheoSkyEffect>>,
-    /// The kernel did not load: the pass is not tried again.
-    effect_failed: bool,
-    /// Whether the effect sits in the environment's compositor, and the compositor that was
-    /// there before.
+    /// Effects whose kernel did not load: they are not tried again.
+    failed: Failed,
+    /// Which effects sit in the environment's compositor, and the compositor that was there
+    /// before.
     installed: Installed,
+    flare_link: Arc<FlareLink>,
+    flare_effect: Option<Gd<RheoLensFlareEffect>>,
+    flare_sun: Option<FlareSun>,
     pass_state: Option<PassState>,
     radiance_applied: Option<i32>,
+    /// The world time at the last frame, to see how fast time runs.
+    last_world_ms: Option<i64>,
+    /// The directions the sun's and moon's light travel at the exact world time (WX-41).
+    travel: Option<(Vector3, Vector3)>,
     base: Base<Node>,
 }
 
@@ -158,14 +179,26 @@ struct Applied {
     knobs: Knobs,
 }
 
-/// Where the effect is.
+/// Effects whose kernel did not load.
+#[derive(Clone, Copy, Debug, Default)]
+struct Failed {
+    sky: bool,
+    flare: bool,
+}
+
+/// Where the effects are.
 #[derive(Default)]
 enum Installed {
     /// Not in a compositor.
     #[default]
     No,
-    /// In the environment's compositor; this compositor (or none) was there before.
-    Yes(Option<Gd<Compositor>>),
+    /// In the environment's compositor: the fog and shaft pass, the flare, or both; this
+    /// compositor (or none) was there before.
+    Yes {
+        prior: Option<Gd<Compositor>>,
+        sky: bool,
+        flare: bool,
+    },
 }
 
 /// The inspector values a refresh reads: a change to any of them refreshes the sky at once, so a
@@ -176,6 +209,8 @@ struct Knobs {
     city_glow: f32,
     city_glow_color: Color,
     airglow: f32,
+    sun_size: f32,
+    moon_size: f32,
     star_twinkle: f32,
     view_slot: i32,
     drive_fog: bool,
@@ -191,6 +226,7 @@ struct Knobs {
 #[godot_api]
 impl INode for RheoSky {
     fn ready(&mut self) {
+        motion::start_gpu_driver();
         // A parent rig hands over the real time from its own ready, a moment later. Drawing
         // here would show seed 0, day 0 at midnight first and raise false signals, so the first
         // refresh waits until the end of the frame and runs only if no time arrived.
@@ -201,22 +237,25 @@ impl INode for RheoSky {
         if self.applied.is_some() && self.applied != self.wanted() {
             self.refresh();
         }
+        self.prepare_next_step();
+        self.follow_time();
+        self.update_flare();
     }
 
     fn exit_tree(&mut self) {
-        self.uninstall_effect();
+        self.uninstall_effects();
         self.restore_godot_fog();
     }
 
     fn on_notification(&mut self, what: NodeNotification) {
         match what {
-            // Keep per-step state out of the saved scene: the sky view texture, the effect in the
+            // Keep per-step state out of the saved scene: the sky's uniforms, the effects in the
             // compositor and Godot's fog switched off. They come back right after the save.
             NodeNotification::EDITOR_PRE_SAVE => {
                 if let Some(m) = self.material.as_mut() {
-                    m.set_shader_parameter("sky_view", &Variant::nil());
+                    material::clear(m);
                 }
-                self.uninstall_effect();
+                self.uninstall_effects();
                 self.restore_godot_fog();
             }
             NodeNotification::EDITOR_POST_SAVE => {
@@ -297,37 +336,25 @@ impl RheoSky {
         })
     }
 
-    /// The direction the main light travels.
+    /// The direction the main light travels, at the exact world time (WX-41).
     #[func]
     fn light_direction(&self) -> Vector3 {
-        self.light.map_or(Vector3::DOWN, |l| l.direction)
-    }
-
-    /// Writes the world time to this sky's view slot (column `COLUMN_TIME`), so shaders can read
-    /// it without `TIME` (spec E15). Does nothing while the GPU driver is not running.
-    fn publish_time(&self) {
-        let Ok(slot) = u32::try_from(self.view_slot) else {
-            return;
-        };
-        let Ok(t) = WorldTime::normalised(self.day, WorldMs(self.time_of_day_ms)) else {
-            return;
-        };
-        if let Some(mut gpu) = RheoGpu::singleton() {
-            gpu.bind_mut()
-                .set_view_texel(slot, COLUMN_TIME, time_texel(t.day, t.time_of_day.0));
+        let stepped = self.light.map_or(Vector3::DOWN, |l| l.direction);
+        match self.travel {
+            // The step chose the main light; the frame gives its direction.
+            Some((sun, moon)) if stepped.dot(sun) >= stepped.dot(moon) => sun,
+            Some((_, moon)) => moon,
+            None => stepped,
         }
     }
 
     /// Draws the step's fog: through Rheo's pass when it runs, else through Godot's fog.
     fn drive_fog_from(&mut self, sky: &SkyTime, step: Option<&Step>, sun: &LightValues) {
-        if self.fog_pass && self.drive_fog {
-            self.install_effect();
-            let msaa = self.knobs().msaa;
-            if let Some(effect) = self.effect.as_mut() {
-                RheoSkyEffect::follow_msaa(effect, msaa);
-            }
-        } else {
-            self.uninstall_effect();
+        let flare = matches!(self.installed, Installed::Yes { flare: true, .. });
+        self.sync_effects(self.fog_pass && self.drive_fog, flare);
+        let msaa = self.knobs().msaa;
+        if let Some(effect) = self.effect.as_mut() {
+            RheoSkyEffect::follow_msaa(effect, msaa);
         }
         let env = self
             .world_environment
@@ -341,7 +368,8 @@ impl RheoSky {
             self.link.set(None);
             return;
         }
-        let state = matches!(self.installed, Installed::Yes(_)).then(|| self.link.state());
+        let state =
+            matches!(self.installed, Installed::Yes { sky: true, .. }).then(|| self.link.state());
         self.pass_state = state;
         if self.fog_pass && state == Some(PassState::Ready) {
             env.set_fog_enabled(false);
@@ -355,67 +383,6 @@ impl RheoSky {
         } else {
             self.link.set(None);
             fog::apply(&mut env, &fog_values(sky, s, self.sky_brightness));
-        }
-    }
-
-    /// Puts this sky's `RheoSkyEffect` in the environment's compositor, in place of any earlier
-    /// one, and remembers the compositor that was there. A compositor saved as its own file is
-    /// copied first, so the file is never changed.
-    fn install_effect(&mut self) {
-        if matches!(self.installed, Installed::Yes(_)) || self.effect_failed {
-            return;
-        }
-        let Some(mut world) = self.world_environment.clone() else {
-            return;
-        };
-        if self.effect.is_none() {
-            self.effect = RheoSkyEffect::create(&self.link);
-            if self.effect.is_none() {
-                self.effect_failed = true;
-                return;
-            }
-        }
-        let Some(effect) = self.effect.clone() else {
-            return;
-        };
-        let prior = world.get_compositor();
-        let mut compositor = match prior.as_ref() {
-            Some(c) if is_file_resource(c) => c.duplicate_resource(),
-            Some(c) => c.clone(),
-            None => Compositor::new_gd(),
-        };
-        let mut effects: Array<Gd<CompositorEffect>> = compositor
-            .get_compositor_effects()
-            .iter_shared()
-            .filter(|e| e.clone().try_cast::<RheoSkyEffect>().is_err())
-            .collect();
-        effects.push(&effect.upcast::<CompositorEffect>());
-        compositor.set_compositor_effects(&effects);
-        world.set_compositor(&compositor);
-        self.installed = Installed::Yes(prior);
-    }
-
-    /// Takes the effect out again and puts back the compositor that was there before.
-    fn uninstall_effect(&mut self) {
-        self.link.set(None);
-        let Installed::Yes(prior) = std::mem::take(&mut self.installed) else {
-            return;
-        };
-        self.pass_state = None;
-        let Some(mut world) = self.world_environment.clone() else {
-            return;
-        };
-        match prior {
-            Some(mut c) => {
-                let effects: Array<Gd<CompositorEffect>> = c
-                    .get_compositor_effects()
-                    .iter_shared()
-                    .filter(|e| e.clone().try_cast::<RheoSkyEffect>().is_err())
-                    .collect();
-                c.set_compositor_effects(&effects);
-                world.set_compositor(&c);
-            }
-            None => world.set_compositor(Gd::<Compositor>::null_arg()),
         }
     }
 
@@ -443,6 +410,8 @@ impl RheoSky {
             city_glow: self.city_glow,
             city_glow_color: self.city_glow_color,
             airglow: self.airglow,
+            sun_size: self.sun_size,
+            moon_size: self.moon_size,
             star_twinkle: self.star_twinkle,
             view_slot: self.view_slot,
             drive_fog: self.drive_fog,
@@ -522,6 +491,8 @@ impl RheoSky {
             serial: self.serial,
             twinkle: self.star_twinkle,
             view_slot: self.view_slot,
+            sun_size: self.sun_size,
+            moon_size: self.moon_size,
         };
         if let Some(m) = self.material.as_mut() {
             material::apply(m, &uniforms(&sky, &pal, tint, step.as_ref(), &extras, &sun));
@@ -532,6 +503,7 @@ impl RheoSky {
         if let Some(l) = self.moon_light.as_mut() {
             lights::apply(l, &moon);
         }
+        self.flare_sun = Some(flare_sun(&sky, &sun, self.sun_size));
         self.drive_fog_from(&sky, step.as_ref(), &sun);
         self.step = step;
         let light = light_level(&pal, &sun, &moon, tint);
@@ -545,6 +517,7 @@ impl RheoSky {
         self.palette = Some(pal);
         self.light = Some(light);
         self.applied = Some(want);
+        self.follow_time();
         // Deferred, so a handler may call back into the sky or the rig while they are bound.
         if raised.light_changed {
             self.base_mut()
@@ -557,10 +530,4 @@ impl RheoSky {
             );
         }
     }
-}
-
-/// Whether a resource is saved as a file of its own, not inside a scene.
-fn is_file_resource(c: &Gd<Compositor>) -> bool {
-    let path = c.get_path().to_string();
-    !path.is_empty() && !path.contains("::")
 }

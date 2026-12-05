@@ -85,6 +85,8 @@ names = [
     "RheoData", # RQ-55, WT-077: RefCounted .ovcd loader (rheo/src/physics/data_load.rs); frozen when WT-077 lands
     "RheoTimeOfDay", # WT-004: RefCounted sky clock snapshot (rheo/src/core_api/time_of_day.rs); frozen when WT-004 lands
     "RheoSkyEffect", # WT-004: CompositorEffect, fog and light shafts (rheo/src/sky/effect.rs); frozen when WT-004 lands
+    "RheoLensFlare", # WT-004, WI-133: Resource, every value of the sun's lens flare (rheo/src/sky/lens_flare.rs); frozen when WT-004 lands
+    "RheoLensFlareEffect", # WT-004, WI-133: CompositorEffect that draws the flare (rheo/src/sky/lens_flare/effect.rs); frozen when WT-004 lands
     "RheoGpu", # WT-078: engine singleton that owns the GPU frame driver, with its debug calls (rheo/src/gpu/api.rs); frozen when WT-078 lands
     "RheoGpuLocal", # WT-078: RefCounted kernel library on a local device, for bakes and kernel tests (rheo/src/gpu/local.rs); frozen when WT-078 lands
 ]

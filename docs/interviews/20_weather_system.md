@@ -410,3 +410,45 @@ Facts used: the sky changes only in steps of world time (WI-111), so a physical 
 - **WX-39** The richer sky is tiered: the per-step atmosphere runs on every tier; per-frame extras (light shafts, a full-resolution fog pass, volumetric fog) scale down or switch off on Low to keep the Deck within its 0.5 ms (TQ-02).
 
 **Applied edits** (2026-12-04, by the WT-004 session): this revision; [ideas 02](../plans/ideas/02_sky_atmosphere.md) (WI-129 to WI-132); [ACCEPTED.md](../plans/ACCEPTED.md); the [technical spec](../plans/technical_spec.md) §6; [WT-004](../plans/tasks/WT-004-time-of-day-and-sky.md) (Work, Log).
+
+## Revision R6 from WT-004: a sun lens flare; volumetric rays stay with WT-006 (2026-12-05)
+
+Asked in the WT-004 session after the light-shaft rework, when the user sent two references of a misty lake at sunrise (sunlit volumetric fog with rays through trees) and an editor capture of EX-101.
+
+**The user's words, verbatim:** "I think the haze around the sun is too much now. Also the sun and moon are way too small. Also I still see no volumetric godrays really. It looks good already but there is no god rays at all. I also think we need some kind of fully customisable lens flare for our sun, that one needs to look VERY sleek and ideally also use a shader for the visuals and make it as realistic as possible."
+
+Facts used: WT-004's light shafts are screen-space (WI-131), so they show only where something covers the sun's glow on screen. Fog lit by the sun and shadowed by the scene, seen from any side, is volumetric fog, which WI-109 and WT-006 hold for High and up (RQ-40). No idea or decision covers a lens flare; research 01 and 03 mention flares in other products [R01, R03].
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R6.1 | Should WT-004 build the sun part of the volumetric god rays now? | Pull into WT-004 (Godot's volumetric fog from the sky steps, High and up); Rheo's own froxel pass; leave to WT-006 | Pull into WT-004 | "Leave to WT-006 and commit your work" |
+| R6.2 | Where is a fully customisable, shader-based sun lens flare built? | In WT-004 now; its own task | In WT-004 now | "In WT-004 now (Recommended)" |
+
+**Reading.** Volumetric rays stay with WT-006 as WI-109 says; WT-004 keeps its screen-space shafts and commits its work first. The lens flare is new (WI-133) and joins WT-004. The haze and the sizes of the sun and moon are look tuning inside WT-004, not decisions.
+
+**Agreed:**
+
+- **WX-40** WT-004 builds a sun lens flare (WI-133): drawn by a shader after the transparent pass, faded by how much of the sun is visible on screen, and fully customisable through a resource of inspector values (glare, starburst, streak, ghosts, halo, lens dirt). Tiered like the other per-frame extras (WX-39): off on Low. Volumetric god rays stay with WT-006 (WI-109).
+
+**Applied edits** (2026-12-05, by the WT-004 session): this revision; [ideas 02](../plans/ideas/02_sky_atmosphere.md) (WI-133); [ACCEPTED.md](../plans/ACCEPTED.md); the [technical spec](../plans/technical_spec.md) §6; the [plan README](../plans/README.md) summary line; [WT-004](../plans/tasks/WT-004-time-of-day-and-sky.md) (ideas, Work, Log).
+
+## Revision R7 from WT-004: the sun and moon move every frame (2026-12-05)
+
+Asked in the WT-004 session after its performance pass, when the user found EX-101 choppy while the day runs.
+
+**The user's words, verbatim:** "I also need you to do a performance pass because actually running this scene feels choppy but I am not sure if its because how we increment the time ms or if its generally low fps but nothing when running the actual day is smooth."
+
+Facts used: the sky steps once per game minute (`step_ms`, WI-111), 24 times a real second in EX-101's day of one minute, so the sun's light, its shadows and its disc jumped about 0.25° at each step [M1]. Turning a `DirectionalLight3D` costs nothing extra: Godot redraws directional shadows every frame. A changed sky material uniform refreshes the sky's radiance, a changed global does not (E24); the per-view state texture reserves columns 3 to 7 for sun and wind (WT-078, spec §5.9).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R7.1 | Should the sun and shadows move every frame instead of once per sky step (revising WI-111)? | Move every frame; keep stepped | Move every frame | "Yes, I do not even understand our sky step setup yet." |
+
+**Reading.** Only where the sun and moon are moves every frame: their lights' directions, the discs the sky draws, the lens flare and the light shafts. Everything costly or signalled stays stepped: the sky's colours and lookup tables, the lights' colours and energies, the radiance refresh, the fog values and `light_changed` / `darkness_changed`.
+
+**Agreed:**
+
+- **WX-41** The sun and moon move every frame, from the exact world time: their `DirectionalLight3D` directions, the sky's sun and moon discs (read from the per-view state, columns 3 and 4, so the radiance does not refresh), the lens flare and the light shafts. The rest of WI-111 stands: the sky's colours, the light colours and energies, the radiance, the fog values and the light signals change once per sky step. Revises WI-111's "sun ... not every frame".
+
+**Applied edits** (2026-12-05, by the WT-004 session): this revision; [ideas 02](../plans/ideas/02_sky_atmosphere.md) (WI-111); [ACCEPTED.md](../plans/ACCEPTED.md) (WI-111); the [technical spec](../plans/technical_spec.md) §5.9 and §6; the [plan README](../plans/README.md) summary line; [WT-004](../plans/tasks/WT-004-time-of-day-and-sky.md) (Log).
+

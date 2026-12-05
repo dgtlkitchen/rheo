@@ -6,8 +6,9 @@
 // - rheo_view_state has one row per slot and 16 columns. Column 0 is the follow window: xy is the
 //   world position of the corner of cell (0, 0), z the cell size in metres, w the cells per side.
 //   Column 1: x is 1 while the slot is in use. Column 2 is world time: x the day, y the whole
-//   seconds of the day, z the milliseconds of that second. Columns 3 to 7 are reserved for sun
-//   and wind. Columns 8 to 15 belong to the publish groups below.
+//   seconds of the day, z the milliseconds of that second. Columns 3 and 4 are the directions
+//   towards the sun and the moon (xyz, w 2 once written), every frame. Columns 5 to 7 are
+//   reserved for wind. Columns 8 to 15 belong to the publish groups below.
 // - a published texture is a sampler2DArray with two layers per slot, the current and the
 //   previous state. Textures that are published together form a group, which steps at its own
 //   rate: its column holds the share of its next step that has passed (x), which layer of the
@@ -20,6 +21,10 @@
 #ifndef RHEO_VIEW_SLOT_UNIFORM_OFF
 instance uniform int rheo_view_slot = 0;
 #endif
+
+// The sun's and moon's columns (gpu/view_slots.rs).
+const int RHEO_COLUMN_SUN = 3;
+const int RHEO_COLUMN_MOON = 4;
 
 // The publish groups' columns (gpu/view_slots.rs).
 const int RHEO_GROUP_FIELD = 8;

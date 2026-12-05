@@ -6,11 +6,13 @@ use godot::classes::sky::RadianceSize;
 use rheo_sim::core::sky_time::{LookKey, SkyTime};
 
 use super::ambient::Light;
-use super::atmosphere::{Palette, Tint, q16};
+use super::atmosphere::{Palette, Tint, belt_color, blended, earth_shadow, q16};
 use super::environment::{self, Step};
 use super::fog;
+use super::lens_flare::FlareSun;
 use super::lights::LightValues;
 use super::material::Uniforms;
+use super::physical::V3;
 use super::{stars, sun_moon};
 
 pub(super) fn light_values(
@@ -56,6 +58,8 @@ pub(super) struct Extras {
     pub(super) serial: f32,
     pub(super) twinkle: f32,
     pub(super) view_slot: i32,
+    pub(super) sun_size: f32,
+    pub(super) moon_size: f32,
 }
 
 /// World time as the view-state texel: day, whole seconds of the day, milliseconds of that
@@ -79,6 +83,12 @@ pub(super) fn bump(x: f32, lo: f32, peak: f32, hi: f32) -> f32 {
     } else {
         (hi - x) / (hi - peak)
     }
+}
+
+/// How far the sky splits into a warm side and a cool side at sun elevation `e` (degrees): from
+/// none at 10 degrees up to full at sunset, full until 6 degrees down, none again at 14 down.
+pub(super) fn twilight(e: f32) -> f32 {
+    ((10.0 - e) / 10.0).clamp(0.0, 1.0) * ((e + 14.0) / 8.0).clamp(0.0, 1.0)
 }
 
 pub(super) fn uniforms(
@@ -109,14 +119,38 @@ pub(super) fn uniforms(
         floor: pal.floor,
         night: 1.0 - q16(sky.daylight.0),
         moon_lit: q16(sky.moon_lit.0),
-        belt: bump(e, -7.0, -2.0, 3.0),
+        belt: bump(e, -7.0, -1.5, 3.0),
+        belt_color: belt_color(pal),
+        shadow_color: earth_shadow(pal),
+        twilight: twilight(e),
         city_glow: extras.city_glow,
         city_glow_color: extras.city_glow_color,
         airglow: extras.airglow,
         serial: extras.serial,
         twinkle: extras.twinkle,
         view_slot: extras.view_slot,
+        sun_radius: extras.sun_size.to_radians() * 0.5,
+        moon_radius: extras.moon_size.to_radians() * 0.5,
     }
+}
+
+/// The fog's colour (linear): the physical sky's horizon, averaged around it. At twilight that
+/// average of a red side and a dim side is brown, so it takes the cool earth's shadow's hue,
+/// keeping its brightness; the sun lobe adds the warm side back towards the sun.
+fn fog_horizon(sky: &SkyTime, step: &Step, brightness: f32) -> V3 {
+    let h = step.horizon * brightness;
+    let tw = twilight(sun_moon::elevation_rad(sky.sun.elevation).to_degrees());
+    if tw <= 0.0 {
+        return h;
+    }
+    let c = earth_shadow(&blended(sky));
+    let cool = V3(
+        fog::to_linear(c.r),
+        fog::to_linear(c.g),
+        fog::to_linear(c.b),
+    );
+    let cool = cool * (h.luminance() / cool.luminance().max(1e-6));
+    h + (cool - h) * (0.8 * tw)
 }
 
 pub(super) fn fog_values(sky: &SkyTime, step: &Step, brightness: f32) -> fog::FogValues {
@@ -125,7 +159,7 @@ pub(super) fn fog_values(sky: &SkyTime, step: &Step, brightness: f32) -> fog::Fo
         .iter()
         .any(|l| l.key == LookKey::Dawn);
     fog::values(
-        step.horizon * brightness,
+        fog_horizon(sky, step, brightness),
         q16(sky.aerosols.0),
         bump(e, -4.0, 4.0, 18.0),
         if dawn { bump(e, -8.0, 2.0, 14.0) } else { 0.0 },
@@ -144,7 +178,7 @@ pub(super) fn pass_inputs(
         .iter()
         .any(|l| l.key == LookKey::Dawn);
     fog::PassInputs {
-        horizon: step.horizon * brightness,
+        horizon: fog_horizon(sky, step, brightness),
         aerosols: q16(sky.aerosols.0),
         golden: bump(e, -4.0, 4.0, 18.0),
         mist: if dawn { bump(e, -8.0, 2.0, 14.0) } else { 0.0 },
@@ -194,5 +228,27 @@ pub(super) fn light_level(
         level: sun_part + moon_part + sky_part,
         direction: main.direction(),
         radiance: main.color * main.energy,
+    }
+}
+
+/// How much brighter the sun's disc is than its light on the ground: the flare is the sun seen
+/// through the lens, so it must show against a bright day sky too.
+const FLARE_GAIN: f32 = 4.0;
+
+/// The sun the lens flare belongs to (WI-133): its direction, its light in linear colour times
+/// its energy and `FLARE_GAIN`, how far it is up, and its disc's angular radius from `sun_size`
+/// in degrees.
+pub(super) fn flare_sun(sky: &SkyTime, sun: &LightValues, sun_size: f32) -> FlareSun {
+    let e = sun_moon::elevation_rad(sky.sun.elevation).to_degrees();
+    let c = sun.color;
+    FlareSun {
+        direction: sun_moon::body_direction(&sky.sun),
+        color: Vector3::new(
+            fog::to_linear(c.r),
+            fog::to_linear(c.g),
+            fog::to_linear(c.b),
+        ) * (sun.energy * FLARE_GAIN),
+        up: ((e + 2.0) / 6.0).clamp(0.0, 1.0),
+        radius: sun_size.to_radians() * 0.5,
     }
 }

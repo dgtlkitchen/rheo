@@ -3,7 +3,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use super::luts::{Luts, Table, to_f32};
+use super::luts::{Luts, Table, par_rows, to_f32};
 use super::medium::{mie_phase, rayleigh_phase};
 use super::vec3::{V3, ray_sphere};
 
@@ -66,22 +66,86 @@ pub fn direction(a: f32, e: f32) -> V3 {
     V3(e.cos() * a.sin(), e.sin(), -e.cos() * a.cos())
 }
 
+/// A sky view built a few rows at a time, so the next step can be made ahead over several
+/// frames. Each row is the same function of `sources` as in [`SkyView::build`], so a view made
+/// this way is identical to one made at once.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Partial {
+    sources: Sources,
+    data: Vec<V3>,
+    done: usize,
+}
+
+impl Partial {
+    /// An empty view for `sources`.
+    #[must_use]
+    pub fn new(sources: Sources) -> Self {
+        let (width, height) = SIZE;
+        Self {
+            sources,
+            data: vec![V3::default(); width * height],
+            done: 0,
+        }
+    }
+
+    /// The lights this view is for.
+    #[must_use]
+    pub fn sources(&self) -> &Sources {
+        &self.sources
+    }
+
+    /// Rows still to build.
+    #[must_use]
+    pub fn rows_left(&self) -> usize {
+        SIZE.1.saturating_sub(self.done)
+    }
+
+    /// Builds up to `rows` more rows over the air of `luts`, rows in parallel.
+    pub fn advance(&mut self, luts: &Luts, rows: usize) {
+        let (width, height) = SIZE;
+        let first = self.done;
+        let last = (first + rows).min(height);
+        if last <= first {
+            return;
+        }
+        let r0 = luts.medium.ground_radius + VIEWER_HEIGHT;
+        let sources = &scattering(&self.sources);
+        let Some(slice) = self.data.get_mut(first * width..last * width) else {
+            return;
+        };
+        par_rows(slice, width, |i, row| {
+            let elevation = v_to_elevation((to_f32(first + i) + 0.5) / to_f32(height));
+            for (x, t) in row.iter_mut().enumerate() {
+                let azimuth = (to_f32(x) + 0.5) / to_f32(width) * TAU;
+                *t = radiance(luts, r0, direction(azimuth, elevation), sources);
+            }
+        });
+        self.done = last;
+    }
+
+    /// Builds the rows left and returns the view.
+    #[must_use]
+    pub fn finish(mut self, luts: &Luts) -> SkyView {
+        self.advance(luts, SIZE.1);
+        let r0 = luts.medium.ground_radius + VIEWER_HEIGHT;
+        let (width, height) = SIZE;
+        SkyView {
+            table: Table {
+                width,
+                height,
+                data: self.data,
+            },
+            sun_at_ground: at_ground(luts, r0, &self.sources.sun),
+            moon_at_ground: at_ground(luts, r0, &self.sources.moon),
+        }
+    }
+}
+
 impl SkyView {
     /// Builds the sky view for `sources` over the air of `luts`.
     #[must_use]
     pub fn build(luts: &Luts, sources: &Sources) -> Self {
-        let r0 = luts.medium.ground_radius + VIEWER_HEIGHT;
-        let (width, height) = SIZE;
-        let table = Table::build(width, height, |x, y| {
-            let azimuth = (to_f32(x) + 0.5) / to_f32(width) * TAU;
-            let elevation = v_to_elevation((to_f32(y) + 0.5) / to_f32(height));
-            radiance(luts, r0, direction(azimuth, elevation), sources)
-        });
-        Self {
-            table,
-            sun_at_ground: at_ground(luts, r0, &sources.sun),
-            moon_at_ground: at_ground(luts, r0, &sources.moon),
-        }
+        Partial::new(*sources).finish(luts)
     }
 
     /// The table times `gain` as RGBA 32-bit floats (alpha 1), row by row, for an `Image` in
@@ -96,6 +160,26 @@ impl SkyView {
         }
         out
     }
+}
+
+/// The sun's elevation (as a sine) below which no air under the atmosphere's top sees it, so
+/// its light adds nothing visible (under 0.01% of the night sky): 20° below the horizon.
+const SUN_GONE: f32 = -0.342;
+/// The sun's elevation (as a sine) above which the moon's light is lost in daylight: 10° up,
+/// where the moon adds about 1% or less to the sky.
+const DAYLIGHT: f32 = 0.174;
+
+/// The lights that visibly scatter: the moon is left out in daylight and the sun once nothing
+/// it lights is in the air. Each light left out roughly halves the sky view's work.
+fn scattering(sources: &Sources) -> Sources {
+    let mut s = *sources;
+    if s.sun.direction.1 > DAYLIGHT {
+        s.moon.illuminance = V3::default();
+    }
+    if s.sun.direction.1 < SUN_GONE {
+        s.sun.illuminance = V3::default();
+    }
+    s
 }
 
 /// A light's colour at the ground, after the air, never below its lowest elevation.
@@ -164,7 +248,7 @@ fn radiance(luts: &Luts, r0: f32, dir: V3, sources: &Sources) -> V3 {
 
 #[cfg(test)]
 mod tests {
-    use super::{Light, SkyView, Sources, direction, elevation_to_v, v_to_elevation};
+    use super::{Light, Partial, SkyView, Sources, direction, elevation_to_v, v_to_elevation};
     use crate::sky::physical::{Luts, Medium, V3};
 
     fn sun_at(e_deg: f32) -> Sources {
@@ -175,6 +259,45 @@ mod tests {
                 multiple: true,
             },
             moon: Light::default(),
+        }
+    }
+
+    #[test]
+    fn a_view_built_in_parts_is_the_same() {
+        let luts = Luts::build(Medium::EARTH);
+        let sources = sun_at(8.0);
+        let mut partial = Partial::new(sources);
+        partial.advance(&luts, 5);
+        partial.advance(&luts, 17);
+        assert_eq!(partial.rows_left(), super::SIZE.1 - 22);
+        assert_eq!(partial.finish(&luts), SkyView::build(&luts, &sources));
+    }
+
+    /// A sun 21° down lights no air: leaving it out changes no texel by 0.01%.
+    #[test]
+    fn leaving_out_a_sun_well_below_the_horizon_changes_nothing() {
+        let luts = Luts::build(Medium::EARTH);
+        let mut sources = sun_at(-21.0);
+        sources.moon = Light {
+            direction: direction(1.0, 0.5),
+            illuminance: V3::splat(0.004),
+            multiple: false,
+        };
+        let view = SkyView::build(&luts, &sources);
+        let r0 = luts.medium.ground_radius + super::VIEWER_HEIGHT;
+        let (width, height) = super::SIZE;
+        for (x, y) in [(0, 40), (31, 33), (64, 50), (100, 63), (127, 20)] {
+            let azimuth = (super::to_f32(x) + 0.5) / super::to_f32(width) * std::f32::consts::TAU;
+            let elevation = v_to_elevation((super::to_f32(y) + 0.5) / super::to_f32(height));
+            let full = super::radiance(&luts, r0, direction(azimuth, elevation), &sources);
+            let got = view.table.data[y * width + x];
+            let off = (got - full)
+                .max_component()
+                .max((full - got).max_component());
+            assert!(
+                off <= full.max_component() * 1e-4,
+                "texel {x} {y}: {got:?} {full:?}"
+            );
         }
     }
 

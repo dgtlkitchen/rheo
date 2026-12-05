@@ -105,7 +105,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-024 | No save data for weather | stage 1 | Recomputed from the clock | 11.3 | WT-002 |
 | WI-025 | Every module handles a time jump | stage 1 | Replay seek and spot start land on the right values | 11.3 | WT-002 |
 | WI-109 | Fog ladder | stage 1 | Height and distance fog on every preset; volumetric fog on High and up; screen-space moving fog below that in stage 2 | 11.3, TQ-33 | WT-004 (base height and distance fog), WT-006, WT-018 |
-| WI-111 | Stepped sky and light updates | stage 1 | Steps come from world time | 11.3 | WT-004 |
+| WI-111 | Stepped sky and light updates | stage 1 | Steps come from world time; the sun's and moon's directions move every frame (WX-41, R7) | 11.3, R7 | WT-004 |
 | WI-114 | Lightning visuals in two kinds | stage 2 | Bolt with light and thunder; flash inside clouds; thunder delayed by distance | 11.3 | WT-017 |
 | WI-117 | Darkness signals for the city | stage 1 | Lamps and windows switch on from the light level | 11.3 | WT-004 |
 | WI-119 | The plugin decides when the sky's ambient light refreshes | stage 1 | Motion through one global time value | 11.3 | WT-005 |
@@ -118,6 +118,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-130 | Sun and horizon effects | stage 1 | Earth shadow, blue hour, horizon sun, seeded aerosols | WX-38 | WT-004 |
 | WI-131 | Light shafts | stage 1 | Tiered (WX-39) | WX-38 | WT-004 |
 | WI-132 | Rheo's own fog | stage 1 | Aerial perspective and analytic height fog along the ray; tiered (WX-39) | WX-38 | WT-004 |
+| WI-133 | Sun lens flare | stage 1 | Shader-drawn, faded by the sun's visibility, every part in the inspector; off on Low | WX-40 | WT-004 |
 | WI-211 | Puddles are authored | stage 2 | Decals or painted masks that grow from the centre | 11.3 | WT-014 |
 | WI-225 | Ripples and ground splashes in the surface shader | stage 2 | Hashed grid cells with a time phase; seekable | 11.3 | WT-014 |
 | WI-226 | Puddles reflect the probe and the sky | stage 2 | No screen-space reflections needed on the Deck | 11.3 | WT-014 |

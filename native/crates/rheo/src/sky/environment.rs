@@ -8,7 +8,7 @@ use godot::obj::Gd;
 use rheo_sim::core::sky_time::SkyTime;
 
 use super::atmosphere::q16;
-use super::physical::sky_view::{self, Light};
+use super::physical::sky_view::{self, Light, Partial};
 use super::physical::{Luts, Medium, SkyView, Sources, V3};
 use super::sun_moon;
 
@@ -38,11 +38,12 @@ pub struct Step {
     pub zenith: V3,
 }
 
-/// The cached tables and the texture they fill.
+/// The cached tables and the texture they fill, and the next step's view as far as it is built.
 #[derive(Default)]
 pub struct Physical {
     luts: Option<(i32, Luts)>,
     texture: Option<Gd<ImageTexture>>,
+    ahead: Option<Partial>,
 }
 
 /// The air of a day with `aerosols` in Q16 (0 crisp, 65536 dusty).
@@ -79,7 +80,13 @@ impl Physical {
             self.luts = Some((aerosols, Luts::build(medium_for(aerosols))));
         }
         let (_, luts) = self.luts.as_ref()?;
-        let view = SkyView::build(luts, &sources(sky));
+        let wanted = sources(sky);
+        // The view made ahead is the same function of the same lights, so using it changes
+        // nothing but when the work was done.
+        let view = match self.ahead.take() {
+            Some(partial) if *partial.sources() == wanted => partial.finish(luts),
+            _ => SkyView::build(luts, &wanted),
+        };
         let (width, height) = sky_view::SIZE;
         let bytes = PackedByteArray::from(view.rgbaf_bytes(VIEW_GAIN).as_slice());
         let mut image = Image::create_from_data(
@@ -108,6 +115,27 @@ impl Physical {
             horizon: horizon * (1.0 / 16.0),
             zenith: view.table.sample(0.5, 0.999),
         })
+    }
+}
+
+impl Physical {
+    /// Builds part of the view of a coming step `sky`, so that [`Physical::step`] finds most of
+    /// it done: the rows left are spread evenly over the `frames` before it is due. Nothing is
+    /// made ahead across a change of the day's air; that step builds in full.
+    pub fn prepare(&mut self, sky: &SkyTime, frames: usize) {
+        let Some((aerosols, luts)) = self.luts.as_ref() else {
+            return;
+        };
+        if *aerosols != sky.aerosols.0 {
+            return;
+        }
+        let wanted = sources(sky);
+        let partial = match &mut self.ahead {
+            Some(p) if *p.sources() == wanted => p,
+            slot => slot.insert(Partial::new(wanted)),
+        };
+        let rows = partial.rows_left().div_ceil(frames.max(1));
+        partial.advance(luts, rows);
     }
 }
 

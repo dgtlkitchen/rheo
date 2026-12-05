@@ -65,43 +65,42 @@ impl Table {
 }
 
 /// Runs `f` on each row of `data` (rows of `width`), spread over the available cores on scoped
-/// worker threads that call no engine API (RQ-83). A chunk whose thread the OS refuses runs on the
-/// calling thread instead.
+/// worker threads that call no engine API (RQ-83). Threads take the next free row until none is
+/// left, so slower cores (the M1's efficiency cores) take fewer rows and nobody waits on them.
+/// The calling thread works too, so a thread the OS refuses only means fewer hands.
 pub fn par_rows(data: &mut [V3], width: usize, f: impl Fn(usize, &mut [V3]) + Sync) {
     let width = width.max(1);
     let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-    let rows = data.len() / width;
-    let per = rows.div_ceil(threads.clamp(1, 8)).max(1);
-    let f = &f;
-    let run = move |chunk_index: usize, chunk: &mut [V3]| {
-        for (i, row) in chunk.chunks_mut(width).enumerate() {
-            f(chunk_index * per + i, row);
-        }
-    };
-    // Each chunk sits in a slot, so a chunk whose thread was refused can be taken back.
+    // Each row sits in a slot, so exactly one thread takes it.
     let slots: Vec<std::sync::Mutex<Option<&mut [V3]>>> = data
-        .chunks_mut(per * width)
+        .chunks_mut(width)
         .map(|c| std::sync::Mutex::new(Some(c)))
         .collect();
-    std::thread::scope(|scope| {
-        for (chunk_index, slot) in slots.iter().enumerate() {
-            let spawned = std::thread::Builder::new()
-                .name("rheo-sky-table".into())
-                .spawn_scoped(scope, move || {
-                    if let Some(c) = take(slot) {
-                        run(chunk_index, c);
-                    }
-                });
-            if spawned.is_err()
-                && let Some(c) = take(slot)
-            {
-                run(chunk_index, c);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let work = || {
+        loop {
+            let y = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let Some(slot) = slots.get(y) else {
+                break;
+            };
+            if let Some(row) = take(slot) {
+                f(y, row);
             }
         }
+    };
+    let helpers = threads.clamp(1, 8).saturating_sub(1).min(slots.len());
+    std::thread::scope(|scope| {
+        for _ in 0..helpers {
+            // A refused thread is not an error: the others take its rows.
+            let _ = std::thread::Builder::new()
+                .name("rheo-sky-table".into())
+                .spawn_scoped(scope, work);
+        }
+        work();
     });
 }
 
-/// Takes the chunk out of its slot, once.
+/// Takes the row out of its slot, once.
 fn take<'a>(slot: &std::sync::Mutex<Option<&'a mut [V3]>>) -> Option<&'a mut [V3]> {
     slot.lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)

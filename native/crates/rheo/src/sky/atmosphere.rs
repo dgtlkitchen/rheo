@@ -4,8 +4,12 @@
 //! plugin offers these values only; it never sets the tonemapper or exposure (WI-122). They are
 //! tuned under `AgX`.
 
+use std::f32::consts::{PI, TAU};
+
 use godot::builtin::Color;
 use rheo_sim::core::sky_time::{Look, LookKey, SkyTime};
+
+use super::fog::{to_linear, to_srgb};
 
 /// One authored look: the sky's colours and the light it gives.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -97,10 +101,10 @@ const DAY: [Palette; 4] = [
 /// Dusk: the seeded sunsets. Amber, crimson, violet and lemon.
 #[rustfmt::skip]
 const DUSK: [Palette; 4] = [
-    look(0x2a_3a_8a_u32, 0xff_80_30_u32, 0x4a_3a_38_u32, 0xff_90_20_u32, 1.6, 0xff_9a_48_u32, (1.5, 0.0, 0.0)),
-    look(0x30_1e_6a_u32, 0xff_4a_30_u32, 0x4a_30_38_u32, 0xff_50_20_u32, 1.7, 0xff_70_40_u32, (1.4, 0.0, 0.0)),
-    look(0x24_28_7a_u32, 0xf0_60_a8_u32, 0x40_34_4c_u32, 0xff_70_90_u32, 1.5, 0xff_90_78_u32, (1.3, 0.0, 0.0)),
-    look(0x2c_54_98_u32, 0xff_c8_50_u32, 0x4c_48_40_u32, 0xff_d0_60_u32, 1.5, 0xff_c8_68_u32, (1.5, 0.0, 0.0)),
+    look(0x2a_3a_8a_u32, 0xff_80_30_u32, 0x3a_38_4a_u32, 0xff_90_20_u32, 1.6, 0xff_9a_48_u32, (1.5, 0.0, 0.0)),
+    look(0x30_1e_6a_u32, 0xff_4a_30_u32, 0x3c_30_48_u32, 0xff_50_20_u32, 1.7, 0xff_70_40_u32, (1.4, 0.0, 0.0)),
+    look(0x24_28_7a_u32, 0xf0_60_a8_u32, 0x38_32_4c_u32, 0xff_70_90_u32, 1.5, 0xff_90_78_u32, (1.3, 0.0, 0.0)),
+    look(0x2c_54_98_u32, 0xff_c8_50_u32, 0x40_42_52_u32, 0xff_d0_60_u32, 1.5, 0xff_c8_68_u32, (1.5, 0.0, 0.0)),
 ];
 
 /// Night: deep blues and violets, stars out.
@@ -151,26 +155,36 @@ pub fn palette(look: Look) -> Palette {
 }
 
 /// The blended palette at one moment.
+///
+/// Twilight into night blends in Oklch around the warm side of the hue circle ([`mix_hue`]): an
+/// orange horizon passes through rose and violet into the night's blue instead of through brown.
+/// Day into twilight keeps the plain blend, so golden hour stays as authored.
 #[must_use]
 pub fn blended(sky: &SkyTime) -> Palette {
-    mix(
-        &palette(sky.look_from),
-        &palette(sky.look_to),
-        smooth(q16(sky.look_blend.0)),
-    )
+    let (from, to) = (palette(sky.look_from), palette(sky.look_to));
+    let t = smooth(q16(sky.look_blend.0));
+    if (sky.look_from.key == LookKey::Night) == (sky.look_to.key == LookKey::Night) {
+        return mix(&from, &to, t);
+    }
+    mix_with(&from, &to, t, mix_hue)
 }
 
 /// The blend between two palettes.
 #[must_use]
 pub fn mix(a: &Palette, b: &Palette, t: f32) -> Palette {
+    mix_with(a, b, t, lerp_color)
+}
+
+/// The blend between two palettes, colours blended by `blend`.
+fn mix_with(a: &Palette, b: &Palette, t: f32, blend: fn(Color, Color, f32) -> Color) -> Palette {
     let lerp = |x: f32, y: f32| x + (y - x) * t;
     Palette {
-        zenith: lerp_color(a.zenith, b.zenith, t),
-        horizon: lerp_color(a.horizon, b.horizon, t),
-        ground: lerp_color(a.ground, b.ground, t),
-        glow: lerp_color(a.glow, b.glow, t),
+        zenith: blend(a.zenith, b.zenith, t),
+        horizon: blend(a.horizon, b.horizon, t),
+        ground: blend(a.ground, b.ground, t),
+        glow: blend(a.glow, b.glow, t),
         glow_strength: lerp(a.glow_strength, b.glow_strength),
-        sun: lerp_color(a.sun, b.sun, t),
+        sun: blend(a.sun, b.sun, t),
         sun_energy: lerp(a.sun_energy, b.sun_energy),
         moon_energy: lerp(a.moon_energy, b.moon_energy),
         stars: lerp(a.stars, b.stars),
@@ -193,6 +207,135 @@ pub fn lerp_color(a: Color, b: Color, t: f32) -> Color {
 fn smooth(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+/// A colour in Oklab (Ottosson 2020): perceptual lightness `l` and two opponent axes, `a` from
+/// green to red and `b` from blue to yellow. Its polar form, Oklch, has chroma and hue.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lab {
+    /// Lightness, 0 black to 1 white.
+    pub l: f32,
+    /// Green (negative) to red (positive).
+    pub a: f32,
+    /// Blue (negative) to yellow (positive).
+    pub b: f32,
+}
+
+impl Lab {
+    /// Chroma: how colourful.
+    #[must_use]
+    pub fn chroma(self) -> f32 {
+        self.a.hypot(self.b)
+    }
+
+    /// Hue in radians, `-PI..=PI`: red near 0.5, yellow near 1.9, green near 2.5, blue near
+    /// -1.7 (4.6) and magenta near -0.6.
+    #[must_use]
+    pub fn hue(self) -> f32 {
+        self.b.atan2(self.a)
+    }
+
+    /// The colour with lightness `l`, chroma `c` and hue `h` (radians).
+    #[must_use]
+    pub fn lch(l: f32, c: f32, h: f32) -> Self {
+        Self {
+            l,
+            a: c * h.cos(),
+            b: c * h.sin(),
+        }
+    }
+}
+
+/// An sRGB colour in Oklab, from the published matrices (linear sRGB to cone response, a cube
+/// root, then to Lab).
+#[must_use]
+pub fn oklab(c: Color) -> Lab {
+    let (red, green, blue) = (to_linear(c.r), to_linear(c.g), to_linear(c.b));
+    let long = (0.412_221_47 * red + 0.536_332_54 * green + 0.051_445_99 * blue).cbrt();
+    let medium = (0.211_903_5 * red + 0.680_699_5 * green + 0.107_396_96 * blue).cbrt();
+    let short = (0.088_302_46 * red + 0.281_718_85 * green + 0.629_978_7 * blue).cbrt();
+    Lab {
+        l: 0.210_454_26 * long + 0.793_617_8 * medium - 0.004_072_047 * short,
+        a: 1.977_998_5 * long - 2.428_592_2 * medium + 0.450_593_7 * short,
+        b: 0.025_904_037 * long + 0.782_771_77 * medium - 0.808_675_77 * short,
+    }
+}
+
+/// An Oklab colour back in sRGB, each channel clipped to `0..=1`.
+#[must_use]
+pub fn from_oklab(c: Lab) -> Color {
+    let long = (c.l + 0.396_337_78 * c.a + 0.215_803_76 * c.b).powi(3);
+    let medium = (c.l - 0.105_561_35 * c.a - 0.063_854_17 * c.b).powi(3);
+    let short = (c.l - 0.089_484_18 * c.a - 1.291_485_5 * c.b).powi(3);
+    let channel = |x: f32| to_srgb(x).clamp(0.0, 1.0);
+    Color::from_rgb(
+        channel(4.076_741_7 * long - 3.307_711_6 * medium + 0.230_969_94 * short),
+        channel(-1.268_438 * long + 2.609_757_4 * medium - 0.341_319_38 * short),
+        channel(-0.004_196_086_3 * long - 0.703_418_6 * medium + 1.707_614_7 * short),
+    )
+}
+
+/// The hue a sky blend never passes through: yellow-green, where warm light meeting the cool
+/// sky turns olive and, darkened, brown (about 140 degrees in Oklch).
+const AVOID_HUE: f32 = 2.44;
+/// Below this chroma a colour is grey: its hue does not count.
+const GREY: f32 = 0.02;
+
+/// The hue `t` of the way from `from` to `to` (radians), the short way round unless that
+/// crosses [`AVOID_HUE`]; then the long way, through red and magenta.
+#[must_use]
+pub fn hue_path(from: f32, to: f32, t: f32) -> f32 {
+    let mut d = (to - from + PI).rem_euclid(TAU) - PI;
+    let to_avoid = (AVOID_HUE - from).rem_euclid(TAU);
+    if (d > 0.0 && to_avoid < d) || (d < 0.0 && TAU - to_avoid < -d) {
+        d -= TAU.copysign(d);
+    }
+    from + d * t
+}
+
+/// A colour blend in Oklch: lightness and chroma blend straight, the hue goes round the hue
+/// circle by [`hue_path`]. An orange sunset horizon going to a navy night passes through rose
+/// and violet; a plain blend of the two would pass through brown.
+#[must_use]
+pub fn mix_hue(from: Color, to: Color, t: f32) -> Color {
+    let (p, q) = (oklab(from), oklab(to));
+    let (cp, cq) = (p.chroma(), q.chroma());
+    let hp = if cp < GREY { q.hue() } else { p.hue() };
+    let hq = if cq < GREY { hp } else { q.hue() };
+    from_oklab(Lab::lch(
+        p.l + (q.l - p.l) * t,
+        cp + (cq - cp) * t,
+        hue_path(hp, hq, t),
+    ))
+}
+
+/// The earth's shadow above the horizon away from the sun at twilight: the zenith's blue,
+/// greyed and a little lighter.
+#[must_use]
+pub fn earth_shadow(p: &Palette) -> Color {
+    let (z, h) = (oklab(p.zenith), oklab(p.horizon));
+    from_oklab(Lab {
+        l: z.l + (h.l - z.l) * 0.35,
+        a: z.a * 0.6,
+        b: z.b * 0.6,
+    })
+}
+
+/// Rose, the Belt of Venus's hue (radians).
+const ROSE: f32 = 0.2;
+
+/// The Belt of Venus: the pink band above the earth's shadow, a rose leaning a little towards
+/// the sunset's own glow.
+#[must_use]
+pub fn belt_color(p: &Palette) -> Color {
+    let g = oklab(p.glow);
+    let hue = if g.chroma() < GREY {
+        ROSE
+    } else {
+        hue_path(ROSE, g.hue(), 0.3)
+    };
+    let l = oklab(p.horizon).l.clamp(0.7, 0.82);
+    from_oklab(Lab::lch(l, 0.09, hue))
 }
 
 /// The weather tint (WI-103): weather changes the time-of-day look, it does not replace it.
@@ -219,9 +362,101 @@ impl Default for Tint {
 
 #[cfg(test)]
 mod tests {
-    use super::{DAWN, DAY, DUSK, NIGHT, palette};
+    use super::{
+        AVOID_HUE, DAWN, DAY, DUSK, NIGHT, belt_color, earth_shadow, hue_path, mix_hue, oklab,
+        palette, rgb,
+    };
     use rheo_sim::core::sky_time::{Look, LookKey};
     use rheo_sim::units::Q16;
+
+    #[test]
+    fn oklab_round_trips_and_knows_its_hues() {
+        for hex in [
+            0xff_80_30_u32,
+            0x1a_24_44,
+            0x7c_bc_f2,
+            0x00_00_00,
+            0xff_ff_ff,
+            0x40_34_4c,
+        ] {
+            let c = rgb(hex);
+            let back = super::from_oklab(oklab(c));
+            for (x, y) in [(c.r, back.r), (c.g, back.g), (c.b, back.b)] {
+                assert!((x - y).abs() < 2e-3, "{hex:06x}: {c:?} -> {back:?}");
+            }
+        }
+        assert!((oklab(rgb(0xff_ff_ff)).l - 1.0).abs() < 1e-3);
+        assert!(oklab(rgb(0xff_ff_ff)).chroma() < 1e-3);
+        // Orange is warm (between red and yellow), navy blue, green near the avoided hue.
+        let orange = oklab(rgb(0xff_80_30)).hue().to_degrees();
+        assert!((40.0..70.0).contains(&orange), "{orange}");
+        let navy = oklab(rgb(0x1a_24_44)).hue().to_degrees();
+        assert!((-110.0..-80.0).contains(&navy), "{navy}");
+        let green = oklab(rgb(0x30_c0_30)).hue();
+        assert!((green - AVOID_HUE).abs() < 0.2, "{green}");
+    }
+
+    #[test]
+    fn the_hue_path_goes_round_the_warm_side() {
+        let deg = f32::to_radians;
+        // Orange to blue: the short way already runs through red and magenta.
+        let mid = hue_path(deg(55.0), deg(-96.0), 0.5).to_degrees();
+        assert!((mid + 20.5).abs() < 0.1, "{mid}");
+        // Lemon to blue is nearly opposite: the short way would cross green; it goes through red.
+        let mid = hue_path(deg(85.0), deg(-96.0), 0.5).to_degrees();
+        assert!((mid + 5.5).abs() < 0.1, "{mid}");
+        // Blue to cyan is short and far from green: straight.
+        let mid = hue_path(deg(-96.0), deg(-150.0), 0.5).to_degrees();
+        assert!((mid + 123.0).abs() < 0.1, "{mid}");
+        assert!((hue_path(1.0, 2.0, 0.0) - 1.0).abs() < 1e-6);
+    }
+
+    /// Every twilight variant blended into every night variant: no step of the way is olive or
+    /// brown (yellow-green at any lightness, or a dark orange), and lightness falls steadily.
+    #[test]
+    fn twilight_into_night_never_turns_brown() {
+        for twilight in DUSK.iter().chain(DAWN.iter()) {
+            for night in &NIGHT {
+                for (a, b) in [
+                    (twilight.horizon, night.horizon),
+                    (twilight.zenith, night.zenith),
+                    (twilight.glow, night.glow),
+                ] {
+                    let mut last = oklab(a).l;
+                    for i in 1..=9_u8 {
+                        let t = f32::from(i) / 10.0;
+                        let c = oklab(mix_hue(a, b, t));
+                        let hue = c.hue().to_degrees();
+                        assert!(
+                            c.chroma() < 0.03 || !(95.0..170.0).contains(&hue),
+                            "olive: {a:?} -> {b:?} at {t}: hue {hue}, chroma {}",
+                            c.chroma()
+                        );
+                        // Brown is a dark orange: once darker, the blend has left orange.
+                        assert!(
+                            c.chroma() < 0.03 || c.l >= 0.55 || !(30.0..90.0).contains(&hue),
+                            "brown: {a:?} -> {b:?} at {t}: hue {hue}, lightness {}",
+                            c.l
+                        );
+                        assert!(c.l <= last + 0.01, "{a:?} -> {b:?} at {t}");
+                        last = c.l;
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_shadow_is_cool_and_the_belt_is_rose() {
+        for p in DUSK.iter().chain(DAWN.iter()) {
+            let shadow = earth_shadow(p);
+            assert!(shadow.b > shadow.r, "{shadow:?}");
+            let belt = oklab(belt_color(p));
+            let hue = belt.hue().to_degrees();
+            assert!((-20.0..50.0).contains(&hue), "{hue}");
+            assert!(belt.l >= 0.69);
+        }
+    }
 
     #[test]
     fn every_variant_differs_and_shade_moves_it() {

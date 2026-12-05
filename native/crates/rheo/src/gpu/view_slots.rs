@@ -42,8 +42,15 @@ pub const COLUMN_SLOT: u32 = 1;
 /// (0 to 999). Written by whoever holds the clock, through `RheoGpu::set_view_texel`.
 pub const COLUMN_TIME: u32 = 2;
 
-/// Columns 3 to 7 are reserved for sun and wind (the sky and weather tasks).
-pub const COLUMN_FIRST_FREE: u32 = 3;
+/// Column 3: the direction towards the sun, xyz a unit vector, w 2 once written (not 1, which a
+/// missing texture reads). `RheoSky` writes it every frame from the exact world time (WX-41).
+pub const COLUMN_SUN: u32 = 3;
+
+/// Column 4: the direction towards the moon, as column 3.
+pub const COLUMN_MOON: u32 = 4;
+
+/// Columns 5 to 7 are reserved for wind (the weather tasks).
+pub const COLUMN_FIRST_FREE: u32 = 5;
 
 /// Columns 8 to 15: one per publish group. x is the share of the group's next step that has
 /// passed (§5.7); y is 0 or 1, the layer of the slot's pair that holds the group's current state;

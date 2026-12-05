@@ -61,7 +61,7 @@ pub struct FogPass {
     pub base_height: f32,
     /// The most the fog may cover, `0..=1`.
     pub max_cover: f32,
-    /// The shafts' brightness.
+    /// The light the shafts add.
     pub shaft_strength: f32,
     /// Taps of each of the three blur passes; 0 turns the shafts off.
     pub shaft_steps: u8,
@@ -155,6 +155,18 @@ impl Link {
     /// Sets the fog the next frames draw; `None` stops the pass.
     pub fn set(&self, fog: Option<FogPass>) {
         *self.fog.lock().unwrap_or_else(PoisonError::into_inner) = fog;
+    }
+
+    /// Moves the sun of the fog already set, every frame (WX-41); its other values stay.
+    pub fn set_sun_direction(&self, direction: Vector3) {
+        if let Some(fog) = self
+            .fog
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_mut()
+        {
+            fog.sun_direction = direction;
+        }
     }
 
     /// Where the pass stands. `RheoSky` drives Godot's fog until it is `Ready`.

@@ -28,6 +28,9 @@ var _world_ms := 0.0
 var _capture_path := ""
 var _capture_wait := 0
 var _seek_back_ms := -1.0
+# The camera's heading, eased towards the light: the light turns in sky steps, and a camera
+# that copied it would jump with every step.
+var _heading := Vector3.ZERO
 
 @onready var _rig: Node = $RheoRig
 @onready var _sky: Node = $RheoRig/RheoSky
@@ -76,7 +79,13 @@ func _move_camera() -> void:
 	if towards.length() < 0.01:
 		towards = Vector3.FORWARD
 	towards = towards.normalized().rotated(Vector3.UP, deg_to_rad(light_side_degrees))
-	_camera.global_position = camera_target - towards * camera_distance
+	# A jump (the first light, a seek, the sun handing over to the moon) is taken at once.
+	if _heading == Vector3.ZERO or _heading.angle_to(towards) > deg_to_rad(45.0):
+		_heading = towards
+	else:
+		var ease := 1.0 - exp(-4.0 * get_process_delta_time())
+		_heading = _heading.slerp(towards, ease).normalized()
+	_camera.global_position = camera_target - _heading * camera_distance
 	_camera.global_position.y = camera_height
 	_camera.look_at(camera_target)
 

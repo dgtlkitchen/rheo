@@ -125,6 +125,7 @@ godot-rheo/
 │   │           ├── flood_depth.glsl    film.glsl          binning.glsl
 │   │           ├── floaters.glsl       publish.glsl       fade.glsl          mask.glsl
 │   │           ├── sky_fog.glsl        fog and light shafts after the opaque pass and the sky, run by RheoSkyEffect; versions mask, blur, composite (WT-004, WI-131, WI-132)
+│   │           ├── lens_flare.glsl     the sun's lens flare after the transparent pass, run by RheoLensFlareEffect; versions visibility, draw (WT-004, WI-133)
 │   │           └── cloud_raymarch.glsl cloud_accumulate.glsl
 │   ├── debug_draw_3d/              dev only, telemetry opt-out required
 │   └── godot_mcp/                  dev only, copied from godot-mcp
@@ -246,12 +247,17 @@ godot-rheo/
 │       │       ├── sky/node.rs         RheoSky (tool; steps, lights, signals; WT-004)
 │       │       ├── sky/sun_moon.rs  stars.rs  atmosphere.rs  material.rs
 │       │       ├── sky/ambient.rs  fog.rs  lights.rs
+│       │       ├── sky/node/compositor.rs  how RheoSky puts its effects in the environment's compositor and feeds the flare
+│       │       ├── sky/node/motion.rs      RheoSky's per-frame work: the sun and moon at the exact world time (WX-41), the next step's sky view built ahead, the view state
 │       │       ├── clouds.rs           RheoClouds
 │       │       ├── clouds/cloud_map.rs  loops.rs  raymarch.rs  accumulate.rs
 │       │       ├── sky/environment.rs  one environment state per sky step: sky view texture, light colours, fog colour (WX-37)
 │       │       ├── sky/values.rs       the values one sky step gives the lights, the sky material and the fog (WT-004)
 │       │       ├── sky/effect.rs       RheoSkyEffect (tool CompositorEffect): fog and light-shaft pass, fed by RheoSky (WI-131, WI-132)
 │       │       ├── sky/effect/passes.rs  its render-thread side: pipelines, half-resolution shaft textures, mask, blur and composite passes
+│       │       ├── sky/lens_flare.rs   RheoLensFlare (tool Resource): every value of the sun's lens flare, and its parameter block (WI-133)
+│       │       ├── sky/lens_flare/effect.rs  RheoLensFlareEffect (tool CompositorEffect): sun visibility and the flare, after the transparent pass
+│       │       ├── sky/lens_flare/occlusion.rs  how the flare answers a hidden sun: per-view easing slots and the easing step
 │       │       ├── sky/physical.rs     physical atmosphere (WX-37): luts.rs  medium.rs  sky_view.rs  vec3.rs in sky/physical/
 │       │       ├── clouds/history.rs  shadows.rs  noise.rs  probe.rs
 │       │       ├── water.rs            RheoWater

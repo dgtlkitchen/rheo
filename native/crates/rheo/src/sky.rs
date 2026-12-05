@@ -5,6 +5,7 @@ pub mod atmosphere;
 pub mod effect;
 pub mod environment;
 pub mod fog;
+pub mod lens_flare;
 pub mod lights;
 pub mod material;
 pub mod node;
