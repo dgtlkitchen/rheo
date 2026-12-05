@@ -21,7 +21,8 @@ publish = false
 # Crates are listed here ahead of use; a crate manifest adds one when its task needs it.
 [workspace.dependencies]
 # experimental-threads: Rust runs on the render thread under the "Separate" thread model (RQ-81, WT-078).
-godot = { version = "=0.5.6", features = ["api-4-7", "experimental-threads"] }
+# experimental-godot-api: gdext generates Compositor and CompositorEffect only with it (RQ-82, WT-004).
+godot = { version = "=0.5.6", features = ["api-4-7", "experimental-threads", "experimental-godot-api"] }
 sha2 = "0.11"
 ruzstd = "0.9"
 thiserror = "2"

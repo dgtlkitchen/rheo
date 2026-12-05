@@ -11,6 +11,7 @@ pub mod forecast;
 pub mod presets;
 pub mod schedule;
 pub mod signals;
+pub mod sky_time;
 pub mod sources;
 pub mod state;
 pub mod state_at;

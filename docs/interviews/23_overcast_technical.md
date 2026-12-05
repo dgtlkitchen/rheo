@@ -534,3 +534,24 @@ Facts used: [WT-031](../plans/tasks/WT-031-spike-field-metal-deck.md) measured t
   Completes TQ-16 and TQ-18.
 
 **Applied edits:** `docs/plans/technical_spec.md` (§5.2 rows 2 and 11, §5.3, §5.3.1, §5.4, §12); `docs/plans/README.md` (the Solver row); `docs/plans/ACCEPTED.md` (TQI-031); WT-078 (Log); WT-047 (the budget view's wording, Log).
+
+## Revision R11: Unreal's sky, sky light and height fog join the clean-room study; WT-004 grows (WT-004, 2026-12-04)
+
+Asked in the WT-004 session, after the first look review of the stylized sky.
+
+**The user's request, verbatim:** "Tune as you proposed but also look at the Skylight and Heightfog and such components in the Unreal Engine source UnrealEngine because I do assume that having a much more feature rich environment setup allows us to build much more beautiful scenes."
+
+Facts used: TQ-27 allows studying Unreal's source for the clouds only, through a reader/implementer split, and says any other subsystem needs the user's approval again. The WT-004 session is an implementer. Height and distance fog belong to WT-006 and WT-018 (WI-109); the clouds' contribution to the sky light belongs to WT-005 (WI-128).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R11.1 | How is Unreal's sky light, sky atmosphere and exponential height fog studied? | Extend TQ-27 with a reader session and research 15; public material only; the implementer reads the source directly | Extend TQ-27 | "Extend TQ-27 (Recommended)" |
+| R11.2 | Where do the new environment features go? | A new task after WT-004; grow WT-004 | A new task | "Grow WT-004" |
+
+**Reading.** The split of TQ-27 holds unchanged; only its scope grows. The user went past the recommendation on scope: WT-004 waits for research 15 and builds the atmosphere, the sky light and the height fog itself before it goes to review. WT-006 and WT-018 build on what WT-004 leaves (cloud shadows in the fog, local fog volumes, the inside look, volumetric fog on High and Ultra).
+
+**Agreed:**
+- **TQ-32** TQ-27 also covers Unreal's sky atmosphere, sky light and exponential height fog (and the volumetric fog they feed). A separate reader session studies them and writes [research 15](../plans/research/15_unreal_sky_light_fog.md) in its own words, under every rule of TQ-27. WT-004 builds from research 15 and public material only.
+- **TQ-33** WT-004 grows: besides the stylized sky it builds a richer environment setup from research 15: the sky's atmosphere, a stepped sky light (ambient and reflections, E24) and height and distance fog driven by the time of day. The look stays stylized and authored (WX-19), the plugin still never sets the tonemapper or exposure (WI-122), and WT-006 and WT-018 build on it. Revises the split of WI-109 between WT-004, WT-006 and WT-018 for the base fog.
+
+**Applied edits:** this revision; WT-004 (Work, Log); WT-006 and WT-018 (Log); [ideas 02](../plans/ideas/02_sky_atmosphere.md) (WI-109 status); `docs/plans/ACCEPTED.md` (WI-109 row); research 15 (by its reader session).

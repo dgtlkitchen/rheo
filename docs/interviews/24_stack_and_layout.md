@@ -638,3 +638,41 @@ Agreed:
 - **RQ-81** The `godot` workspace dependency enables gdext's `experimental-threads` feature. Code that runs on the render thread lives in `rheo::gpu` (and later in a module's `CompositorEffect`), is handed over as a `Send` value, and calls nothing but the `RenderingDevice` and the `RenderingServer`. No other module starts or uses a second thread. Revises RQ-03's feature list.
 
 Applied edits: `Cargo.toml` (`[workspace.dependencies]`); `docs/plans/technical_spec.md` §2.5; task WT-078 (Log).
+
+## Revision R11: gdext's `experimental-godot-api` feature (WT-004, 2026-12-04)
+
+Asked in the WT-004 session.
+
+Facts used:
+- WT-004's light shafts (WI-131) and fog pass (WI-132) run in a `CompositorEffect` after opaque geometry; WT-078 routes no compositor passes through its driver, so a module writes its own effect with `gpu/`'s building blocks (E18, RQ-81).
+- gdext 0.5.6 leaves Godot's experimental classes out of its bindings unless the feature `experimental-godot-api` is on; `Compositor` and `CompositorEffect` are among them (`godot-codegen` special cases). WT-005's cloud pass needs the same classes.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R11.1 | Enable gdext's `experimental-godot-api`? | Enable it; not now (Godot's fog only, no shafts or fog pass) | Enable it | "Enable it (Recommended)" |
+
+Reading: no crate is added. Godot's experimental classes become callable from Rust. The crate and Godot are pinned, so a change in those classes only matters at an upgrade.
+
+Agreed:
+- **RQ-82** The `godot` workspace dependency also enables gdext's `experimental-godot-api` feature, so Rheo's modules can subclass `CompositorEffect` (WT-004, WT-005). Revises RQ-03's feature list with RQ-81.
+
+Applied edits: `Cargo.toml` (`[workspace.dependencies]`); `docs/plans/technical_spec.md` §2.5; task WT-004 (Log).
+
+## Revision R12: worker threads for CPU-only table builds (WT-004, 2026-12-04)
+
+Asked in the WT-004 session, after its review.
+
+Facts used:
+- WT-004's physical atmosphere (WX-37) builds its tables on the CPU: transmittance 64×32 and multiple scattering 32×32 once per day's aerosols, and the sky view 128×64 once per sky step. `sky/physical/luts.rs` spreads the rows over up to 8 scoped threads, which call no engine API and are joined before the build returns.
+- RQ-81 says "No other module starts or uses a second thread." It was written to keep engine calls on the right thread under the "Separate" thread model.
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R12.1 | May the atmosphere build its tables on worker threads? | Single-thread it (keep RQ-81); revise RQ-81 to allow scoped worker threads that call no engine API | Single-thread it | "Revise RQ-81" |
+
+Reading: the rule about engine calls stays as it is. A module may split pure Rust computation across scoped threads, but those threads never call Godot, never outlive the call that started them, and never hold Godot objects.
+
+Agreed:
+- **RQ-83** Besides `rheo::gpu`'s render-thread code (RQ-81), a module may run pure Rust computation on scoped worker threads (`std::thread::scope`) that call no engine API, hold no Godot object and are joined before the call that started them returns. A thread the OS refuses is not an error: the work runs on the calling thread instead. First use: WT-004's atmosphere tables (`sky/physical/luts.rs`). Revises RQ-81.
+
+Applied edits: `docs/plans/technical_spec.md` §2.5; `native/crates/rheo/src/sky/physical/luts.rs`; task WT-004 (Log).

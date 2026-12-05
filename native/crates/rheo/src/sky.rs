@@ -1,18 +1,17 @@
-//! `RheoSky`: time of day, sun, moon, stars, atmosphere, ambient, fog.
+//! `RheoSky`: time of day, sun, moon, stars, atmosphere, ambient, fog (WT-004).
 
 pub mod ambient;
 pub mod atmosphere;
+pub mod effect;
+pub mod environment;
 pub mod fog;
 pub mod lights;
 pub mod material;
+pub mod node;
+pub mod physical;
 pub mod stars;
 pub mod sun_moon;
+pub mod values;
 
-use godot::prelude::{Base, GodotClass, Node};
-
-/// Time of day, sun, moon, stars, atmosphere, ambient and fog. A child of `RheoRig`.
-#[derive(GodotClass)]
-#[class(tool, init, base = Node)]
-pub struct RheoSky {
-    base: Base<Node>,
-}
+pub use effect::RheoSkyEffect;
+pub use node::RheoSky;

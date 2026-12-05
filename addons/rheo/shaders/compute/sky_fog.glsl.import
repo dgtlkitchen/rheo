@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://be5jseyktiyur"
+path="res://.godot/imported/sky_fog.glsl-6e3fc9c0e0f0bc2959de73e4a331d024.res"
+
+[deps]
+
+source_file="res://addons/rheo/shaders/compute/sky_fog.glsl"
+dest_files=["res://.godot/imported/sky_fog.glsl-6e3fc9c0e0f0bc2959de73e4a331d024.res"]
+
+[params]
+

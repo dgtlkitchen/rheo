@@ -4,11 +4,11 @@
 
 - **Status:** concept agreed 2026-12-02. The repository exists since 2026-12-03 and holds these plans only; no commit yet. Interview 24 chose the stack (Rust on gdext), the licence (Apache-2.0) and the exact [repository layout](repository_layout.md) (WT-001).
 - **Two repositories.** This plan and interviews 20 to 24 live in the plugin's repository (TQ-20). Paths such as `game/…`, `native/…` and `docs/plans/host/…` are in the game repository, `[host game]`. Game tasks say so in their `where` field.
-- **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R4, 36 decisions (`WX-01` to `WX-36`).
+- **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R5, 39 decisions (`WX-01` to `WX-39`).
 - **Water interview log:** [interviews/21_water_system.md](../interviews/21_water_system.md): 10 rounds, 38 decisions (`AQ-01` to `AQ-38`), agreed 2026-12-02.
 - **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and two revisions, 18 decisions (`FQ-01` to `FQ-18`), agreed 2026-12-03; revision R2 on 2026-12-04.
-- **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R10, 31 decisions (`TQ-01` to `TQ-31`), agreed 2026-12-03 and 2026-12-04. The engineering contract is the [technical spec](technical_spec.md).
-- **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, 31 decisions (`RQ-01` to `RQ-31`), signed off 2026-12-03. The file-by-file layout is [repository_layout.md](repository_layout.md).
+- **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R11, 33 decisions (`TQ-01` to `TQ-33`), agreed 2026-12-03 and 2026-12-04. The engineering contract is the [technical spec](technical_spec.md).
+- **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, signed off 2026-12-03, and revisions R1 to R12 since; decisions `RQ-01` to `RQ-83`. The file-by-file layout is [repository_layout.md](repository_layout.md).
 - **Examples:** the [examples catalogue](examples.md) lists every example scene (`EX-nnn`) and the task that builds it (TQ-22 to TQ-25).
 - **This plan does not use the repo's task tooling.** No `WP-` ids, no `tools/plan/` scripts, no board, no dispatch table. Tasks here have `WT-` ids and their own short format.
 

@@ -104,7 +104,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-023 | Seed and date from the player's own UTC clock | stage 1 | Works offline; no server needed, because free skating is never ranked. Superseded: free roam uses a saved game clock (WX-14 revised, interview 20) | 11.3 | WT-002 |
 | WI-024 | No save data for weather | stage 1 | Recomputed from the clock | 11.3 | WT-002 |
 | WI-025 | Every module handles a time jump | stage 1 | Replay seek and spot start land on the right values | 11.3 | WT-002 |
-| WI-109 | Fog ladder | stage 1 | Height and distance fog on every preset; volumetric fog on High and up; screen-space moving fog below that in stage 2 | 11.3 | WT-006, WT-018 |
+| WI-109 | Fog ladder | stage 1 | Height and distance fog on every preset; volumetric fog on High and up; screen-space moving fog below that in stage 2 | 11.3, TQ-33 | WT-004 (base height and distance fog), WT-006, WT-018 |
 | WI-111 | Stepped sky and light updates | stage 1 | Steps come from world time | 11.3 | WT-004 |
 | WI-114 | Lightning visuals in two kinds | stage 2 | Bolt with light and thunder; flash inside clouds; thunder delayed by distance | 11.3 | WT-017 |
 | WI-117 | Darkness signals for the city | stage 1 | Lamps and windows switch on from the light level | 11.3 | WT-004 |
@@ -114,6 +114,10 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-122 | The plugin never sets the tonemapper or exposure | stage 1 | The game keeps AgX | 11.3 | WT-004 |
 | WI-123 | A "light changed enough" signal | stage 1 | For the game's time-sliced reflection probes | 11.3 | WT-004 |
 | WI-128 | Cheap clouds in the ambient-light pass | stage 1 | With a stepped refresh, so reflections do not show stale clouds | 11.3 | WT-005 |
+| WI-129 | Night sky pack | stage 1 | Milky Way, coloured twinkling stars, airglow, moon halo and earthshine, skyglow | WX-38 | WT-004 |
+| WI-130 | Sun and horizon effects | stage 1 | Earth shadow, blue hour, horizon sun, seeded aerosols | WX-38 | WT-004 |
+| WI-131 | Light shafts | stage 1 | Tiered (WX-39) | WX-38 | WT-004 |
+| WI-132 | Rheo's own fog | stage 1 | Aerial perspective and analytic height fog along the ray; tiered (WX-39) | WX-38 | WT-004 |
 | WI-211 | Puddles are authored | stage 2 | Decals or painted masks that grow from the centre | 11.3 | WT-014 |
 | WI-225 | Ripples and ground splashes in the surface shader | stage 2 | Hashed grid cells with a time phase; seekable | 11.3 | WT-014 |
 | WI-226 | Puddles reflect the probe and the sky | stage 2 | No screen-space reflections needed on the Deck | 11.3 | WT-014 |

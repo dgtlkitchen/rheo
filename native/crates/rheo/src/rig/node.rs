@@ -4,11 +4,12 @@
     reason = "gdext generates undocumented accessors for #[export] fields"
 )]
 
-use godot::classes::Node;
+use godot::classes::{INode3D, Node};
 use godot::obj::WithBaseField;
 use godot::prelude::{Base, GodotClass, Node3D, StringName, godot_api};
 
 use super::children;
+use crate::sky::RheoSky;
 
 /// Owns Rheo's module children and holds the scene's authored start state (RQ-25).
 ///
@@ -44,6 +45,31 @@ pub struct RheoRig {
     #[init(val = StringName::from(crate::settings::default_tier().id()))]
     tier: StringName,
     base: Base<Node3D>,
+}
+
+#[godot_api]
+impl INode3D for RheoRig {
+    fn ready(&mut self) {
+        self.push_time();
+    }
+
+    fn process(&mut self, _delta: f64) {
+        self.push_time();
+    }
+}
+
+impl RheoRig {
+    /// Hands the authored world time to the sky (WT-004). WT-008's `set_clock` replaces the
+    /// authored values at run time; the sky refreshes only when a step passes.
+    fn push_time(&self) {
+        let (seed, day, time) = (self.seed, self.day, self.time_of_day_ms);
+        let rig = self.to_gd().upcast::<Node>();
+        for child in children::module_children(&rig) {
+            if let Ok(mut sky) = child.try_cast::<RheoSky>() {
+                sky.bind_mut().set_world_time(seed, day, time);
+            }
+        }
+    }
 }
 
 #[godot_api]

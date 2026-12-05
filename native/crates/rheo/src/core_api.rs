@@ -1,9 +1,14 @@
-//! `RheoCore`, `RheoState` and `RheoSpell`: the GDScript face of `rheo_sim::core` (spec §2.3).
+//! `RheoCore`, `RheoState`, `RheoSpell` and `RheoTimeOfDay`: the GDScript face of
+//! `rheo_sim::core` (spec §2.3).
 //!
 //! `RheoCore` holds pure static functions of seed and world time; `RheoState` is a read-only
 //! snapshot of the weather at one moment; `RheoSpell` is one spell of a forecast. Every value
 //! crosses as an integer (Q16 fractions, millimetres per tick, hundredths of a degree), so
 //! GDScript game code can stay deterministic too.
+
+pub mod time_of_day;
+
+pub use time_of_day::RheoTimeOfDay;
 
 use godot::prelude::{
     Array, GString, Gd, GodotClass, PackedInt32Array, PackedStringArray, godot_api, godot_error,
@@ -13,6 +18,7 @@ use rheo_sim::core::forecast::{ForecastSpell, forecast};
 use rheo_sim::core::presets::{self, PresetSet};
 use rheo_sim::core::schedule::{Config, Mix, check};
 use rheo_sim::core::signals::RainClass;
+use rheo_sim::core::sky_time::sky_time;
 use rheo_sim::core::state::RheoState as SimState;
 use rheo_sim::core::state_at::weather_at;
 use rheo_sim::core::timeline::Weather;
@@ -44,6 +50,20 @@ impl RheoCore {
             Ok(weather) => Some(RheoState::wrap_weather(weather)),
             Err(e) => {
                 godot_error!("RheoCore.state_at({seed}, {day}, {time_of_day_ms}): {e}");
+                None
+            }
+        }
+    }
+
+    /// Sun, moon, stars and the sky look at `day` and `time_of_day_ms` for `seed` (WT-004). A
+    /// time outside one day rolls into the previous or next days. Returns null (and logs an
+    /// error) only when the time is too far from day 0 to represent.
+    #[func]
+    fn time_of_day_at(seed: i64, day: i64, time_of_day_ms: i64) -> Option<Gd<RheoTimeOfDay>> {
+        match sky_time(bits_u64(seed), day, WorldMs(time_of_day_ms)) {
+            Ok(sky) => Some(RheoTimeOfDay::wrap(sky)),
+            Err(e) => {
+                godot_error!("RheoCore.time_of_day_at({seed}, {day}, {time_of_day_ms}): {e}");
                 None
             }
         }

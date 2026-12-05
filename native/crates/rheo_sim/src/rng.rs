@@ -24,6 +24,8 @@ pub mod streams {
     pub const CLIMATE: u64 = 4;
     /// The ambience schedule (`core::ambience`).
     pub const AMBIENCE: u64 = 5;
+    /// The sky look variants of a day (`core::sky_time`, WT-004).
+    pub const SKY: u64 = 6;
 }
 
 /// One PCG32 stream.

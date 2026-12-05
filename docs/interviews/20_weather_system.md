@@ -386,3 +386,27 @@ Asked in the WT-010 session after its review (rheo-reviewer, finding 4).
 - **WX-36** A mild spell may continue across midnight: if the next day's anchor has the same preset, the day's last spell and the anchor are one spell with no transition, of up to 18 game hours (30 real minutes). This widens WX-15 and WX-34 for that case only.
 
 **Applied edits** (2026-12-03, by the WT-010 session): this revision; [technical spec](../plans/technical_spec.md) §2.3.2; the [plan README](../plans/README.md) interview line; [WT-010](../plans/tasks/WT-010-weather-schedule.md) (Work, Notes, Log).
+
+## Revision R5 from WT-004: a physical atmosphere under the authored look, and a richer sky (2026-12-04)
+
+Asked in the WT-004 session after the second look review and [research 15](../plans/research/15_unreal_sky_light_fog.md) (interview 23 revision R11, TQ-32, TQ-33).
+
+**The user's words, verbatim:** "I think this is rather basic, I think we can do much more for the default time of day. I think the unreal one is too simple from the get go"
+
+Facts used: the sky changes only in steps of world time (WI-111), so a physical atmosphere's lookup tables need computing once per step, not per frame. Research 15 §7 recommends authored curves and Godot's built-in fog and sky light. WX-19 says the sky look is stylized and authored, with no real astronomy. The Deck's sky and ambient share is 0.5 ms (TQ-02).
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R5.1 | What is the sky built on? | Physical atmosphere with an authored grade; richer authored only; physical only | Physical with an authored grade | "Physical + authored grade (Recommended)" |
+| R5.2 | Which feature groups beyond the basics does WT-004 build? (multi-select) | Night sky pack; sun and horizon; light shafts; Rheo's own fog | — | "Night sky pack,Sun and horizon,Light shafts,Rheo's own fog" |
+| R5.3 | How does the richer sky fit the Deck's 0.5 ms? | Tiered; same on every tier; ignore the budget for now | Tiered | "Tiered (Recommended)" |
+
+**Reading.** The look stays Rheo's: the key-time looks and their seeded variants (WI-102) become a grade over a physically based sky instead of the whole sky. Sun and moon paths stay stylized (no real astronomy). All four feature groups are WT-004's, on top of TQ-33.
+
+**Agreed:**
+
+- **WX-37** The sky is a physically based atmosphere (Rayleigh and Mie scattering, an ozone layer, multiple scattering, ground albedo), evaluated once per sky step into lookup tables, under an authored grade: the key-time looks and seeded variants of WI-102 tint and shape it. Revises WX-19's "stylized and authored" to "physically based, stylized by an authored grade"; the stylized sun and moon paths and "no real astronomy" stand.
+- **WX-38** WT-004 also builds (ideas WI-129 to WI-132): a night sky pack (WI-129), sun and horizon effects (WI-130), light shafts (WI-131) and Rheo's own fog (WI-132).
+- **WX-39** The richer sky is tiered: the per-step atmosphere runs on every tier; per-frame extras (light shafts, a full-resolution fog pass, volumetric fog) scale down or switch off on Low to keep the Deck within its 0.5 ms (TQ-02).
+
+**Applied edits** (2026-12-04, by the WT-004 session): this revision; [ideas 02](../plans/ideas/02_sky_atmosphere.md) (WI-129 to WI-132); [ACCEPTED.md](../plans/ACCEPTED.md); the [technical spec](../plans/technical_spec.md) §6; [WT-004](../plans/tasks/WT-004-time-of-day-and-sky.md) (Work, Log).

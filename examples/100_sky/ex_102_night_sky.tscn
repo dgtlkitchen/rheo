@@ -1,0 +1,181 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://examples/100_sky/sky_example.gd" id="1"]
+[ext_resource type="Material" path="res://examples/shared/placeholder_materials.tres" id="2"]
+[ext_resource type="Shader" uid="uid://ngk5pewv7y1y" path="res://addons/rheo/shaders/sky.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="Material_sky"]
+shader = ExtResource("3")
+
+[sub_resource type="Sky" id="Sky_rheo"]
+sky_material = SubResource("Material_sky")
+
+[sub_resource type="Environment" id="Environment_sky"]
+background_mode = 2
+sky = SubResource("Sky_rheo")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 4
+
+[sub_resource type="Curve3D" id="Curve3D_camera"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -3.8, 2.2, -7.1, 0, 0, 0, 0, 0, 0, -2.7, 2.1, -7.5, 0, 0, 0, 0, 0, 0, -1.5, 2.2, -7.8),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_ball"]
+radius = 0.6
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="Material_crate"]
+albedo_color = Color(0.8, 0.38, 0.24, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_ball"]
+albedo_color = Color(0.3, 0.68, 0.42, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+top_radius = 0.06
+bottom_radius = 0.08
+height = 3.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_bulb"]
+radius = 0.18
+height = 0.36
+
+[sub_resource type="StandardMaterial3D" id="Material_post"]
+albedo_color = Color(0.18, 0.19, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_bulb"]
+albedo_color = Color(1, 0.93, 0.8, 1)
+emission_enabled = true
+emission = Color(1, 0.78, 0.45, 1)
+emission_energy_multiplier = 0.0
+
+[node name="Ex102NightSky" type="Node3D"]
+script = ExtResource("1")
+example_id = "EX-102"
+title = "Night sky"
+camera_target = Vector3(0, 4.5, 0)
+face_light = false
+camera_pass_seconds = 120.0
+day_seconds = 2400.0
+seek_demo = true
+
+[node name="RheoRig" type="RheoRig" parent="."]
+seed = 1
+day = 15
+time_of_day_ms = 84600000
+
+[node name="RheoSky" type="RheoSky" parent="RheoRig" node_paths=PackedStringArray("sun_light", "moon_light", "world_environment")]
+sun_light = NodePath("../../Sun")
+moon_light = NodePath("../../Moon")
+world_environment = NodePath("../../WorldEnvironment")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+
+[node name="CameraPath" type="Path3D" parent="."]
+curve = SubResource("Curve3D_camera")
+
+[node name="Follow" type="PathFollow3D" parent="CameraPath"]
+rotation_mode = 0
+loop = false
+
+[node name="Camera3D" type="Camera3D" parent="CameraPath/Follow"]
+current = true
+fov = 60.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_ground")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Crate" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -1.2, 0.5, 0)
+mesh = SubResource("BoxMesh_crate")
+surface_material_override/0 = SubResource("Material_crate")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.6, 0)
+mesh = SubResource("SphereMesh_ball")
+surface_material_override/0 = SubResource("Material_ball")
+
+[node name="Lamp" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -2)
+
+[node name="Post" type="MeshInstance3D" parent="Lamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("CylinderMesh_post")
+surface_material_override/0 = SubResource("Material_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="Lamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
+mesh = SubResource("SphereMesh_bulb")
+surface_material_override/0 = SubResource("Material_bulb")
+
+[node name="Light" type="OmniLight3D" parent="Lamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+visible = false
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 2.0
+omni_range = 7.0
+
+[node name="Card" type="CanvasLayer" parent="."]
+
+[node name="TitleCard" type="Label" parent="Card"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -52.0
+offset_right = -12.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+vertical_alignment = 2
+autowrap_mode = 3
+text = "EX-102 · Night sky"
+
+[node name="Time" type="PanelContainer" parent="Card"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -372.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 48.0
+grow_horizontal = 0
+
+[node name="Row" type="HBoxContainer" parent="Card/Time"]
+layout_mode = 2
+
+[node name="Clock" type="Label" parent="Card/Time/Row"]
+layout_mode = 2
+text = "day 0  00:00"
+
+[node name="Slider" type="HSlider" parent="Card/Time/Row"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 60000.0
+
+[node name="Seek" type="Button" parent="Card/Time/Row"]
+visible = false
+layout_mode = 2
+text = "Seek a week ahead"
