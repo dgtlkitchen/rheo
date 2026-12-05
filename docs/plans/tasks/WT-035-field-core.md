@@ -3,7 +3,7 @@ id: WT-035
 title: "Field core: textures, follow window, containers, time and tiers"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-001, WT-031, WT-078]
 ideas: [AQI-001, AQI-002, AQI-003, AQI-004, AQI-005, AQI-010, AQI-011, AQI-017, AQI-019, TQI-008, TQI-010]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-001, AQI-002, AQI-003, AQI-004, AQI-005, AQI-010, AQI-011, AQI-017, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-001, WT-031, WT-078 | AQI-001, AQI-002, AQI-003, AQI-004, AQI-005, AQI-010, AQI-011, AQI-017, AQI-019, TQI-008, TQI-010 |
+| water | rheo | WT-001, WT-031, WT-078 | AQI-001, AQI-002, AQI-003, AQI-004, AQI-005, AQI-010, AQI-011, AQI-017, AQI-019, TQI-008, TQI-010 |
 
 ## Goal
 

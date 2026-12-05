@@ -3,7 +3,7 @@ id: WT-014
 title: "Wet and snowy surfaces, puddles and ripples"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-013, WT-010, WT-092]
 ideas: [WI-206, WI-207, WI-208, WI-211, WI-212, WI-214, WI-215, WI-224, WI-225, WI-226, WI-510, WI-219]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-206, WI-207, WI-208, WI-211, WI-212, WI-214, WI-215, WI-224, WI-225, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-013, WT-010, WT-092 | WI-206, WI-207, WI-208, WI-211, WI-212, WI-214, WI-215, WI-224, WI-225, WI-226, WI-510, WI-219 |
+| stage 2 | rheo | WT-013, WT-010, WT-092 | WI-206, WI-207, WI-208, WI-211, WI-212, WI-214, WI-215, WI-224, WI-225, WI-226, WI-510, WI-219 |
 
 ## Goal
 

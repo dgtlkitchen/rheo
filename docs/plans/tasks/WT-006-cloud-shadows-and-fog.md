@@ -3,7 +3,7 @@ id: WT-006
 title: "Cloud shadows and base fog"
 status: todo
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-005, WT-092]
 ideas: [WI-107, WI-109]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-107, WI-109]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-005, WT-092 | WI-107, WI-109 |
+| stage 1 | rheo | WT-005, WT-092 | WI-107, WI-109 |
 
 ## Goal
 

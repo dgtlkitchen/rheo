@@ -3,7 +3,7 @@ id: WT-005
 title: "Ray-marched volumetric clouds from one cloud map"
 status: todo
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-002, WT-004, WT-081, WT-092]
 ideas: [WI-125, WI-127, WI-128, WI-119, WI-121, WI-301, WI-310, WI-620, WI-621, WI-622]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-125, WI-127, WI-128, WI-119, WI-121, WI-301, WI-310, WI-620, WI-621, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-002, WT-004, WT-081, WT-092 | WI-125, WI-127, WI-128, WI-119, WI-121, WI-301, WI-310, WI-620, WI-621, WI-622 |
+| stage 1 | rheo | WT-002, WT-004, WT-081, WT-092 | WI-125, WI-127, WI-128, WI-119, WI-121, WI-301, WI-310, WI-620, WI-621, WI-622 |
 
 ## Goal
 
@@ -37,7 +37,7 @@ Build the clouds: ray-marched on every preset, no 2D fallback (WX-20).
 
 - [ ] Its examples run in the examples project (WT-092) and pass their image tests: EX-103 ([catalogue](../examples.md)).
 - [ ] Clouds render from clear to overcast in the demo scene, at street level and from a rooftop, with no smearing at skate speed.
-- [ ] The measured Deck cost is written in this file. If it does not fit the 14 ms frame (render §3), the user decides what happens next; no fallback is built in advance.
+- [ ] The measured Deck cost is written in this file. If it does not fit the 14 ms frame, the user decides what happens next; no fallback is built in advance.
 - [ ] The cloud cost on the Mac is written beside the cloud share of TQ-02 (1.8 ms). The Deck column reads "not run: no machine (TQ-05)".
 - [ ] EX-106 runs and passes its image test: the painted style, plus a project style shader loaded through the interface.
 

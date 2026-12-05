@@ -7,7 +7,7 @@ Sources and status values as in [ideas 08](08_water_field_core.md).
 | ID | Idea | From | Status |
 |---|---|---|---|
 | AQI-501 | **Water is a set of modules in the weather plugin.** The plugin has a headless core and optional modules (WI-601). Water adds: the field, water bodies, effects, and stains. Each can be left out | AQ-09, WI-601 | accepted (AQ-09) |
-| AQI-502 | **One repository and one install path** for both, as the weather plan decided (WI-609, WX-04): its own repository under ``, an exact copy in `game/addons/` at a pinned commit | WI-609 | accepted (AQ-09, WX-04) |
+| AQI-502 | **One repository and one install path** for both, as the weather plan decided (WI-609, WX-04): its own repository, an exact copy in the host's `addons/` at a pinned commit | WI-609 | accepted (AQ-09, WX-04) |
 | AQI-503 | **GDScript and shaders only.** The field runs in compute shaders, which need no native code, so the weather plan's "no binaries" idea (WI-614) holds for water too. The deterministic water rules are game code, outside the plugin (AQI-102) | WI-614, R09 §B | accepted (AQ-31; revised by TQ-13: the environment physics module is C++) |
 | AQI-504 | **Presets as resources and one spawn call.** A preset holds every setting of a container or an effect. Designers pick "puddle", "canal", "hydrant" or "blood" and tune from there | R06#16 | accepted (AQ-31) |
 | AQI-505 | **Explicit authoring nodes:** water volume, source, obstacle, drain, jet and flood patch. The plugin never scans the scene's colliders | R08#5 | accepted (AQ-31) |

@@ -3,7 +3,7 @@ id: WT-030
 title: "Weather options and accessibility"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-015, WT-017]
 ideas: [WI-508, WI-419]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-508, WI-419]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-015, WT-017 | WI-508, WI-419 |
+| game | host game | WT-015, WT-017 | WI-508, WI-419 |
 
 ## Goal
 

@@ -3,7 +3,7 @@ id: WT-090
 title: "Native workspace: gdext build, determinism lints and CI on three platforms"
 status: done
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-001]
 ideas: [TQI-029]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-029]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-001 | TQI-029 |
+| water | rheo | WT-001 | TQI-029 |
 
 ## Goal
 
@@ -20,7 +20,7 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 
 ## Work
 
-- [x] The Cargo workspace of [repository_layout.md](../repository_layout.md): `godot =0.5.6` with `api-4-7`, edition 2024, toolchain 1.100.0 pinned in `rust-toolchain.toml` (RQ-04, RQ-14). `addons/rheo/rheo.gdextension` names `librheo` per platform, `compatibility_minimum` 4.7.
+- [x] The Cargo workspace of [repository_layout.md](../../repository_layout.md): `godot =0.5.6` with `api-4-7`, edition 2024, toolchain 1.100.0 pinned in `rust-toolchain.toml` (RQ-04, RQ-14). `addons/rheo/rheo.gdextension` names `librheo` per platform, `compatibility_minimum` 4.7.
 - [x] Release profile: opt-level 3, fat LTO, codegen-units 1, `panic = "unwind"`, line tables; `target-cpu=x86-64-v3` on x86_64 in `.cargo/config.toml` (RQ-17).
 - [x] Determinism lints in `rheo_sim`: `float_arithmetic`, the `cast_*` lints, `unwrap_used`, `expect_used`, `panic` and `indexing_slicing` denied; `clippy.toml` disallows `f32`/`f64` maths and transcendentals (RQ-16). No strict-float compiler flags are needed: Rust never contracts a multiply-add by itself.
 - [x] cargo-deny with the crate allow-list (RQ-07, RQ-20, RQ-21).
@@ -37,7 +37,7 @@ Make Rheo's Rust library build, load and pass its checks on Windows, macOS and L
 
 ## Notes
 
-- The game no longer builds this library; it vendors the release libraries (RQ-05, host-task).
+- The game no longer builds this library; it vendors the release libraries (RQ-05).
 
 ## Evidence
 

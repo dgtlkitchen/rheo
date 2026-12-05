@@ -4,7 +4,7 @@ Every agent reads this in every session: scouts, implementers, reviewers, bench 
 
 ## What this is
 
-**Rheo** is a Godot 4.7 plugin for everything that flows: sky and time of day, weather, water, gas, fire, and plug-and-play environment physics on any Godot physics server. Built first for *a host game* (`[host game]`), which vendors Rheo's release libraries.
+**Rheo** is a Godot 4.7 plugin for everything that flows: sky and time of day, weather, water, gas, fire, and plug-and-play environment physics on any Godot physics server. A host game vendors Rheo's release libraries.
 
 - **Stack:** Godot 4.7.2. Rust 2024, toolchain 1.100.0, `godot` crate (gdext) `=0.5.6` with `api-4-7`, for all CPU-side code. GLSL compute and Godot shaders for the GPU. GDScript only for `plugin.gd`, examples and tests.
 - **One Godot project** at the repository root holds `addons/rheo/`, `examples/` and `tests/`.
@@ -14,7 +14,7 @@ Every agent reads this in every session: scouts, implementers, reviewers, bench 
 1. [docs/plans/repository_layout.md](docs/plans/repository_layout.md): where every file lives, the stack and the allowed crates. **It is binding** (RQ-31).
 2. [docs/plans/README.md](docs/plans/README.md): the concept, decisions in short, the task table, the risks.
 3. The section of the [technical spec](docs/plans/technical_spec.md) for your module (§2 architecture, §3 integer rules, §4 data, §5 field, §6 sky, §7 gas, §8 physics, §12 tests).
-4. Your task: `docs/plans/tasks/WT-nnn-*.md`.
+4. Your task: `docs/plans/tasks/WT-nnn-*.md` (done tasks: `docs/plans/tasks/done/`).
 
 Navigating:
 
@@ -40,6 +40,7 @@ Navigating:
 - **Lints are the contract.** Use `#[expect(lint, reason = "...")]`, never a bare `allow`. The only `unsafe` is in the `entry.rs` files and per-module in `gpu/`, each with a reason or `// SAFETY:`.
 - **Release libraries carry no editor code** (`--no-default-features`). Dev addons (`debug_draw_3d`, `godot_mcp`) are never vendored into a game.
 - **Changing a decision:** log a revision in its interview first, then update the ledgers, the spec and the tasks. Never edit interviews 20 to 23 except to append a revision.
+- **Self-contained (RQ-85).** This repository never names or links a project that uses Rheo: no name, path, link, task id or plan of it. No file holds a path into someone's home folder (`cargo xtask check paths`).
 - **Licence:** Apache-2.0. Keep `LICENSE` and `NOTICE` in the root and in `addons/rheo/` identical.
 
 ## The shared working copy

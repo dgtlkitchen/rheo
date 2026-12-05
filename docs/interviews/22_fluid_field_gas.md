@@ -1,6 +1,6 @@
 # 22 · One fluid field for weather, water and gas
 
-Decision log for widening the Overcast fluid field ([plans/weather](../plans/README.md)). `FQ-xx` IDs refer to this log.
+Decision log for widening the Overcast fluid field ([the plan](../plans/README.md)). `FQ-xx` IDs refer to this log.
 
 - **Status:** agreed 2026-12-03
 - **Builds on:** [interview 20](20_weather_system.md) (weather) and [interview 21](21_water_system.md) (water). Their decisions stand until a round here changes them.
@@ -70,7 +70,7 @@ _Asked 2026-12-03 with the question tool._
 
 _Asked 2026-12-03 with the question tool._
 
-**Facts used.** Water jets are force volumes with a timeline in ticks (AQI-105). Scores come from simulation events only (physics §6). Blood has an off switch (AQ-29). Every new gameplay rule needs golden replays and a leaderboard epoch.
+**Facts used.** Water jets are force volumes with a timeline in ticks (AQI-105). Scores come from simulation events only. Blood has an off switch (AQ-29). Every new gameplay rule needs golden replays and a leaderboard epoch.
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ _Asked 2026-12-03 with the question tool._
 
 _Asked 2026-12-03 with the question tool._
 
-**Facts used.** The simulation runs on a fixed tick with no random calls (physics §6), so spread must be integer rules. Spot runs are ranked and start from a fixed spot state (AQ-10).
+**Facts used.** The simulation runs on a fixed tick with no random calls, so spread must be integer rules. Spot runs are ranked and start from a fixed spot state (AQ-10).
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
@@ -143,7 +143,7 @@ _Asked 2026-12-03 with the question tool._
 
 ## Files written after sign-off
 
-Research 12, ideas 14 (`FQI-001` to `FQI-021`), ledger sections, tasks `WT-065` to `WT-076`, a widened WT-031, a log line in WT-005, the weather README and a note in interview 20.
+Research 12, ideas 14 (`FQI-001` to `FQI-021`), ledger sections, tasks `WT-065` to `WT-076`, a widened WT-031, a log line in WT-005, the plan README and a note in interview 20.
 
 ## Revision R1: wind and fire (2026-12-03)
 

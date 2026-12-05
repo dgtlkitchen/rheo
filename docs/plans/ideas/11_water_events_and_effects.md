@@ -22,7 +22,7 @@ Sources and status values as in [ideas 08](08_water_field_core.md).
 | AQI-314 | Instance wetness: the board, the wheels and the character get a per-instance value that darkens and glosses them and makes them drip (WI-218) | R09#20, WI-218 | accepted (AQ-25, AQ-37) |
 | AQI-315 | **Listeners for sound and camera** on the water events: position, speed, body part and size class | R07#7 | accepted (AQ-25) |
 | AQI-316 | **Wakes.** A body moving in deep water leaves a V-shaped wake and a foam trail, drawn from its line splats | R06#8 | accepted (AQ-02) |
-| AQI-317 | **The water tower spill** as the signature set piece: the tank bursts and a sheet of water runs down the hill street (a baked flood patch, AQI-309) | world §2 (S02), AQ-02 | accepted (AQ-23) |
+| AQI-317 | **The water tower spill** as the signature set piece: the tank bursts and a sheet of water runs down the hill street (a baked flood patch, AQI-309) | AQ-02 | accepted (AQ-23) |
 | AQI-318 | **The breakable hydrant:** knocked off, it gives a jet (AQI-105), a flood patch and a wet zone | AQ-02, R11 §3 | accepted (AQ-23) |
 | AQI-319 | Timed fountain jets and lawn sprinklers as obstacles and launches with a pattern to learn (AQI-106) | R11 §3 | accepted (AQ-35): the fountain jets. Lawn sprinklers are later |
 | AQI-320 | More things that spill when they break: a fish tank in a shop window, a water-filled barrier, a rooftop tank | R11 §3 | accepted-later (AQ-23) |

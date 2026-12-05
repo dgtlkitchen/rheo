@@ -3,7 +3,7 @@ id: WT-047
 title: "Debug views, budget view, benchmark and format test"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-079, WT-092]
 ideas: [AQI-507, AQI-025, AQI-508, AQI-509, TQI-013, TQI-018]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-507, AQI-025, AQI-508, AQI-509, TQI-013, TQI-018]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-037, WT-079, WT-092 | AQI-507, AQI-025, AQI-508, AQI-509, TQI-013, TQI-018 |
+| water | rheo | WT-037, WT-079, WT-092 | AQI-507, AQI-025, AQI-508, AQI-509, TQI-013, TQI-018 |
 
 ## Goal
 

@@ -3,8 +3,8 @@ id: WT-064
 title: "Wet ground in the game: grip sources, puddle drag and wet bodies"
 status: todo
 stage: game
-where: [host game]
-depends_on: [WT-023, WT-050, WT-063]
+where: host game
+depends_on: [WT-023, WT-063]
 ideas: [AQI-110, AQI-111, AQI-112, AQI-118, AQI-321]
 ---
 
@@ -12,7 +12,7 @@ ideas: [AQI-110, AQI-111, AQI-112, AQI-118, AQI-321]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-023, WT-050, WT-063 | AQI-110, AQI-111, AQI-112, AQI-118, AQI-321 |
+| game | host game | WT-023, WT-063 | AQI-110, AQI-111, AQI-112, AQI-118, AQI-321 |
 
 ## Goal
 
@@ -39,3 +39,4 @@ Let water, and not only rain, make the ground and the board slippery.
 ## Log
 
 - 2026-12-02 — Written from the accepted water ideas after interview 21 (sign-off 10.2).
+- 2026-12-05 — Retired ids dropped from `depends_on`, and references to the host game's plan made neutral (RQ-85).

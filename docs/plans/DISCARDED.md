@@ -52,7 +52,7 @@ Not ideas, but choices in [interview 21](../interviews/21_water_system.md) that 
 | Blood off by default; blood with no setting | On by default, with off and a colour swap | AQ-29 |
 | A v1 slice of water with the rest after v1; all of water after v1 | Everything in v1 | AQ-33 |
 | Two plan folders; a new shared folder | The water plan is merged into the weather plan folder | AQ-34 |
-| Editing the game-plan specs right after sign-off | Listed now, edited with the task that needs them | AQ-36 |
+| Editing the host-game specs right after sign-off | Listed now, edited with the task that needs them | AQ-36 |
 | Pulling wet ground into v1; a wetness of its own for water in v1 | Wet ground waits for weather stage 2 | AQ-37 |
 
 ## Gas, fire and the sky (interview 22)
@@ -87,7 +87,7 @@ No `TQI-` idea was discarded. Two were merged:
 
 | Idea | Title | Merged into | Decided as |
 |---|---|---|---|
-| TQI-014 | Native environment components in `native/host/` | TQI-025: the generic rules moved into the plugin, plug and play on any physics server; game-only rules use the extension API | TQ-11 (revision R1) |
+| TQI-014 | Native environment components in a host's native library | TQI-025: the generic rules moved into the plugin, plug and play on any physics server; game-only rules use the extension API | TQ-11 (revision R1) |
 | TQI-027 | Integer rules in GDScript with a swappable backend | TQI-029: GDScript missed the CPU target (E22); the rules are one C++ module inside Rheo | TQ-13 (revision R2) |
 
 ### Options that were turned down
@@ -98,13 +98,13 @@ Choices in [interview 23](../interviews/23_overcast_technical.md) that went anot
 |---|---|---|
 | Cosmetic physics bodies fed by a GPU readback; a deterministic CPU water grid for gameplay; the live field pushing gameplay bodies | GPU floaters with no readback; gameplay water stays analytic and baked | TQ-01 |
 | A 4 ms or 5 ms Rheo share on the Deck; no budget until the spikes | 6 ms, split per module | TQ-02 |
-| Rust for the plugin, the rules or both; a C++ plugin core; fire as GDScript | C++ rules in `host`, GDScript plugin | TQ-04 |
+| Rust for the plugin, the rules or both; a C++ plugin core; fire as GDScript | C++ rules in a host library, GDScript plugin | TQ-04 |
 | Buying a Steam Deck; GitHub GPU runners; renting machines per gate | Mac only, risk accepted | TQ-05 |
 | Measuring the cloud cost only in WT-005 | A cost probe first | TQ-06 |
 | Testing Intel Macs before release; no Intel Mac support | Best effort, untested | TQ-07 |
 | The host simulating environment state; nothing shared in lobbies | The owner's world events | TQ-08 |
 | Re-simulating on every seek; no field effects while scrubbing | A cosmetic event track | TQ-09 |
-| Keeping the environment rules in `native/host/`; a separate native module that uses only `PhysicsServer3D` | Plug-and-play rules in the plugin, so several games can use them | TQ-11 (revision R1) |
+| Keeping the environment rules in a host's native library; a separate native module that uses only `PhysicsServer3D` | Plug-and-play rules in the plugin, so several games can use them | TQ-11 (revision R1) |
 | Float rules with no promise of identical results; a native backend from the start | Integer rules in GDScript, a native backend only after a cost probe | TQ-12 (revision R1) |
 | Rust inside Rheo; each game bringing its own native rules; simpler rules in GDScript | C++ inside Rheo | TQ-13 (revision R2) |
 | Vendoring Rheo's release binaries into our game | Build from source in our native CI | TQ-14 (revision R2) |
@@ -113,7 +113,7 @@ Choices in [interview 23](../interviews/23_overcast_technical.md) that went anot
 | Damping masks only for obstacles, as in the studied product | Walls in the solver; masks only on a filter-step tier | TQ-17 (revision R3) |
 | Taking the studied product's thickness accumulator, brute-force point scan, per-frame random jitter, 8-bit warm-start caches, whole-window camera facing, and pressure as surface height | Not asked; our plan already has better or deterministic answers (research 13 §9) | revision R3 |
 | Keeping the name Overcast; the names Eddy, Welkin, Clime and Weatherglass | Rheo | TQ-19 (revision R4) |
-| Moving the plans only, with the interviews left in the game repository | Plans and interviews 20 to 23 move | TQ-20 (revision R4) |
+| Moving the plans only, with the interviews left in the host game | Plans and interviews 20 to 23 move | TQ-20 (revision R4) |
 | Linux CI for native code only; a rented Linux GPU machine | Software Vulkan in CI for correctness | TQ-21 (revision R4) |
 | One gallery scene with numbered stages | An examples project with one scene per example | TQ-22 (revision R5) |
 | Moving the game tasks without mirrored examples; keeping them in the plugin's plan | Move them, and mirror each feature as a plugin example | TQ-24 (revision R5) |

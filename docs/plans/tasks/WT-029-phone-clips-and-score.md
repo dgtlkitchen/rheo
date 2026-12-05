@@ -3,7 +3,7 @@ id: WT-029
 title: "Forecast app, storm announcements, clips and guiding wind"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-022]
 ideas: [WI-505, WI-506, WI-509, WI-308]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-505, WI-506, WI-509, WI-308]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-022 | WI-505, WI-506, WI-509, WI-308 |
+| game | host game | WT-022 | WI-505, WI-506, WI-509, WI-308 |
 
 ## Goal
 

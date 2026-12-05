@@ -3,7 +3,7 @@ id: WT-003
 title: "Determinism test suite on every platform"
 status: done
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-002]
 ideas: [WI-610, TQI-002, TQI-018]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-610, TQI-002, TQI-018]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-002 | WI-610, TQI-002, TQI-018 |
+| stage 1 | rheo | WT-002 | WI-610, TQI-002, TQI-018 |
 
 ## Goal
 
@@ -56,5 +56,5 @@ Prove the core gives the same result on every platform the game ships on.
 - 2026-12-04 — Interview 24 R8 (RQ-67): CI runs on Linux on every push; Windows and macOS only by hand (`cargo xtask ci dispatch --os all`). "CI is green on all runners" is shown with such a run. No hosted macOS x64 runner is set up.
 - 2026-12-04 — In progress (Claude Sonnet 5.5). User Briefing approved with "no Intel": no macOS x64 CI leg is added, so macOS x64 stays "not run: no runner". No new `RheoCore` method (the 2026-12-03 line above) and no GDScript golden check.
 - 2026-12-04 — Tests and golden values written (computed on the M1). A first mutation step of +1,000 fog left the `clear` preset's hash unchanged at the chosen moment: its fog is 0, and a spell's random stray (±5,243) clamped the result back to 0. The step is now 10,000. Golden values change whenever the presets, the schedule or `Weather::checksum` change (WT-011 tunes presets); regenerating them is a behaviour change with a Log line. Checks [M1]: fmt, clippy (workspace, and `rheo --no-default-features`), nextest 182/182, doctests, `cargo xtask check` ok, `cargo deny check bans licenses sources` ok. Not run: advisories (weekly in CI), `rheo_itest` and Godot steps (no Godot-side file changed). Status in_review.
-- 2026-12-04 — Reviewed (rheo-reviewer, Opus): approve with changes, applied. Work and Done when reworded to the user's briefing decision (no Intel leg) and spec §12 and §14: CI means Linux x64, Windows x64 and macOS arm64; macOS x64 stays best effort and untested (TQ-07), and host-task's runner is no longer asked of this task. The review also holds `done` until a push and a manual `os=all` run fill the CI rows.
+- 2026-12-04 — Reviewed (rheo-reviewer, Opus): approve with changes, applied. Work and Done when reworded to the user's briefing decision (no Intel leg) and spec §12 and §14: CI means Linux x64, Windows x64 and macOS arm64; macOS x64 stays best effort and untested (TQ-07), and a host-game runner is no longer asked of this task. The review also holds `done` until a push and a manual `os=all` run fill the CI rows.
 - 2026-12-04 — Done. 296d496 pushed to `main`; the push runs of `rust` and `godot` (Linux) and `lint`, and a manual `rust` run with `os=all` (`gh workflow run rust.yml -f os=all`), all succeeded. Linux x64, Windows x64 and macOS arm64 reproduce the committed golden values. macOS x64 stays untested (TQ-07).

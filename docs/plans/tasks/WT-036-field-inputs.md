@@ -3,7 +3,7 @@ id: WT-036
 title: "Field inputs: disturbers, sources and the event intake"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-035, WT-092]
 ideas: [AQI-006, AQI-007, AQI-008, AQI-009, AQI-512, TQI-009, TQI-016]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-006, AQI-007, AQI-008, AQI-009, AQI-512, TQI-009, TQI-016]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-035, WT-092 | AQI-006, AQI-007, AQI-008, AQI-009, AQI-512, TQI-009, TQI-016 |
+| water | rheo | WT-035, WT-092 | AQI-006, AQI-007, AQI-008, AQI-009, AQI-512, TQI-009, TQI-016 |
 
 ## Goal
 

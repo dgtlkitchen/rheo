@@ -3,7 +3,7 @@ id: WT-092
 title: "The examples project: numbering, docs pages and test hooks"
 status: done
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-001, WT-079]
 ideas: [TQI-035, AQI-506, AQI-512]
 ---
@@ -12,11 +12,11 @@ ideas: [TQI-035, AQI-506, AQI-512]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-001, WT-079 | TQI-035, AQI-506, AQI-512 |
+| stage 1 | rheo | WT-001, WT-079 | TQI-035, AQI-506, AQI-512 |
 
 ## Goal
 
-Give Rheo one place where every effect can be seen, copied and tested ([examples](../examples.md), TQ-22, TQ-25).
+Give Rheo one place where every effect can be seen, copied and tested ([examples](../../examples.md), TQ-22, TQ-25).
 
 ## Work
 

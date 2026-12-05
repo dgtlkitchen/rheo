@@ -1,6 +1,6 @@
 # Ideas 05 · Physics and gameplay
 
-Weather always affects physics (WX-01). Every idea here changes the simulation, so it must be deterministic, come from the core's quantised state through the adapter in `game/sim/weather/` (WX-10), and be exact in replays. The physics itself is game code, not plugin code. Sources and status values as in [ideas 01](01_core_clock_schedule.md).
+Weather always affects physics (WX-01). Every idea here changes the simulation, so it must be deterministic, come from the core's quantised state through the host's adapter (WX-10), and be exact in replays. The physics itself is game code, not plugin code. Sources and status values as in [ideas 01](01_core_clock_schedule.md).
 
 | ID | Idea | From | Status |
 |---|---|---|---|
@@ -23,5 +23,5 @@ Weather always affects physics (WX-01). Every idea here changes the simulation, 
 | WI-417 | An umbrella a ragdoll can catch for wind lift | R04#30 | discarded |
 | WI-418 | Soft landings: leaf piles and snow banks cushion a fall | R04#40, R04#42 | discarded |
 | WI-419 | **Visual options never change physics:** hiding screen rain, capping fog or softening flashes changes only the picture | R04#48 | accepted → WT-030 |
-| WI-420 | Fog and heavy rain never hide the line: a visibility floor near the player | render §1, R04 §6.3 | accepted → WT-015 |
+| WI-420 | Fog and heavy rain never hide the line: a visibility floor near the player | R04 §6.3 | accepted → WT-015 |
 | WI-421 | In free skating, physics weather is on: grip, wind and strikes follow the world weather, with no ranking | WX-01, WX-07 | accepted → WT-022 |

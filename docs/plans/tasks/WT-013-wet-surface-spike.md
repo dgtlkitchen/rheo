@@ -3,7 +3,7 @@ id: WT-013
 title: "Spike: wet surfaces as a screen-space pass"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-012]
 ideas: [WI-210, WI-209]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-210, WI-209]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-012 | WI-210, WI-209 |
+| stage 2 | rheo | WT-012 | WI-210, WI-209 |
 
 ## Goal
 

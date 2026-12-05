@@ -3,7 +3,7 @@ id: WT-004
 title: "Time of day, sun, moon, stars and sky looks"
 status: in_progress
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-002, WT-092]
 ideas: [WI-101, WI-102, WI-103, WI-111, WI-112, WI-116, WI-117, WI-122, WI-123, WI-129, WI-130, WI-131, WI-132, WI-133]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-101, WI-102, WI-103, WI-111, WI-112, WI-116, WI-117, WI-122, WI-123, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-002, WT-092 | WI-101, WI-102, WI-103, WI-111, WI-112, WI-116, WI-117, WI-122, WI-123, WI-129 to WI-132 |
+| stage 1 | rheo | WT-002, WT-092 | WI-101, WI-102, WI-103, WI-111, WI-112, WI-116, WI-117, WI-122, WI-123, WI-129 to WI-132 |
 
 ## Goal
 

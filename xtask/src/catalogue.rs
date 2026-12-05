@@ -161,13 +161,18 @@ pub fn budget_ms(page_text: &str, tier: &str) -> Option<f64> {
 
 /// The `status:` of task `id` (`WT-nnn`), from its file's front matter.
 pub fn task_status(root: &Path, id: &str) -> Option<String> {
-    let folder = root.join("docs/plans/tasks");
+    let tasks = root.join("docs/plans/tasks");
     let prefix = format!("{id}-");
-    let (file, _) = entries(&folder)
-        .ok()?
+    let path = [tasks.clone(), tasks.join("done")]
         .into_iter()
-        .find(|(name, _)| name.starts_with(&prefix))?;
-    std::fs::read_to_string(folder.join(file))
+        .find_map(|folder| {
+            let (file, _) = entries(&folder)
+                .ok()?
+                .into_iter()
+                .find(|(name, _)| name.starts_with(&prefix))?;
+            Some(folder.join(file))
+        })?;
+    std::fs::read_to_string(path)
         .ok()?
         .lines()
         .find_map(|l| l.strip_prefix("status:").map(|s| s.trim().to_owned()))

@@ -3,8 +3,8 @@ id: WT-022
 title: "Simulation adapter, spot conditions and replay data"
 status: todo
 stage: game
-where: [host game]
-depends_on: [WT-009, WT-010, WT-012, WT-080]
+where: host game
+depends_on: [WT-010, WT-012]
 ideas: [WI-412, WI-413, WI-016, WI-421, WI-205, WI-612]
 ---
 
@@ -12,7 +12,7 @@ ideas: [WI-412, WI-413, WI-016, WI-421, WI-205, WI-612]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-009, WT-010, WT-012, WT-080 | WI-412, WI-413, WI-016, WI-421, WI-205, WI-612 |
+| game | host game | WT-010, WT-012 | WI-412, WI-413, WI-016, WI-421, WI-205, WI-612 |
 
 ## Goal
 
@@ -20,7 +20,7 @@ Feed the weather into the simulation, deterministically.
 
 ## Work
 
-- [ ] `game/sim/weather/`: the only code that reads the core. It hands quantised values to the simulation each tick.
+- [ ] The host's weather adapter: the only code that reads the core. It hands quantised values to the simulation each tick.
 - [ ] A spot condition resource per spot (weather values, wind, wetness, time of day), as simulation data in the content hash.
 - [ ] The replay header names the condition id, or seed, day index and start tick for free skating. Daily-challenge modifiers may replace the condition.
 - [ ] Cover data is loaded as simulation data. No weather sync in multiplayer.
@@ -37,3 +37,4 @@ Feed the weather into the simulation, deterministically.
 - 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
 - 2026-12-03 — Technical edits after interview 23 (TQ-10): one spot state.
 - 2026-12-03 — Revision R1 of interview 23 (TQ-11): wording.
+- 2026-12-05 — Retired ids dropped from `depends_on`, and references to the host game's plan made neutral (RQ-85).

@@ -3,7 +3,7 @@ id: WT-007
 title: "Quality tiers and a cost read-out"
 status: todo
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-005, WT-006]
 ideas: [WI-603, TQI-012, TQI-013]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-603, TQI-012, TQI-013]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-005, WT-006 | WI-603, TQI-012, TQI-013 |
+| stage 1 | rheo | WT-005, WT-006 | WI-603, TQI-012, TQI-013 |
 
 ## Goal
 

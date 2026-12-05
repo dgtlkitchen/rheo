@@ -3,7 +3,7 @@ id: WT-008
 title: "Editor preview, debug panel and developer controls"
 status: todo
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-004, WT-005]
 ideas: [WI-604, WI-607, WI-512]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-604, WI-607, WI-512]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-004, WT-005 | WI-604, WI-607, WI-512 |
+| stage 1 | rheo | WT-004, WT-005 | WI-604, WI-607, WI-512 |
 
 ## Goal
 

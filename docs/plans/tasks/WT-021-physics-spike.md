@@ -3,8 +3,8 @@ id: WT-021
 title: "Spike: how much wind and how little grip"
 status: todo
 stage: game
-where: [host game]
-depends_on: [WT-009]
+where: host game
+depends_on: []
 ideas: [WI-416]
 ---
 
@@ -12,7 +12,7 @@ ideas: [WI-416]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-009 | WI-416 |
+| game | host game | — | WI-416 |
 
 ## Goal
 
@@ -32,3 +32,4 @@ Find the limits before any weather physics is built.
 ## Log
 
 - 2026-12-02 — Written from the accepted ideas after interview 20 (sign-off 11.3).
+- 2026-12-05 — Retired ids dropped from `depends_on`, and references to the host game's plan made neutral (RQ-85).

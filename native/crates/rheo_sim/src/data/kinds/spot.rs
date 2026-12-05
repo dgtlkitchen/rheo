@@ -1,4 +1,4 @@
-//! SPOT: a spot's fixed environment (spec §4.2, host-task, was WT-080).
+//! SPOT: a spot's fixed environment (spec §4.2, was WT-080).
 //!
 //! Header after provenance and units: spot id `u32`, time of day `u32` world ms, wind direction
 //! `u8` dir8, wind speed `i32` mm per tick (zero or more), then five `u32` counts: water levels,

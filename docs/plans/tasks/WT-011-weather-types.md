@@ -3,7 +3,7 @@ id: WT-011
 title: "The first set of weather types"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-010, WT-005, WT-006, WT-092]
 ideas: [WI-221, WI-219, WI-103]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-221, WI-219, WI-103]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-010, WT-005, WT-006, WT-092 | WI-221, WI-219, WI-103 |
+| stage 2 | rheo | WT-010, WT-005, WT-006, WT-092 | WI-221, WI-219, WI-103 |
 
 ## Goal
 

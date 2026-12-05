@@ -6,8 +6,8 @@ Sources and status values as in [ideas 08](08_water_field_core.md).
 
 | ID | Idea | From | Status |
 |---|---|---|---|
-| AQI-101 | **Analytic water volumes everywhere.** A plane or a box with a level, a depth, a current vector and drag values. This widens W-08 (host-task) from the harbour to pools, canals, channels and the fountain basin | R08#3, R09#13, R10#3 | accepted (AQ-05, AQ-06) |
-| AQI-102 | **The rules live in the simulation, the shapes come from the plugin's data.** The force and scoring code stays in `game/sim/` and the native library. The plugin defines the data format for volumes, jets and baked spills and draws them. The plugin never contains gameplay rules | AQ-04, infra §1.1 | accepted (AQ-17) |
+| AQI-101 | **Analytic water volumes everywhere.** A plane or a box with a level, a depth, a current vector and drag values. This widens the host's harbour water volume to pools, canals, channels and the fountain basin | R08#3, R09#13, R10#3 | accepted (AQ-05, AQ-06) |
+| AQI-102 | **The rules live in the simulation, the shapes come from the plugin's data.** The force and scoring code stays in the host's simulation code and the native library. The plugin defines the data format for volumes, jets and baked spills and draws them. The plugin never contains gameplay rules | AQ-04 | accepted (AQ-17) |
 | AQI-103 | **Currents carry bodies.** A volume's current is one vector, or a small baked integer flow grid for a channel with bends | AQ-05 | accepted (AQ-05) |
 | AQI-104 | A "carried" score: distance travelled along a channel while in its current | R11#10 | accepted (AQ-19) |
 | AQI-105 | **Jets are force volumes.** A cone with a direction, a strength that falls off with distance, and an on/off timeline in ticks. A body inside gets a push; a "hit by jet" event fires | R09#11, R10 map, R11#4 | accepted (AQ-05) |
@@ -27,7 +27,7 @@ Sources and status values as in [ideas 08](08_water_field_core.md).
 | AQI-119 | **Valves and drains.** A level device fills or drains a pool or a fountain. A drained pool is a skate bowl. The state is part of the spot condition and a replay event in free roam | R11#3 | accepted (AQ-20) |
 | AQI-120 | An edge pull: deep water drifts a body toward the nearest edge, so free roam needs no swim | R11#6 | discarded (AQ-21) |
 | AQI-121 | **The spot condition names the water state** next to weather and time (WI-412): levels, valves, which jets run, puddle level, wet patches | WI-412 | accepted (AQ-10) |
-| AQI-122 | **Each water rule ships with golden replays** and a leaderboard epoch note | physics §6 | accepted (AQ-21) |
+| AQI-122 | **Each water rule ships with golden replays** and a leaderboard epoch note | AQ-21 | accepted (AQ-21) |
 | AQI-123 | **Four depth classes with fixed rules:** film (wet ground, grip only), puddle (a few centimetres: spray, aquaplane or drag), wade (a basin: strong drag, skim possible, no floating), deep (pool, canal, harbour: buoyancy, splashdown) | own | accepted (AQ-21) |
 | AQI-124 | A fixed-point shallow-water grid inside the tick, so spills react to the run | R07#1, R10#17 | discarded (AQ-06) |
 | AQI-125 | **A physics spike first:** how much jet force, skip bounce, current and drag the ragdoll and the board take before they look broken or stop being fun (as WI-416 does for wind and grip) | WI-416 | accepted (AQ-32) |

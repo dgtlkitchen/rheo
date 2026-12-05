@@ -3,7 +3,7 @@ id: WT-026
 title: "World hazards from weather"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-023, WT-024]
 ideas: [WI-411]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-411]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-023, WT-024 | WI-411 |
+| game | host game | WT-023, WT-024 | WI-411 |
 
 ## Goal
 

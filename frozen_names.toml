@@ -100,7 +100,7 @@ physics = ["mm3", "grams", "g_mm_per_tick", "ang_impulse", "turn16_per_tick"]
 
 [provisional.data_kind_versions]
 # RQ-53, WT-077: the kind versions (major.minor) rheo_sim::data writes and reads. Each freezes when
-# its consumer task lands (WVOL WT-085, FCON WT-086, SPIL WT-034/WT-087, FIRE WT-088, SPOT host-task,
+# its consumer task lands (WVOL WT-085, FCON WT-086, SPIL WT-034/WT-087, FIRE WT-088, SPOT a host-game task,
 # GRND WT-038). The container itself is version 1.0.
 versions = ["WVOL 1.0", "FCON 1.0", "SPIL 1.0", "FIRE 1.0", "SPOT 1.0", "GRND 1.0"]
 container = "1.0"

@@ -3,7 +3,7 @@ id: WT-031
 title: "Spike: the shared field on Metal and the Deck profile"
 status: done
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-001, WT-079]
 ideas: [AQI-516, AQI-001, AQI-002, AQI-013, AQI-017, AQI-019, FQI-008, TQI-006, TQI-012, TQI-031, TQI-033]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-516, AQI-001, AQI-002, AQI-013, AQI-017, AQI-019, FQI-008, TQI-006, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-001, WT-079 | AQI-516, AQI-001, AQI-002, AQI-013, AQI-017, AQI-019, FQI-008, TQI-006, TQI-012, TQI-031, TQI-033 |
+| water | rheo | WT-001, WT-079 | AQI-516, AQI-001, AQI-002, AQI-013, AQI-017, AQI-019, FQI-008, TQI-006, TQI-012, TQI-031, TQI-033 |
 
 ## Goal
 
@@ -36,7 +36,7 @@ Prove the field core on our weakest targets and measure it, before anything is b
 
 ## Done when
 
-- [x] A cost table per grid size and tier, with the Deck figure set against the 14 ms frame (render §3). *("Cost of one field step, per tier and grid"; the Deck column reads "not run: no machine (TQ-05)", so the risk stays open.)*
+- [x] A cost table per grid size and tier, with the Deck figure set against the 14 ms frame. *("Cost of one field step, per tier and grid"; the Deck column reads "not run: no machine (TQ-05)", so the risk stays open.)*
 - [x] A written answer: window size, cell size, grid size per tier, and whether compute holds on all three back ends. *("The written answer": it holds on Metal and on Vulkan through MoltenVK; native Vulkan and D3D12 are "not run: no machine (TQ-05)".)*
 - [x] If compute fails or is too slow somewhere, the parked ideas AQI-018 (a second back end) and AQI-020 (a floor tier with no solver) go back to the user. *(No failure and no "too slow" on the two back ends that ran, so nothing goes back now; the back ends without a machine keep this open, TQ-05.)*
 - [x] The sum of water and gas on the Deck profile is brought to the user as a new interview round, which decides what gives way if it does not fit (FQ-07). *(Interview 22 revision R2, FQ-18: gas cards capped, then water without refraction, then the filter pressure step. The Deck sum itself is "not run: no machine (TQ-05)".)*
@@ -77,7 +77,7 @@ All of it is in `tests/gpu/probes/field_probe/`. Nothing under `addons/rheo/` or
 1. **Cost = a switch inside one run.** One setting flips between two values every 40 frames. The cost is the difference of the viewport's measured GPU time (Godot's own timestamps on the main device) between the two phases. For the field, the number of steps per frame flips (for example 8 and 24), and the difference divided by 16 is the cost of one step. For a reader, its visibility flips while the field runs 8 steps a frame in both phases. Every setting ran three times, interleaved; the tables give the median and the range.
 2. **Cross-checks.**
    - The frame time (from the clock) grows by the same amount as the GPU time in every field run: both differences agree within 3 %, so the frames are bound by the GPU and the figure is real.
-   - `cargo xtask bench --scene` with one pair of timestamps around the whole field gives 0.997 ms per Low step (7.438 ms at 8 steps, 23.391 ms at 24) against 1.06 ms from the viewport, and 0.430 ms against 0.44 ms with the filter step. This is also the first run of `bench --scene` with real pass groups ([gpu_tests](../../gpu_tests.md) marks it unverified): it works.
+   - `cargo xtask bench --scene` with one pair of timestamps around the whole field gives 0.997 ms per Low step (7.438 ms at 8 steps, 23.391 ms at 24) against 1.06 ms from the viewport, and 0.430 ms against 0.44 ms with the filter step. This is also the first run of `bench --scene` with real pass groups ([gpu_tests](../../../gpu_tests.md) marks it unverified): it works.
 3. **A timestamp costs about 0.035 ms of GPU time on MoltenVK**, and a `buffer_update` about 0.02 to 0.06 ms [M1]. A pair of timestamps around one ripple pass read 0.077 ms; the pass alone costs 0.040 ms. Per-pass pairs therefore inflate what they measure, and seven pairs per step times 24 steps overflowed Godot's timestamp list. This does not explain spec E25, where a pair read too little; an extra cost can only make a pair read too much. One more oddity stays open [unverified]: in the bench runs the pair around the whole field reads about 0.55 ms less at the low step count than its slope predicts (7.44 ms for 8 steps at 0.997 ms a step). The cost runs use no per-pass timestamps and one upload of the parameters per frame.
 4. **Through MoltenVK, a pass that depends on the pass before it has a fixed cost of about 0.036 to 0.041 ms up to 256²** [M1]. The velocity layer with 8 red-black iterations is 19 such passes: 0.69 ms at 64² (0.036 ms a pass) and 0.78 ms at 256² (0.041 ms). At 512² the per-cell part dominates: 1.89 ms (0.100 ms a pass). Passes that do not depend on each other seem far cheaper: four shift copies cost 0.036 ms together (one data point).
 5. **Native Metal does not have this cost.** Metal has no GPU timing in Godot 4.7.2 (E23), but with many steps per frame the frame time bounds the GPU time: a step cannot take longer than the frame time divided by the steps. That bound is 0.071 ms for the same 19 passes at 64² (under 0.004 ms a pass) and 0.61 ms for the whole Low step, against 1.06 ms through MoltenVK. It is wall clock, so it is a bound and a cross-check, not a budget figure (E11). **So the MoltenVK figures overstate settings with many passes: by at least 1.3 to 2.4 times per row of the tier table, and by more at small grids.** The bound is loose where the probe's own script time bounds the frame (Low alone and Low with everything both read 0.61 ms). Whether a native Vulkan driver (the Deck's RADV) behaves like Metal or like MoltenVK is not known: not run, no machine (TQ-05).

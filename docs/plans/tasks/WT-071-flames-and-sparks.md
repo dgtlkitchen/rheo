@@ -3,7 +3,7 @@ id: WT-071
 title: "Flames and sparks"
 status: todo
 stage: fire
-where: godot-rheo
+where: rheo
 depends_on: [WT-068, WT-065, WT-086, WT-092]
 ideas: [FQI-007, FQI-022]
 ---
@@ -12,7 +12,7 @@ ideas: [FQI-007, FQI-022]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| fire | godot-rheo | WT-068, WT-065, WT-086, WT-092 | FQI-007, FQI-022 |
+| fire | rheo | WT-068, WT-065, WT-086, WT-092 | FQI-007, FQI-022 |
 
 ## Goal
 
@@ -37,4 +37,4 @@ Draw fire with the gas containers.
 - 2026-12-03 — Fire is built last: this task starts after the water tasks and WT-065 to WT-070 are done (FQ-16).
 - 2026-12-03 — Added the fixed spot wind (interview 22, R1).
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
-- 2026-12-03 — Revision R5 of interview 23 (TQ-24): no longer waits for the game's tasks WT-056 and WT-070; it waits for the plugin's force cones (WT-086) instead. The game still builds fire last (FQ-16).
+- 2026-12-03 — Revision R5 of interview 23 (TQ-24): no longer waits for the retired game tasks WT-056 and WT-070; it waits for the plugin's force cones (WT-086) instead. The game still builds fire last (FQ-16).

@@ -3,7 +3,7 @@ id: WT-065
 title: "Baked fluid sky: offline cloud simulation and loops"
 status: todo
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-005, WT-031, WT-078, WT-092]
 ideas: [FQI-009, TQI-021, WI-620]
 ---
@@ -12,7 +12,7 @@ ideas: [FQI-009, TQI-021, WI-620]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-005, WT-031, WT-078, WT-092 | FQI-009, TQI-021, WI-620 |
+| stage 1 | rheo | WT-005, WT-031, WT-078, WT-092 | FQI-009, TQI-021, WI-620 |
 
 ## Goal
 

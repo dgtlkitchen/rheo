@@ -3,7 +3,7 @@ id: WT-040
 title: "Bake tools: spill bake, simulation data, sequence player, loop baker"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-039, WT-034, WT-077, WT-092]
 ideas: [AQI-309, AQI-511, AQI-310, AQI-311, TQI-021, TQI-023]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-309, AQI-511, AQI-310, AQI-311, TQI-021, TQI-023]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-039, WT-034, WT-077, WT-092 | AQI-309, AQI-511, AQI-310, AQI-311, TQI-021, TQI-023 |
+| water | rheo | WT-039, WT-034, WT-077, WT-092 | AQI-309, AQI-511, AQI-310, AQI-311, TQI-021, TQI-023 |
 
 ## Goal
 
@@ -28,7 +28,7 @@ Turn a flood patch into data: a picture to play back and integer data for the si
 - [ ] Bakes run on a local device (technical spec §5.1) and write `SPIL` files through WT-077, with provenance.
 - [ ] The loop baker follows the recipe of TQI-021: a periodic domain, repeating sources, a warm-up, one recorded period, and a loop closure blended along the flow.
 - [ ] An option to scale baked velocity by density, so velocity-warped playback is not spoiled next to a strong source (research 13 §7). Off for flow maps.
-- [ ] Bakes in this repository go through Git LFS (RQ-09). Whether the game needs new LFS patterns for them is decided with host-task.
+- [ ] Bakes in this repository go through Git LFS (RQ-09). Whether the game needs new LFS patterns for them is the host game's decision.
 
 ## Done when
 

@@ -1,18 +1,18 @@
 # 21 · Water system
 
-Decision log for the water part of the [weather and water plan](../plans/README.md). `AQ-xx` IDs refer to this log. Ideas are `AQI-nnn` and live in `plans/weather/ideas/08` to `13`. The plan started in its own folder, `docs/plans/water/`, and was merged into `docs/plans/weather/` on 2026-12-03 (AQ-34, see "The merge").
+Decision log for the water part of the [weather and water plan](../plans/README.md). `AQ-xx` IDs refer to this log. Ideas are `AQI-nnn` and live in `plans/ideas/08` to `13`. The plan started in its own folder, `docs/plans/water/`, and was merged into `docs/plans/` on 2026-12-03 (AQ-34, see "The merge").
 
 - **Status:** agreed 2026-12-02 (AQ-01 – AQ-38). Plan files are written (see "Applied edits")
 - **Started:** 2026-12-02
-- **Feeds:** `docs/plans/weather/` only. A change to the game plan (world §4.4, render §2, host-task) is logged here as a revision and in the interview that owns the rule.
+- **Feeds:** this plan only. A change to a host game's plan is made there.
 
 **The user's brief (2026-12-02), verbatim:**
 
-> "We have to conceptualise a full water system and I really like the idea of "FluidNinja" for unreal engine however we should explore other and possibly more modern water systems on the Fab Store, Unity Store and the wider web so we can collect ideas. Our final idea should be a plugin installed into @game/addons/ but developed in a new repository in  eventually."
+> "We have to conceptualise a full water system and I really like the idea of "FluidNinja" for unreal engine however we should explore other and possibly more modern water systems on the Fab Store, Unity Store and the wider web so we can collect ideas. Our final idea should be a plugin installed into [the host's addons folder] but developed in [a new repository] eventually."
 
 Ideas come from research; ideas become tasks. The repo's task tooling is not used for this plan.
 
-**Starting point in the game plan:** W-08 gives the harbour a deterministic Box3D water volume with drag, buoyancy and the splashdown end (world §4.4, host-task, checkpoint C3). The plaza fountain and the splashdown are scoring specials (world §5). A-04 says there is no weather in v1. The [weather plan](../plans/README.md) ([interview 20](20_weather_system.md)) started the same day and touches rain, puddles and wetness. All of this stands until a round here changes it.
+**Starting point:** the host game already gave its harbour a deterministic water volume and scored two water moments, and had no weather in v1. The [weather plan](../plans/README.md) ([interview 20](20_weather_system.md)) started the same day and touches rain, puddles and wetness. All of this stands until a round here changes it.
 
 ## Research
 
@@ -97,7 +97,7 @@ _Asked and answered 2026-12-02. Answers verbatim. All six research files had lan
 
 ## Ideas written (2026-12-02)
 
-About 110 ideas in six files (now [plans/weather/ideas](../plans/ideas) 08 to 13), from the six research files. The weather plan already holds the ideas for wet surfaces, rain puddles, wet grip, spot conditions and the repository (`WI-2xx`, `WI-4xx`, `WI-6xx`); the water ideas reference them and do not repeat them. Rounds 1 to 3 had already decided 21 ideas; they went straight into the ledgers.
+About 110 ideas in six files (now [plans/ideas](../plans/ideas) 08 to 13), from the six research files. The weather plan already holds the ideas for wet surfaces, rain puddles, wet grip, spot conditions and the repository (`WI-2xx`, `WI-4xx`, `WI-6xx`); the water ideas reference them and do not repeat them. Rounds 1 to 3 had already decided 21 ideas; they went straight into the ledgers.
 
 ## Round 4: the field
 
@@ -113,7 +113,7 @@ _Asked and answered 2026-12-02. Answers verbatim. For multi-select questions the
 **Reading.**
 
 - **4.1** The eight baseline ideas are accepted. The two add-ons that were offered and not taken (the no-solver floor tier AQI-020, the second back end AQI-018) are parked. They come back only if the field spike (AQI-516) shows that compute shaders fail or are too slow somewhere.
-- **4.2** All four. Mist and steam only exist on the tiers with volumetric fog (render §3).
+- **4.2** All four. Mist and steam only exist on the tiers with volumetric fog.
 - **4.3** The user chose against the recommendation: **flood patches are in the first version**, so the water tower and hydrants work from the start. The bake pipeline (AQI-309) therefore also belongs to the first version. AQI-012 (two modes on one solver) describes the same thing and is merged into AQI-013.
 - **4.4** One baked map. Moving things reach the field as disturbers. The live capture (AQI-015) is discarded for water; the weather plan decides its own WI-203.
 
@@ -137,9 +137,9 @@ _Asked and answered 2026-12-02. Answers verbatim. Unpicked ideas would have been
 
 **Reading.**
 
-- **5.1** The force and scoring code is game code (`game/sim/`, the native library). The plugin defines the data format for volumes, jets and baked spills, bakes them and draws them.
+- **5.1** The force and scoring code is game code (the host's simulation code and native library). The plugin defines the data format for volumes, jets and baked spills, bakes them and draws them.
 - **5.2** Everything skips: the ragdoll, the board with its rider, and props. Three ideas were added for what the options named and no idea covered: AQI-127 (props skip), AQI-128 (jet-launch special), AQI-129 (skip-chain special).
-- **5.3** Four new scoring events. Each is a new entry in the specials catalogue (world §5) with a surcharge to be set, so each is a world-spec revision and part of a leaderboard epoch.
+- **5.3** Four new scoring events. Each is a new entry in the specials catalogue with a surcharge to be set, so each is a host-spec revision and part of a leaderboard epoch.
 - **5.4** All four. **Soft landing changes the injury score** (interview 03 owns those rules): a deep-water landing breaks fewer bones. That revision is written with the task, not here.
 
 **Agreed so far (provisional until sign-off):**
@@ -212,7 +212,7 @@ _Asked and answered 2026-12-02. Answers verbatim._
 **Reading.**
 
 - **8.1** Blood is on by default, with an off switch and a second colour. A ratings check comes before shipping.
-- **8.2** All four. **The slow-motion splash beat changes L-05**, where only a fracture triggers slow motion (core spec). **Splashed pedestrians** need a pedestrian reaction and a small score, which belong to the world and scoring specs.
+- **8.2** All four. **The slow-motion splash beat changes a host rule**, where only a fracture triggers slow motion (host rules). **Splashed pedestrians** need a pedestrian reaction and a small score, which belong to the world and scoring specs.
 - **8.3** The whole block.
 - **8.4** Four spikes. The bake round-trip spike was new in the question and is now AQI-517.
 
@@ -234,21 +234,21 @@ _Asked and answered 2026-12-02. Answers verbatim. After round 8 no idea was left
 | 9.1 | When does the water work land? | A v1 slice, the rest after; everything in v1; everything after v1 | A v1 slice, the rest after | "Everything in v1" |
 | 9.2 | How are the two plans kept? | Two folders, cross-referenced; merge water into weather; a new shared folder | Two folders, cross-referenced | "Merge water into weather" |
 | 9.3 | Confirm two readings of round 6: (a) the unpicked places are parked, not discarded; (b) only hydrant jets exist for now, the fountain has no launching jets | Both right; fountain jets now; discard the parked places; fountain jets now, places dropped | — | "Fountain jets now" |
-| 9.4 | When are the game-plan specs edited? | List now, edit with the tasks; edit the specs now; only list them | List now, edit with the tasks | "List now, edit with the tasks (Recommended)" |
+| 9.4 | When are the host-game specs edited? | List now, edit with the tasks; edit the specs now; only list them | List now, edit with the tasks | "List now, edit with the tasks (Recommended)" |
 
 **Reading.**
 
 - **9.1** The user chose against the recommendation: **the whole first version of water ships in the game's v1.** Wet ground then exists in v1 without rain, from splash zones, puddles, spills and wet bodies. That needs four pieces the weather plan has in `stage 2` or `game` (after v1): the wet-surface include and its global values (WI-206, WI-207), the slow surface state (WI-002), the wet-grip table (WI-401) and the spot condition (WI-412). Whether those move into v1 is asked at sign-off, because it changes WX-02.
-- **9.2** The user chose against the recommendation: **the water plan moves into `docs/plans/weather/`** and continues there as one plan. The move is logged below under "The merge".
+- **9.2** The user chose against the recommendation: **the water plan moves into `docs/plans/`** and continues there as one plan. The move is logged below under "The merge".
 - **9.3** (a) stands: backyard pools, the rooftop pool and the flooded pit are parked. (b) is corrected: **the plaza fountain gets its timed, launching jets in the first version.** Lawn sprinklers stay parked. AQI-319 is split accordingly.
-- **9.4** The plan keeps a list of pending game-plan revisions. Each is written into its spec and its owning interview when the task that needs it starts.
+- **9.4** The plan keeps a list of pending host-game revisions. Each is written into its spec and its owning interview when the task that needs it starts.
 
 **Agreed so far (provisional until sign-off):**
 
 - **AQ-33** The whole first version of water ships in the game's v1.
 - **AQ-34** The water plan is merged into the weather plan folder.
 - **AQ-35** The plaza fountain has timed, launching jets in the first version. Sprinklers, backyard pools, a rooftop pool and a flooded pit are parked.
-- **AQ-36** Game-plan revisions are listed in the plan and written into the specs with the task that needs them.
+- **AQ-36** Host-game revisions are listed in the plan and written into the specs with the task that needs them.
 
 ## Round 10: sign-off
 
@@ -268,7 +268,7 @@ _Asked and answered 2026-12-02. Answers verbatim._
 
 Done as decided in 9.2 (AQ-34). No idea id, decision id or task id changed.
 
-| Was (`docs/plans/water/`) | Is (`docs/plans/weather/`) |
+| Was (`docs/plans/water/`) | Is (`docs/plans/`) |
 |---|---|
 | `research/01_fluidninja.md` | `research/06_fluidninja.md` |
 | `research/02_unreal_fab_water.md` | `research/07_unreal_fab_water.md` |
@@ -293,13 +293,13 @@ Done as decided in 9.2 (AQ-34). No idea id, decision id or task id changed.
 
 _2026-12-02 and 2026-12-03._
 
-- `plans/weather/research/`: six water research files (06 to 11).
-- `plans/weather/ideas/`: six water idea files (08 to 13), 127 ideas: 110 accepted, 12 parked for later, 4 discarded, 1 merged. Every row carries its final status.
-- `plans/weather/ACCEPTED.md`: two new "When" values (`water`, `water game`) and a water section with 122 rows. `plans/weather/DISCARDED.md`: a water section with 5 rows and the options that were turned down.
-- `plans/weather/tasks/`: 34 tasks, `WT-031` to `WT-064`: 16 `water` (plugin, v1), 16 `water game` (this repo, v1), and WT-063 (`stage 2`) and WT-064 (`game`) for wet ground after v1. Every accepted idea names at least one task.
-- `plans/weather/README.md`: the title, "Water in short", risks 6 to 12, the ids, the research, idea and task tables, the order for water, and "Pending game-plan revisions for water".
+- `plans/research/`: six water research files (06 to 11).
+- `plans/ideas/`: six water idea files (08 to 13), 127 ideas: 110 accepted, 12 parked for later, 4 discarded, 1 merged. Every row carries its final status.
+- `plans/ACCEPTED.md`: two new "When" values (`water`, `water game`) and a water section with 122 rows. `plans/DISCARDED.md`: a water section with 5 rows and the options that were turned down.
+- `plans/tasks/`: 34 tasks, `WT-031` to `WT-064`: 16 `water` (plugin, v1), 16 `water game` (host game, v1), and WT-063 (`stage 2`) and WT-064 (`game`) for wet ground after v1. Every accepted idea names at least one task.
+- the plan README: the title, "Water in short", risks 6 to 12, the ids, the research, idea and task tables, the order for water, and the host revisions list.
 - `interviews/README.md`: row 21. [Interview 20](20_weather_system.md): a note that water is part of the same plugin.
-- No repo task tooling was used. No game-plan spec was edited (AQ-36); the pending revisions are listed in the plan README.
+- No repo task tooling was used. No host-game spec was edited (AQ-36).
 
 **Not asked, for the user to confirm:**
 

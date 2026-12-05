@@ -3,7 +3,7 @@ id: WT-048
 title: "Gallery scene, docs, frozen names and the skill text"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-041, WT-043, WT-045]
 ideas: [AQI-506, AQI-513, AQI-514, AQI-503]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-506, AQI-513, AQI-514, AQI-503]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-041, WT-043, WT-045 | AQI-506, AQI-513, AQI-514, AQI-503 |
+| water | rheo | WT-041, WT-043, WT-045 | AQI-506, AQI-513, AQI-514, AQI-503 |
 
 ## Goal
 

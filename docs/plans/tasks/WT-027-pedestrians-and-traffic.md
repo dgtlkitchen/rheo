@@ -3,7 +3,7 @@ id: WT-027
 title: "Pedestrians and traffic react"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-022]
 ideas: [WI-501, WI-502, WI-019]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-501, WI-502, WI-019]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-022 | WI-501, WI-502, WI-019 |
+| game | host game | WT-022 | WI-501, WI-502, WI-019 |
 
 ## Goal
 

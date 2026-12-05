@@ -12,7 +12,7 @@ How to search, in this order:
 1. `docs/plans/repository_layout.md` tells you which file should hold the thing.
 2. Code: use the LSP tool (`workspaceSymbol`, `documentSymbol`, `goToDefinition`, `findReferences`) for Rust, then Grep.
 3. Behaviour: the technical spec section (`docs/plans/technical_spec.md`, §1 to §15).
-4. Decisions: `docs/interviews/20` to `24` (`WX-`, `AQ-`, `FQ-`, `TQ-`, `RQ-` ids); ideas in `docs/plans/ideas/`; tasks in `docs/plans/tasks/`.
+4. Decisions: `docs/interviews/20` to `24` (`WX-`, `AQ-`, `FQ-`, `TQ-`, `RQ-` ids); ideas in `docs/plans/ideas/`; tasks in `docs/plans/tasks/` (done ones in `tasks/done/`).
 5. gdext API: the generated bindings for our pinned version (see `.claude/skills/rheo-rust/SKILL.md`, "Looking up the gdext API").
 
 Never open anything under `references/` unless the request names it explicitly, and never quote from it.

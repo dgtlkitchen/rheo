@@ -3,7 +3,7 @@ id: WT-017
 title: "Lightning visuals, thunder and the flash limiter"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-005, WT-010, WT-092]
 ideas: [WI-114, WI-115, WI-120]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-114, WI-115, WI-120]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-005, WT-010, WT-092 | WI-114, WI-115, WI-120 |
+| stage 2 | rheo | WT-005, WT-010, WT-092 | WI-114, WI-115, WI-120 |
 
 ## Goal
 

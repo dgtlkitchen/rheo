@@ -3,7 +3,7 @@ id: WT-045
 title: "Blood and stains"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-092]
 ideas: [AQI-401, AQI-404, AQI-405, AQI-406, AQI-407, AQI-411, AQI-412, TQI-007]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-401, AQI-404, AQI-405, AQI-406, AQI-407, AQI-411, AQI-412, TQI-007]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-037, WT-092 | AQI-401, AQI-404, AQI-405, AQI-406, AQI-407, AQI-411, AQI-412, TQI-007 |
+| water | rheo | WT-037, WT-092 | AQI-401, AQI-404, AQI-405, AQI-406, AQI-407, AQI-411, AQI-412, TQI-007 |
 
 ## Goal
 

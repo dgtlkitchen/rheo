@@ -3,7 +3,7 @@ id: WT-028
 title: "The skater and the set dressing react"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-014, WT-016]
 ideas: [WI-503, WI-504]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-503, WI-504]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-014, WT-016 | WI-503, WI-504 |
+| game | host game | WT-014, WT-016 | WI-503, WI-504 |
 
 ## Goal
 

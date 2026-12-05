@@ -3,7 +3,7 @@ id: WT-024
 title: "Wind forces on ragdolls, air time and light props"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-021, WT-022]
 ideas: [WI-404, WI-303]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-404, WI-303]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-021, WT-022 | WI-404, WI-303 |
+| game | host game | WT-021, WT-022 | WI-404, WI-303 |
 
 ## Goal
 

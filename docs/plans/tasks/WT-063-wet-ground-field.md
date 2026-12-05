@@ -3,7 +3,7 @@ id: WT-063
 title: "Wet ground in the field: wet memory, trails and weather sources"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-038, WT-010, WT-014, WT-092]
 ideas: [AQI-021, AQI-022, AQI-207, AQI-208, AQI-313, AQI-314, AQI-322, AQI-411]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-021, AQI-022, AQI-207, AQI-208, AQI-313, AQI-314, AQI-322, AQI-411]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-037, WT-038, WT-010, WT-014, WT-092 | AQI-021, AQI-022, AQI-207, AQI-208, AQI-313, AQI-314, AQI-322, AQI-411 |
+| stage 2 | rheo | WT-037, WT-038, WT-010, WT-014, WT-092 | AQI-021, AQI-022, AQI-207, AQI-208, AQI-313, AQI-314, AQI-322, AQI-411 |
 
 ## Goal
 

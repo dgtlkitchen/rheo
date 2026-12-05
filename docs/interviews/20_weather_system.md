@@ -1,10 +1,10 @@
 # 20 · Weather system
 
-Decision log for the weather plan in [plans/weather](../plans/README.md). `WX-xx` IDs refer to this log. Ideas are `WI-nnn` and live in `plans/weather/ideas/`.
+Decision log for the weather plan in [the plan](../plans/README.md). `WX-xx` IDs refer to this log. Ideas are `WI-nnn` and live in `plans/ideas/`.
 
-**The user's brief (2026-12-02):** conceptualise a full dynamic weather system. The user likes "Ultra Dynamic Weather" for Unreal Engine; other and more modern systems on the Fab store, the Unity Asset Store and the wider web are to be explored for ideas. The result is a plugin installed into `game/addons/`, developed in a new repository under ``. Ideas come from research; ideas become tasks. The repo's task tooling is not used for this plan.
+**The user's brief (2026-12-02):** conceptualise a full dynamic weather system. The user likes "Ultra Dynamic Weather" for Unreal Engine; other and more modern systems on the Fab store, the Unity Asset Store and the wider web are to be explored for ideas. The result is a plugin installed into [the host's addons folder], developed in [a new repository]. Ideas come from research; ideas become tasks. The repo's task tooling is not used for this plan.
 
-**Starting point in the game plan:** A-04 says there is no weather in v1 (interview 08). The sky is undecided (PL-sky-weather, interview 14; PLG-16). Both stand until a round here changes them.
+**Starting point:** the host game had no weather in v1 and an undecided sky. Both stand until a round here changes them.
 
 ## Round 1: foundations
 
@@ -19,7 +19,7 @@ _Asked and answered 2026-12-02, while the research was still running. Answers ve
 
 **Reading 1.1:** the user went past the recommendation. Weather is a physics input in every mode, not a mood layer. So the weather state the simulation reads must be deterministic, recorded in replays and part of what makes a leaderboard run fair. Round 2 asks how.
 
-**Reading 1.2 with 1.3:** weather itself waits until after v1, so A-04 stands. But the plugin also owns the sky and the time of day, and v1 needs those (host-task). Round 2 asks whether the plugin's sky and time part ships in v1.
+**Reading 1.2 with 1.3:** weather itself waits until after v1, so the host's no-weather rule stands. But the plugin also owns the sky and the time of day, and v1 needs those. Round 2 asks whether the plugin's sky and time part ships in v1.
 
 ## Round 2: what round 1 means for v1, leaderboards and physics
 
@@ -32,7 +32,7 @@ _Asked and answered 2026-12-02. Answers verbatim._
 | 2.3 | Which physics effects? (multi-select) Surface grip; wind forces; lightning strikes; world hazards | — | "Surface grip,Wind forces,Lightning strikes,World hazards" (all four) |
 | 2.4 | How wild may the weather get? Options: grounded plus rare extremes; grounded only; slapstick disasters | Grounded plus rare extremes | "Grounded plus rare extremes (Recommended)" |
 
-**Reading 2.1:** the plugin has two stages. Stage 1 (time of day, sun, moon, sky, clouds) ships in v1, replaces the PLG-16 comparison and unblocks host-task. Stage 2 (weather) is switched on after v1. Interview 14 and host-task need a logged revision for this; it is listed under follow-ups, not edited yet.
+**Reading 2.1:** the plugin has two stages. Stage 1 (time of day, sun, moon, sky, clouds) ships in v1, replaces the host's sky comparison. Stage 2 (weather) is switched on after v1. The host game needs a logged revision for this.
 
 **Reading 2.2:** the user's own answer. Leaderboards exist only for spots, so a spot run uses weather that is fixed for that spot. Free skating can have any weather, because it is never ranked. Open details for a later round: who fixes a spot's weather and whether it ever rotates.
 
@@ -53,7 +53,7 @@ _Asked and answered 2026-12-02. Answers verbatim._
 
 ## Round 4: plugin boundaries
 
-_Asked and answered 2026-12-02. Answers verbatim._ Background from the specs: physics §6.1 rule 1 ("GDScript may only feed integers, quantised values and data constants into the simulation"); infra §1.1 (`sim/` references only simulation data and the authoring components; presentation never feeds the simulation); audio spec (buses, about 24 voices).
+_Asked and answered 2026-12-02. Answers verbatim._ Background from the host's rules: ("GDScript may only feed integers, quantised values and data constants into the simulation"); simulation code references only simulation data, and presentation never feeds it; about 24 audio voices.
 
 | # | Question | Recommendation | Answer |
 |---|---|---|---|
@@ -62,7 +62,7 @@ _Asked and answered 2026-12-02. Answers verbatim._ Background from the specs: ph
 | 4.3 | Which renderers? Options: Forward+ only; Forward+ and Mobile; all three | Forward+ only | "Forward+ only (Recommended)" |
 | 4.4 | Which parts of the game react to weather? (multi-select) Pedestrians and traffic; the skater; props and set dressing; phone, clips and score | — | "Pedestrians and traffic,The skater,Props and set dressing,Phone, clips and score" (all four) |
 
-**Reading 4.1:** the plugin has a deterministic core (seed and tick in, quantised state out, integer maths only, no engine time) and a presentation side that reads the same state. In the game, one adapter in `game/sim/weather/` is the only code that reads the core and hands values to native physics. This needs a new boundary rule for `addons/` in the layer lint (a follow-up, not edited here).
+**Reading 4.1:** the plugin has a deterministic core (seed and tick in, quantised state out, integer maths only, no engine time) and a presentation side that reads the same state. In the game, one adapter in [the host game] is the only code that reads the core and hands values to native physics. This needs a new boundary rule for `addons/` in the layer lint (a follow-up, not edited here).
 
 ## Round 5: the world clock and replays
 
@@ -77,11 +77,11 @@ _Asked and answered 2026-12-02, after research 01 (Unreal) landed. Answers verba
 
 **Reading 5.3:** the user chose less than the recommendation. A replay restores the weather values only. What the physics reads (grip, wind, strikes) is exact, because the simulation replays it. The visuals of a lightning bolt, a gust or the rain drops may differ from the original run.
 
-**Reading 5.4:** the user went past the recommendation. The time picker and the freeze are removed from the plan. Time of day runs by itself and comes from the same world clock as the weather, so every player sees the same sky at the same real moment. This revises A-04 (interview 08) and host-task W2 (follow-up, not edited yet). Spot runs keep their authored time of day and weather (3.1). Developer tools may still force both.
+**Reading 5.4:** the user went past the recommendation. The time picker and the freeze are removed from the plan. Time of day runs by itself and comes from the same world clock as the weather, so every player sees the same sky at the same real moment. This revises a host-game decision. Spot runs keep their authored time of day and weather (3.1). Developer tools may still force both.
 
 ## Research and ideas (2026-12-02)
 
-Four research files were written by research agents: [01 Unreal and Fab](../plans/research/01_unreal_fab.md), [02 Unity](../plans/research/02_unity_asset_store.md), [03 Godot](../plans/research/03_godot_ecosystem.md), [04 games and techniques](../plans/research/04_games_and_techniques.md). Nothing was installed, bought or run. From them, 139 ideas (`WI-nnn`) were written into [plans/weather/ideas/](../plans/ideas). The rounds from 6 on work through those ideas; each outcome goes to `ACCEPTED.md` or `DISCARDED.md`.
+Four research files were written by research agents: [01 Unreal and Fab](../plans/research/01_unreal_fab.md), [02 Unity](../plans/research/02_unity_asset_store.md), [03 Godot](../plans/research/03_godot_ecosystem.md), [04 games and techniques](../plans/research/04_games_and_techniques.md). Nothing was installed, bought or run. From them, 139 ideas (`WI-nnn`) were written into [plans/ideas/](../plans/ideas). The rounds from 6 on work through those ideas; each outcome goes to `ACCEPTED.md` or `DISCARDED.md`.
 
 Findings that shaped the questions:
 
@@ -115,11 +115,11 @@ _Asked and answered 2026-12-02. Answers verbatim._
 | 7.1 | Which cloud technique (WI-104, WI-105, WI-108)? Options: layered 2D on every preset; 2D plus ray-marched on Ultra; decide in the look spike | Layered 2D on every preset | "Spawn a sonnet agent to figure out what cloud techniques exist. The GTA6 ones are extremely beautiful for example and I think we can learn a lot from them." |
 | 7.2 | How are sun, moon and the sky's look defined (WI-101, WI-102, WI-103, WI-112, WI-116)? Options: stylized and authored; real astronomy; stylized path with gradient looks | Stylized and authored | "Stylized and authored (Recommended)" |
 | 7.3 | Which sky extras (multi-select; unpicked are discarded)? Cloud shadows (WI-107); rare sky events (WI-113); local fog volumes (WI-110); inside look (WI-118) | — | "Cloud shadows (WI-107),Local fog volumes (WI-110),Inside look (WI-118)" |
-| 7.4 | A look spike before stage 1 (WI-616)? Options: yes, spike first; no spike, build stage 1; keep PLG-16 as well | Yes, spike first | "No spike, build stage 1" |
+| 7.4 | A look spike before stage 1 (WI-616)? Options: yes, spike first; no spike, build stage 1; keep [the host comparison] as well | Yes, spike first | "No spike, build stage 1" |
 
 **Reading 7.1:** not decided. The user asked for more research first: a sonnet agent maps the cloud techniques, with the GTA 6 clouds as a reference. It writes [research 05](../plans/research/05_cloud_techniques.md). The cloud question is asked again in a later round.
 
-**Reading 7.4:** the user went past the recommendation. There is no look spike; stage 1 is built directly and the look is tuned inside it. PLG-16 (the comparison of existing sky addons) is replaced by stage 1 (WX-03); closing it is a follow-up.
+**Reading 7.4:** the user went past the recommendation. There is no look spike; stage 1 is built directly and the look is tuned inside it. The host's comparison of existing sky addons is replaced by stage 1 (WX-03).
 
 ## Round 8: rain, wet surfaces and cover (stage 2)
 
@@ -171,7 +171,7 @@ _Asked and answered 2026-12-02, after research 05. Answers verbatim._
 
 **Reading 10.1:** the user's own answer, past every option. Clouds are ray-marched volumetric clouds on every preset, the Deck included. There is no 2D layer and no fallback tier. Performance is tuned later.
 
-- **Open risk, not resolved here:** stage 1 ships in v1, and v1 must hold 60 fps on the Deck with a GPU frame of 14 ms or less (V-05, render §3, AC-RND-04). The only published figure is about 2 ms on a PS4 after heavy optimisation (R04, R05); nothing was measured on a Deck. The cloud task measures the cost on the Deck profile early and reports it. If the budget does not hold, the question comes back to the user; no fallback is built in advance.
+- **Open risk, not resolved here:** stage 1 ships in v1, and v1 must hold 60 fps on the Deck with a GPU frame of 14 ms or less. The only published figure is about 2 ms on a PS4 after heavy optimisation (R04, R05); nothing was measured on a Deck. The cloud task measures the cost on the Deck profile early and reports it. If the budget does not hold, the question comes back to the user; no fallback is built in advance.
 - Ray-marching with history needs a few warm-up frames after a replay seek. That fits 5.3 ("state only").
 - In Godot it needs a compute pass (`CompositorEffect`), because a sky shader cannot read the previous frame (R05 §5).
 
@@ -184,9 +184,9 @@ _Asked and answered 2026-12-02. Answers verbatim._
 | 11.1 | What is the plugin called? Options: Almanac; Weathervane; Overcast | Almanac | "Overcast" |
 | 11.2 | How does a project put the plugin into a level (WI-617)? Options: rig node, optional autoload; autoload only; both, equal | Rig node, optional autoload | "Rig node, optional autoload (Recommended)" |
 | 11.3 | Sign-off for the remaining technical ideas, as listed in the question (accept the core, sky, surface, wind and plugin plumbing; park WI-220, WI-304, WI-307, WI-309; merge WI-218 into WI-503; WI-208 only if the wet-surface spike fails)? Options: sign off as recommended; accept all now, nothing later; go through them with me | Sign off as recommended | "Sign off as recommended" |
-| 11.4 | What happens to the game-plan rules these decisions change? Options: list as follow-ups only; edit specs and interviews now; leave the game plan alone | List as follow-ups only | "Edit specs and interviews now" |
+| 11.4 | What happens to the host-game rules these decisions change? Options: list as follow-ups only; edit specs and interviews now; leave the host plan alone | List as follow-ups only | "Edit specs and interviews now" |
 
-**Reading 11.1:** the plugin is **Overcast**: repository `godot-overcast`, folder `game/addons/overcast/`, shader prefix `overcast_`. These names are frozen.
+**Reading 11.1:** the plugin is **Overcast**: its own repository, folder `addons/overcast/`, shader prefix `overcast_`. These names are frozen.
 
 ## Agreed decisions
 
@@ -194,14 +194,14 @@ _Asked and answered 2026-12-02. Answers verbatim._
 |---|---|---|
 | WX-01 | **Weather always affects physics:** surface grip, wind forces, lightning strikes and world hazards, in every mode. All of it is deterministic and exact in replays | 1.1, 2.3 |
 | WX-02 | **Weather reaches the game after v1.** A-04's "no weather in v1" stands. The plugin is built alongside v1 | 1.2 |
-| WX-03 | **The plugin owns the sky, the time of day and the weather, in two stages.** Stage 1 (time, sun, moon, sky, clouds, fog) ships in v1, replaces PLG-16 and unblocks host-task. Stage 2 (weather) is switched on after v1. There is no look spike; the look is tuned inside stage 1 | 1.3, 2.1, 7.4 |
+| WX-03 | **The plugin owns the sky, the time of day and the weather, in two stages.** Stage 1 (time, sun, moon, sky, clouds, fog) ships in v1, replaces the host's sky comparison. Stage 2 (weather) is switched on after v1. There is no look spike; the look is tuned inside stage 1 | 1.3, 2.1, 7.4 |
 | WX-04 | **Our game first, reusable:** a generic core with no game code, in its own repository; game-specific parts stay in the game. The plugin is called **Overcast** | 1.4, 11.1 |
 | WX-05 | **Leaderboards exist only for spots, and each spot has one authored condition** (weather, wind, wetness, time of day). The daily challenge may replace it through its modifier, on the daily board | 2.2, 3.1 |
 | WX-06 | **Tone: grounded city weather plus rare extremes.** Bad weather is short, rarer than mild weather, and always pays (view boosts, gags). No "always sunny" switch | 2.4, 9.4 |
 | WX-07 | **The world owns the weather and the time of day.** No weather picker, no time picker, no freeze for the player. Developer tools may force both. This revises A-04 | 3.2, 5.4 |
 | WX-08 | **One weather for the district, with authored local modifiers** (cover, wind zones, fog volumes). A storm cell that crosses the district is parked as a later rare event | 3.3, 6.2 |
 | WX-09 | **Season and temperature are inputs of the model from the start;** a calendar comes later | 3.4 |
-| WX-10 | **The authoritative weather state is a deterministic core in the plugin:** seed and tick in, quantised state out, integer maths only. One adapter in `game/sim/weather/` is the only game code that reads it for physics | 4.1 |
+| WX-10 | **The authoritative weather state is a deterministic core in the plugin:** seed and tick in, quantised state out, integer maths only. One adapter in the host game is the only game code that reads it for physics | 4.1 |
 | WX-11 | **Audio:** the plugin emits values and events, the game's audio system plays them; a simple default player ships with the plugin | 4.2 |
 | WX-12 | **Forward+ only,** Godot 4.7, Windows, macOS, Linux and the Steam Deck. GDScript and shaders, no native code | 4.3, 11.3 |
 | WX-13 | **The game reacts:** pedestrians and traffic (deterministic), the skater, set dressing, a phone forecast with storm announcements, weather on clips with view boosts, a guiding-wind option | 4.4, 10.2 |
@@ -222,21 +222,21 @@ _Asked and answered 2026-12-02. Answers verbatim._
 
 ## Sign-off
 
-_2026-12-02._ The remaining ideas were shown in the question tool (11.3). Answer: **"Sign off as recommended"**. Every idea now has a final status in `plans/weather/ACCEPTED.md` or `plans/weather/DISCARDED.md`.
+_2026-12-02._ The remaining ideas were shown in the question tool (11.3). Answer: **"Sign off as recommended"**. Every idea now has a final status in `plans/ACCEPTED.md` or `plans/DISCARDED.md`.
 
 ## Applied edits
 
 _2026-12-02._
-- `plans/weather/`: README, five research files, seven idea files (143 ideas), `ACCEPTED.md` (127 rows), `DISCARDED.md` (16 rows), 30 tasks (`WT-001` to `WT-030`). No repo task tooling was used for them.
-- After 11.4 ("Edit specs and interviews now"), by hand: [interview 08]() R1, [interview 14]() R9, render spec §2 and §3, host-task (prerequisite, W1, W2; still `blocked`), PLG-16 (superseded), `plans/plugins/README.md`, `plans/plugins/sky-weather/README.md`, the interviews README row. The task-doc lint (0 errors) and the board check were run afterwards; the board was not regenerated because no status or title changed.
+- `plans/`: README, five research files, seven idea files (143 ideas), `ACCEPTED.md` (127 rows), `DISCARDED.md` (16 rows), 30 tasks (`WT-001` to `WT-030`). No repo task tooling was used for them.
+- After 11.4 ("Edit specs and interviews now"), the host game's plan was edited by hand.
 
-**Assumption, not asked:** stage 1 varies cloud cover and fog in v1 as sky moods with no rain and no physics. It is written in the weather README for the user to confirm.
+**Assumption, not asked:** stage 1 varies cloud cover and fog in v1 as sky moods with no rain and no physics. It is written in the plan README for the user to confirm.
 
-**Follow-ups, not edited:** listed in the weather README under "What changed in the game plan".
+**Follow-ups:** kept in the host game.
 
 ## Note from interview 21 (2026-12-03)
 
-[Interview 21](21_water_system.md) decided that **water is part of the same plugin** (AQ-09) and that the water plan lives in `plans/weather/` (AQ-34). For this log that means:
+[Interview 21](21_water_system.md) decided that **water is part of the same plugin** (AQ-09) and that the water plan lives in `plans/` (AQ-34). For this log that means:
 
 - No `WX-` decision changed. WX-02 stands: wet ground (wet grip, puddles, trails) stays after v1, also for water (AQ-37).
 - The plan folder gained water research (06 to 11), water ideas (08 to 13, `AQI-` ids), a water section in each ledger and the tasks WT-031 to WT-064.
@@ -319,7 +319,7 @@ The user attached four screenshots of FluidNinja LIVE-2: cross-section defined d
 - [ACCEPTED.md](../plans/ACCEPTED.md): three rows.
 - [research 14](../plans/research/14_unreal_volumetric_clouds.md): §2.2, §3.10, §3.11, §4.3.
 - [examples.md](../plans/examples.md): EX-106 and EX-107.
-- Tasks: [WT-005](../plans/tasks/WT-005-volumetric-clouds.md) (Work, Done when, Log), [WT-065](../plans/tasks/WT-065-baked-fluid-sky.md) (Work, Done when, Log), [WT-081](../plans/tasks/WT-081-cloud-cost-probe.md) (Log).
+- Tasks: [WT-005](../plans/tasks/WT-005-volumetric-clouds.md) (Work, Done when, Log), [WT-065](../plans/tasks/WT-065-baked-fluid-sky.md) (Work, Done when, Log), [WT-081](../plans/tasks/done/WT-081-cloud-cost-probe.md) (Log).
 - **Hot files, applied the same day at the user's request** ("apply the hot-file edits too"):
   - [technical spec](../plans/technical_spec.md): the status line, and §6 (layers, the style interface, own reconstruction, the bake's cross-section data, a pointer to research 14);
   - [plan README](../plans/README.md): the interview line, two rows in the concept table, open risk 1, and the research table (research 14).
@@ -362,10 +362,10 @@ Asked in the WT-010 session's User Briefing; the answers are verbatim.
 - This revision.
 - [ACCEPTED.md](../plans/ACCEPTED.md): the WI-015 row.
 - [technical spec](../plans/technical_spec.md): §2.1 (the `core` module list), §2.3 (`forecast`, `RheoSpell`, the new `RheoState` getters), §2.3.1 (the temperature unit setting), a new §2.3.2 (the weather schedule), §10 (the calendar).
-- [plan README](../plans/README.md): two rows of the concept table and one row under "Pending game-plan revisions".
+- [plan README](../plans/README.md): two rows of the concept table.
 - `frozen_names.toml`: the setting `rheo/general/temperature_unit`; provisional `RheoSpell`, `centi_c`, and the season, rain class, signal, ambience and source ids.
 - [repository_layout.md](../plans/repository_layout.md): the new `core` files and the two tests.
-- [WT-010](../plans/tasks/WT-010-weather-schedule.md): Work, Done when, Log.
+- [WT-010](../plans/tasks/done/WT-010-weather-schedule.md): Work, Done when, Log.
 
 ## Revision R4 from WT-010's review: a spell may run across midnight (2026-12-03)
 
@@ -385,7 +385,7 @@ Asked in the WT-010 session after its review (rheo-reviewer, finding 4).
 
 - **WX-36** A mild spell may continue across midnight: if the next day's anchor has the same preset, the day's last spell and the anchor are one spell with no transition, of up to 18 game hours (30 real minutes). This widens WX-15 and WX-34 for that case only.
 
-**Applied edits** (2026-12-03, by the WT-010 session): this revision; [technical spec](../plans/technical_spec.md) §2.3.2; the [plan README](../plans/README.md) interview line; [WT-010](../plans/tasks/WT-010-weather-schedule.md) (Work, Notes, Log).
+**Applied edits** (2026-12-03, by the WT-010 session): this revision; [technical spec](../plans/technical_spec.md) §2.3.2; the [plan README](../plans/README.md) interview line; [WT-010](../plans/tasks/done/WT-010-weather-schedule.md) (Work, Notes, Log).
 
 ## Revision R5 from WT-004: a physical atmosphere under the authored look, and a richer sky (2026-12-04)
 

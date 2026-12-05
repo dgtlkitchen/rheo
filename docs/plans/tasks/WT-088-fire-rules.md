@@ -3,7 +3,7 @@ id: WT-088
 title: "Fire rules: spread, burn-out, exposure and putting fire out"
 status: todo
 stage: fire
-where: godot-rheo
+where: rheo
 depends_on: [WT-084, WT-085, WT-086, WT-087, WT-092]
 ideas: [TQI-024, TQI-025, TQI-029]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-024, TQI-025, TQI-029]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| fire | godot-rheo | WT-084, WT-085, WT-086, WT-087, WT-092 | TQI-024, TQI-025, TQI-029 |
+| fire | rheo | WT-084, WT-085, WT-086, WT-087, WT-092 | TQI-024, TQI-025, TQI-029 |
 
 ## Goal
 

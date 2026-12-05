@@ -3,7 +3,7 @@ id: WT-015
 title: "Rain and snow in the air"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-012, WT-010, WT-092]
 ideas: [WI-201, WI-213, WI-216, WI-217, WI-222, WI-223, WI-420]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-201, WI-213, WI-216, WI-217, WI-222, WI-223, WI-420]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-012, WT-010, WT-092 | WI-201, WI-213, WI-216, WI-217, WI-222, WI-223, WI-420 |
+| stage 2 | rheo | WT-012, WT-010, WT-092 | WI-201, WI-213, WI-216, WI-217, WI-222, WI-223, WI-420 |
 
 ## Goal
 

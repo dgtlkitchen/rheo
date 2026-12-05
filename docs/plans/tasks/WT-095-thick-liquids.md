@@ -3,7 +3,7 @@ id: WT-095
 title: "Thick liquids: mud and lava"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-045, WT-039]
 ideas: [TQI-038]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-038]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-045, WT-039 | TQI-038 |
+| water | rheo | WT-045, WT-039 | TQI-038 |
 
 ## Goal
 

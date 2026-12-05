@@ -3,7 +3,7 @@ id: WT-012
 title: "Cover: baked map, volumes and live capture"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-001, WT-092]
 ideas: [WI-202, WI-203, WI-204]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-202, WI-203, WI-204]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-001, WT-092 | WI-202, WI-203, WI-204 |
+| stage 2 | rheo | WT-001, WT-092 | WI-202, WI-203, WI-204 |
 
 ## Goal
 

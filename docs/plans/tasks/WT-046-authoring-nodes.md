@@ -3,7 +3,7 @@ id: WT-046
 title: "Authoring nodes, presets and the editor preview"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-035, WT-092]
 ideas: [AQI-504, AQI-505, AQI-510]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-504, AQI-505, AQI-510]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-035, WT-092 | AQI-504, AQI-505, AQI-510 |
+| water | rheo | WT-035, WT-092 | AQI-504, AQI-505, AQI-510 |
 
 ## Goal
 

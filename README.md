@@ -1,6 +1,6 @@
 # Rheo
 
-A Godot 4 plugin for everything that flows: sky and time of day, weather, water, gas, fire, and plug-and-play environment physics on any Godot physics server. Built first for the game *a host game* (`[host game]`), designed to be reused by other games.
+A Godot 4 plugin for everything that flows: sky and time of day, weather, water, gas, fire, and plug-and-play environment physics on any Godot physics server. Designed to be reused by any game.
 
 **Status:** plans and a compiling skeleton (interview 24). Licence: Apache-2.0 (`LICENSE`, `NOTICE`).
 

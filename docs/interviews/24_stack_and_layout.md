@@ -12,7 +12,7 @@ Decision log for the stack Rheo is built with, its dependencies, its assets and 
 ## Settled before this interview (not asked again)
 
 - Godot 4.7.2 (official), pinned the same way as in the game (`.github/actions/setup-godot`, SHA-512 checked).
-- The name Rheo, its own repository `godot-rheo`, installed as `addons/rheo/` (TQ-19, TQ-20).
+- The name Rheo, its own repository, installed as `addons/rheo/` (TQ-19, TQ-20).
 - `references/` is git-ignored, holds a `.gdignore`, and nothing from it is copied anywhere.
 - The module set of spec §2.1 and its dependency rule, and the frozen `rheo_` prefix for global shader parameters (spec §2.4).
 - CI on Windows, macOS and Linux, with Linux GPU correctness on software Vulkan (TQ-21).
@@ -58,7 +58,7 @@ _Asked 2026-12-03 with the question tool._
 - **2.1** Against the recommendation: **all CPU-side code is Rust.** That covers core, data, the rules, the GPU frame driver, the field orchestration, the module logic, the rig and the editor tools. GDScript is left with thin glue: `plugin.gd`, example scripts and GdUnit4 tests. The GPU work stays GLSL compute and Godot shaders. This revises WX-12, AQ-31, TQ-04 and TQ-13.
 - **2.2** Built against API 4.7, so Rheo needs Godot 4.7 or newer. The `compatibility_minimum` is 4.7.
 - **2.3** A Cargo workspace with a pure crate (no `godot` dependency, `cargo test` vectors) and a binding crate. Clippy's `disallowed-methods` and `disallowed-types` ban float maths in the pure crate. The C++ strict-float flag checks of TQ-13 and WT-090 fall away: Rust has no fast-math flag and never fuses a multiply-add on its own.
-- **2.4** Against the recommendation: the game vendors Rheo's released libraries (Git LFS, SHA-256 pinned), like its other GDExtension addons. The game needs no Rust toolchain. This revises TQ-14 and changes WT-091 (now host-task in the game plan).
+- **2.4** Against the recommendation: the game vendors Rheo's released libraries (Git LFS, SHA-256 pinned), like its other GDExtension addons. The game needs no Rust toolchain. This revises TQ-14 and changes WT-091.
 
 ## Round 3: crates, tooling, dependency policy, dev addons
 
@@ -83,7 +83,7 @@ _Asked 2026-12-03 with the question tool._
 - **3.3** The starting allow-list is `godot =0.5.6` and `sha2`. cargo-deny checks licences, advisories and duplicates. Adding a crate is a logged decision. The Rust category may extend the list (performance crates, nextest).
 - **3.4** All four are added:
   - GdUnit4 6.2.3 and gdtoolkit 4.3.3, as in the game.
-  - Debug Draw 3D. Its telemetry needs the opt-out written in the game's `game/addons/README.md`, and CI must write that editor setting before Godot first runs.
+  - Debug Draw 3D. Its telemetry needs the opt-out written by the host game, and CI must write that editor setting before Godot first runs.
   - The in-house `godot_mcp` bridge, copied from the `godot-mcp` repository.
   - None of the four is part of the vendored tree or its hash.
 
@@ -327,10 +327,10 @@ _2026-12-03, after sign-off (plan documents):_
 
 - `docs/plans/repository_layout.md`: new, the binding layout (RQ-31).
 - `docs/plans/technical_spec.md`: status; §2.1 rewritten for the Rust workspace and its dependency rule; §2.2, §2.3 (Rust classes, RheoRig's authored properties) and §2.4 (tree hash, `frozen_names.toml`); §2.5 rewritten for Rust and release binaries; §3 for Rust integer code; §4.1 ruzstd; §5.9 include path; §8, §8.1 and §8.2 Rust and nextest; §12 test table; §15.2 G2, G20, G22 and G23; §15.3 the native-code risk.
-- `docs/plans/README.md`: status, interview 24 and the layout file, the technical foundation table (languages, rule maths, the game's build, architecture, tests, and new rows for layout and editor), the water "Shape" row, the `RQ-nn` id, the WT-090 title, risk 18, and a new section "Pending game-plan revisions from interview 24" (host-task, host-task).
+- `docs/plans/README.md`: status, interview 24 and the layout file, the technical foundation table (languages, rule maths, the game's build, architecture, tests, and new rows for layout and editor), the water "Shape" row, the `RQ-nn` id, the WT-090 title, risk 18, and a new section "Pending host-game revisions from interview 24".
 - `docs/plans/tasks/`: WT-001, WT-002, WT-003, WT-008, WT-034, WT-040, WT-046, WT-077, WT-079, WT-084 to WT-089, WT-090 (rewritten and retitled) and WT-092; a Log line on WT-091 (moved, RQ-05).
 - `docs/plans/ideas/15_technical_foundation.md` (TQI-029) and `docs/plans/ACCEPTED.md` (WI-614, AQI-503, TQI-029): revised by RQ-03.
-- Not changed: research files and interviews 20 to 23 (historical); the game repository (its revisions are listed in the plan README).
+- Not changed: research files and interviews 20 to 23 (historical); the host-game repository.
 
 _2026-12-03, scaffolding (RQ-13), nothing committed:_
 
@@ -445,7 +445,7 @@ Reading: the §5.4 grid rows shift as agreed, but feature gates keep their tier 
 ### Applied edits
 
 - Code: `native/crates/rheo/src/settings.rs`, `tier.rs`, `entry.rs`, `rig.rs`, `rig/autoload.rs`, `rig/node.rs`; `tests/gdunit/test_plugin_enable.gd`; `frozen_names.toml`.
-- Plan: `docs/plans/technical_spec.md` (§2.3, §2.3.1 new, §5.4, §5.11), `docs/plans/README.md` (decisions table, pending game-plan revisions), `docs/plans/ACCEPTED.md` (WI-603, WI-617), `docs/plans/examples.md` (EX-303), `docs/plans/ideas/07_plugin_tooling.md` (WI-617 status), interviews 20, 21 and 23 (notes), tasks WT-001 (Work item 2 wording, evidence, Log), WT-006, WT-007, WT-008, WT-014, WT-015, WT-018, WT-044, WT-065, WT-077 and WT-082 (gates and Log lines); `docs/plans/ACCEPTED.md` (WI-109, WI-201, WI-213, WI-510), `docs/plans/README.md` (rain row), spec §5.2 (MacCormack). The idea files keep their wording; the ledger rows carry the change.
+- Plan: `docs/plans/technical_spec.md` (§2.3, §2.3.1 new, §5.4, §5.11), `docs/plans/README.md` (decisions table, pending host-game revisions), `docs/plans/ACCEPTED.md` (WI-603, WI-617), `docs/plans/examples.md` (EX-303), `docs/plans/ideas/07_plugin_tooling.md` (WI-617 status), interviews 20, 21 and 23 (notes), tasks WT-001 (Work item 2 wording, evidence, Log), WT-006, WT-007, WT-008, WT-014, WT-015, WT-018, WT-044, WT-065, WT-077 and WT-082 (gates and Log lines); `docs/plans/ACCEPTED.md` (WI-109, WI-201, WI-213, WI-510), `docs/plans/README.md` (rain row), spec §5.2 (MacCormack). The idea files keep their wording; the ledger rows carry the change.
 
 ## Revision R3: the release package, CI split and tool versions (WT-090, 2026-12-03)
 
@@ -470,7 +470,7 @@ Agreed (signed off 2026-12-03):
 - **RQ-43** The crate allow-list is enforced by cargo-deny (with `wrappers` for `godot`) and by `cargo xtask check crates`. The tools are cargo-deny 0.22.3 and cargo-nextest 0.9.152. Before production, WT-090 audits every dependency for its latest version and its features; each bump or trim is put to the user.
 
 Applied edits:
-- `docs/plans/technical_spec.md` §2.5 (Checks, Releases); `docs/plans/README.md` (the game-build row and a pending game-plan revision).
+- `docs/plans/technical_spec.md` §2.5 (Checks, Releases); `docs/plans/README.md` (the game-build row and a pending host-game revision).
 - The WT-090 session edits the workflows, `repository_layout.md` rows, the `rheo-verify` skill and its task file.
 
 ### Revision R3, round 2 (2026-12-03)
@@ -542,7 +542,7 @@ Facts used: spec §4.1 and §4.2 give field lists but no byte layouts; WT-034 ow
 Reading: the container, every kind and the loader are built now; consumer tasks extend a kind only by a minor version (fields at the end) or a major version with a revision here. `RheoData` is a `RefCounted` class that GDScript creates with `RheoData.new()`, so tools, tests and the game's simulation code can load data without a physics node. SPIL holds simulation data only, the water depth and velocity of spec §4.2; foam and colour belong to the bake's picture textures. So that a minor version can add fields without breaking older readers, each kind's unit table is append-only (a new field's code goes at its end) and every list of fixed-size records carries its record size (WVOL volumes, FCON cones and strength entries, SPIL rectangles, FIRE nodes, SPOT water level, valve and cycle records); a per-cell array or plain index list (spill cells, grid cells, drag tables, neighbours, burning node and cell indices) changes its layout only with a major version. No decoded payload may exceed 32 MiB (R5.7), so a crafted header cannot make a reader allocate without bound.
 
 Agreed:
-- **RQ-53** All six kinds (`WVOL`, `FCON`, `SPIL`, `FIRE`, `SPOT`, `GRND`) are built by WT-077 at kind version 1.0. Their versions are listed under `[provisional]` in `frozen_names.toml` until the consumer task of each kind lands (WT-085, WT-086, WT-034/WT-087, WT-088, host-task, WT-038).
+- **RQ-53** All six kinds (`WVOL`, `FCON`, `SPIL`, `FIRE`, `SPOT`, `GRND`) are built by WT-077 at kind version 1.0. Their versions are listed under `[provisional]` in `frozen_names.toml` until the consumer task of each kind lands (WT-085, WT-086, WT-034/WT-087, WT-088, a host task, WT-038).
 - **RQ-54** `rheo_sim::units::Q14` (16384 = 1.0) joins the unit newtypes, for unit vectors such as the FCON axis.
 - **RQ-55** GDScript loads `.ovcd` files through `RheoData`, a `RefCounted` class in `rheo::physics::data_load`. It takes the folder as an argument and reads no setting; `rig` hands it `rheo/data/folder` (RQ-36). It returns only integers, `PackedInt32Array` for fields stored in 32 bits or fewer, `PackedInt64Array` for fields stored as `u32` (id lists, phases), `PackedByteArray`, the kind's four letters and the device name as a `String`, and Dictionaries and Arrays of those; never a float, a `Resource` or a `Node`. The user confirmed the `PackedInt64Array` and `String` cases in R5.6.
 - **RQ-56** Provenance stores the bake date as a `YYYYMMDD` u32, checked for a valid month and day on read. The writer is given the date and never reads a clock.
@@ -550,7 +550,7 @@ Agreed:
 - **RQ-58** `SPIL` holds keyframed water depth (u16 mm) and velocity (i16, 1/64 mm per tick) only. Foam and other looks are picture textures of the same bake run, not simulation data. "Height" in WT-034 and WT-054 and "foam" in WT-040's data file are revised to this.
 - **RQ-59** `ruzstd` joins `rheo_sim`'s dependencies. More crates may be added for performance only when a microbenchmark proves the gain, each logged here.
 
-Applied edits: `docs/plans/technical_spec.md` §4.1, §4.2; `docs/plans/README.md` (pending game-plan revision); `frozen_names.toml`; `docs/plans/repository_layout.md`; tasks WT-034, WT-040, WT-054, WT-077, WT-080, WT-084 to WT-088 (Log lines; the C++ wording of TQ-13 is superseded by Rust, RQ-03).
+Applied edits: `docs/plans/technical_spec.md` §4.1, §4.2; `docs/plans/README.md` (pending host-game revision); `frozen_names.toml`; `docs/plans/repository_layout.md`; tasks WT-034, WT-040, WT-054, WT-077, WT-080, WT-084 to WT-088 (Log lines; the C++ wording of TQ-13 is superseded by Rust, RQ-03).
 
 ## Revision R6: one headless test setup, layout edits, frozen rig names, the examples menu (WT-092, 2026-12-03)
 
@@ -593,7 +593,7 @@ Applied edits: `AGENTS.md`.
 
 ## Revision R8: the CI overhaul (WT-097, 2026-12-04)
 
-Discussed with the user in the orchestrator session (quoted in [WT-097](../plans/tasks/WT-097-ci-overhaul.md)); the open points were put as twelve defaults in the WT-097 User Briefing and answered "Approve all defaults".
+Discussed with the user in the orchestrator session (quoted in [WT-097](../plans/tasks/done/WT-097-ci-overhaul.md)); the open points were put as twelve defaults in the WT-097 User Briefing and answered "Approve all defaults".
 
 Facts used [2026-12-04]: seven workflows ran four jobs on every push and pull request. A Linux push took about 2 minutes. The Actions cache held 5.0 GB in 31 to 35 entries, with superseded entries kept. Standard runners cost nothing on this public repository (0 billable ms). In a scratch build folder, `cargo build -p rheo -p rheo_itest` after the rust job's commands recompiled only `libc`, `thiserror`, `cpufeatures`, `sha2` and Rheo's own crates [M1]. `xtask check` reads some files under `docs/`. Git LFS owns `.git/hooks/pre-push`. Only cargo-deny enforces the `godot` wrappers ban (RQ-43).
 
@@ -642,7 +642,7 @@ Agreed:
 - **RQ-79** `RheoPhysics.load_data(folder, file)` decodes an `.ovcd` file through `rheo_sim::data` and hands the kind to its rule slot; until WT-085 to WT-088 fill the slots it refuses each kind with a message naming the task.
 - **RQ-80** `RheoPhysics.get_disturbers()` and `get_disturber_owners()` return the raw spec §2.3 arrays; `rig` wraps them in `RheoDisturbers`.
 
-Applied edits: `docs/plans/technical_spec.md` §3 and §8.2; `frozen_names.toml` (`[provisional.event_kinds]`, `[provisional.units]`); `docs/plans/README.md` (pending game-plan revisions from interview 24); task WT-084. `Mm3` was added to RQ-76 while building: the proxy volume the spec already names needed a unit newtype (spec §3, RQ-18).
+Applied edits: `docs/plans/technical_spec.md` §3 and §8.2; `frozen_names.toml` (`[provisional.event_kinds]`, `[provisional.units]`); `docs/plans/README.md` (pending host-game revisions from interview 24); task WT-084. `Mm3` was added to RQ-76 while building: the proxy volume the spec already names needed a unit newtype (spec §3, RQ-18).
 
 ## Revision R10: gdext's `experimental-threads` feature (WT-078, 2026-12-04)
 
@@ -716,3 +716,23 @@ Agreed:
 - **RQ-84** When the user asks a task session to commit and push its finished task, the session sets `status: done`, fills the evidence, ticks the Done-when items and adds the Log line before committing, so the done flip lands in the same commit as the task's changes, never in a separate one. A Done-when item that names CI is ticked on the same checks run locally beforehand (for example the itest on both physics engines), with the evidence saying CI confirms it on the pushed commit. After the push the session follows the CI runs. If one fails, it sets the task back to `in_progress`, fixes the cause, and the fix commit sets `done` again. Revises step 5 of "How a task runs" in `AGENTS.md` (RQ-65).
 
 Applied edits: `AGENTS.md`; `docs/plans/README.md` (the interview line).
+
+## Revision R14: Rheo names no project that uses it (2026-12-05)
+
+Asked in a main session. Brief, verbatim except for the bracketed name: "Okay, so next we need to make sure that NOTHING in rheo is pointing to anything of [the host game] because those project, while [the host game] CONSUMES rheo, are not meant to point to one another since [the host game] is closed source and also multiple devs are working on these projects soon which is why we need to get rid of any all absolute links or any fully qualified links like ~/[checkouts]/ in this entire repo."
+
+Facts used: the repository is public on GitHub [API].
+
+| # | Question | Options | Recommendation | Answer |
+|---|---|---|---|---|
+| R14.1 | How far does the removal go, frozen interviews included? | Every trace; links and paths only | Every trace | "Every trace (Recommended)" |
+| R14.2 | What happens to the 26 task files that only forwarded to the host game? | Delete them; keep neutral stubs | Delete them | "Delete them (Recommended)" |
+| R14.3 | What about the earlier commits, which hold the references? | Current files only; plan a history rewrite | — | "Plan a history rewrite" |
+| R14.4 | What happens to WT-021 to WT-030 and WT-064, host-game work held for after v1? | Delete and retire; keep, worded neutrally | Delete and retire | "Keep, worded neutrally" |
+
+Reading: "a host game" stands wherever the meaning needs a consumer. Standard home paths of tools (Cargo, rustup, Godot's editor settings) are not checkouts and stay. Quotes of the user keep their wording, with the replaced words in brackets. Task ids of removed files stay retired.
+
+Agreed:
+- **RQ-85** The repository never names or links a project that uses Rheo: no name, path, link, task id or plan of it, and no path into anyone's home folder. `cargo xtask check paths` refuses home-folder paths and Markdown links that leave the repository. Revises TQ-24 (the forwarding files no longer stay) and TQ-20 (interviews 20 to 23 were edited in place for this, once).
+
+Applied edits: interviews 20 to 24; `docs/plans/` (README, spec, ledgers, ideas, research, tasks, layout); the 26 retired task files, deleted; `AGENTS.md`, `README.md`, `addons/README.md`; `.claude/skills/` (`rheo-plan`, `rheo-sim`, `rheo-verify`); `frozen_names.toml` (a comment); comments in `native/`; `xtask/src/check.rs` and `check/paths.rs`.

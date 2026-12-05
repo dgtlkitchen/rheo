@@ -1,7 +1,7 @@
 //! `cargo xtask check`: Rheo's own checks (modules, frozen names, `references/`, file size, crates,
-//! the examples catalogue, the kernels' include stamps).
+//! the examples catalogue, the kernels' include stamps, paths that leave the repository).
 //!
-//! `cargo xtask check` runs all seven; `cargo xtask check <name>` runs one. `cargo xtask check all`
+//! `cargo xtask check` runs all eight; `cargo xtask check <name>` runs one. `cargo xtask check all`
 //! runs them and then the external tools: rustfmt, clippy (with and without the editor feature),
 //! cargo-deny, gdlint and gdformat.
 
@@ -11,6 +11,7 @@ mod file_size;
 mod kernels;
 mod modules;
 mod names;
+mod paths;
 mod references;
 mod rust_text;
 
@@ -36,6 +37,8 @@ pub enum Which {
     Kernels,
     /// Rewrites the kernels' include stamps (after an edit to a `.glslinc`).
     StampKernels,
+    /// No home-folder path, and no link that leaves the repository.
+    Paths,
     /// The checks above, then fmt, clippy, cargo-deny, gdlint and gdformat.
     All,
 }
@@ -56,7 +59,7 @@ impl Violations {
 
 /// Runs the checks named by `which` (all of Rheo's own checks if `None`).
 pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
-    let own: [(&str, Check); 7] = [
+    let own: [(&str, Check); 8] = [
         ("modules", modules::run),
         ("names", names::run),
         ("references", references::run),
@@ -64,6 +67,7 @@ pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
         ("crates", crates::run),
         ("examples", examples::run),
         ("kernels", kernels::run),
+        ("paths", paths::run),
     ];
     let selected: Vec<_> = match which {
         None | Some(Which::All) => own.to_vec(),
@@ -74,6 +78,7 @@ pub fn run(root: &Path, which: Option<Which>) -> Result<(), String> {
         Some(Which::Crates) => vec![own[4]],
         Some(Which::Examples) => vec![own[5]],
         Some(Which::Kernels) => vec![own[6]],
+        Some(Which::Paths) => vec![own[7]],
         Some(Which::StampKernels) => vec![("stamp-kernels", kernels::stamp as Check)],
     };
     let mut failed = Vec::new();

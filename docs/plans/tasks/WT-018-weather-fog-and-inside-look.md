@@ -3,7 +3,7 @@ id: WT-018
 title: "Weather fog, local fog volumes and the inside look"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-006, WT-012, WT-092]
 ideas: [WI-109, WI-110, WI-118]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-109, WI-110, WI-118]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-006, WT-012, WT-092 | WI-109, WI-110, WI-118 |
+| stage 2 | rheo | WT-006, WT-012, WT-092 | WI-109, WI-110, WI-118 |
 
 ## Goal
 

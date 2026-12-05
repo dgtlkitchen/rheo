@@ -1,6 +1,6 @@
 # 23 · Overcast: the technical foundation
 
-Decision log for the technical side of Overcast ([plans/weather](../plans/README.md)): architecture, GPU field, simulation code, budgets, tests and platforms. `TQ-xx` IDs refer to this log. Ideas are `TQI-nnn` and live in [plans/weather/ideas/15_technical_foundation.md](../plans/ideas/15_technical_foundation.md). The analysis behind the questions is the [technical spec](../plans/technical_spec.md).
+Decision log for the technical side of Overcast ([the plan](../plans/README.md)): architecture, GPU field, simulation code, budgets, tests and platforms. `TQ-xx` IDs refer to this log. Ideas are `TQI-nnn` and live in [plans/ideas/15_technical_foundation.md](../plans/ideas/15_technical_foundation.md). The analysis behind the questions is the [technical spec](../plans/technical_spec.md).
 
 - **Status:** agreed 2026-12-03 (TQ-01 to TQ-10); revisions R1 to R5 agreed the same day (TQ-11 to TQ-25). Plan files are written (see "Applied edits").
 - **Builds on:** [interview 20](20_weather_system.md) (weather), [21](21_water_system.md) (water) and [22](22_fluid_field_gas.md) (gas and fire). Their decisions stand until a round here changes them.
@@ -26,13 +26,13 @@ The user pointed out a mistake in research 06, with a screenshot from the video 
 
 _Asked 2026-12-03 with the question tool._
 
-**Facts used.** GPU floating-point results differ between graphics cards and frame rates, so nothing read back from the field can feed replays or scores (physics §6, AQ-06, FQ-05). The Deck's GPU frame is 14 ms (render §3), and no Overcast budget is agreed. GDScript gameplay has 2 ms per frame (physics §8). Physics §6.1 rule 1 puts simulation maths in native code; integer decisions may be GDScript.
+**Facts used.** GPU floating-point results differ between graphics cards and frame rates, so nothing read back from the field can feed replays or scores (AQ-06, FQ-05). The Deck's GPU frame is 14 ms, and no Overcast budget is agreed. GDScript gameplay has 2 ms per frame (a host budget). A host rule puts simulation maths in native code; integer decisions may be GDScript.
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
 | 1.1 | How should Overcast's water move things? | GPU floaters; floaters plus readback bodies; deterministic CPU water; live field drives gameplay | GPU floaters | "GPU floaters (Recommended)" |
 | 1.2 | How much of the Deck's 14 ms GPU frame may Overcast take in the worst agreed scene? | 5 ms split per module; 4 ms; 6 ms; no target yet | 5 ms, split per module | "6 ms, split per module" |
-| 1.3 | Where do fire spread and the burn meter run? | Native C++ in host; GDScript at a lower rate; decide by a cost probe | Native C++ in host | "Would it potentially be worth it to write this entire weather and water system in Rust? If not I would assume C++ but I do not know it that well." |
+| 1.3 | Where do fire spread and the burn meter run? | Native C++ in [the host library]; GDScript at a lower rate; decide by a cost probe | Native C++ in [the host library] | "Would it potentially be worth it to write this entire weather and water system in Rust? If not I would assume C++ but I do not know it that well." |
 | 1.4 | Which GPU test machines can the plan count on? (multi-select) | Apple Silicon Mac; Windows PC with a GPU; Linux Deck-profile machine; a real Steam Deck | — | "Apple Silicon Mac" |
 
 **Reading.**
@@ -52,27 +52,27 @@ _Asked 2026-12-03 with the question tool._
 
 _Asked 2026-12-03 with the question tool._
 
-**Facts used.** The GPU work is GLSL compute and Godot shaders in any host language. WX-12 and AQ-31 chose GDScript and shaders with no native code for the plugin. Physics §1 allows one native library that holds Box3D; it is C++ with godot-cpp. The Deck is the v1 target, and its budgets are unmeasured. Interview 20 round 7.4 decided against a look spike. macOS x64 renders through MoltenVK.
+**Facts used.** The GPU work is GLSL compute and Godot shaders in any host language. WX-12 and AQ-31 chose GDScript and shaders with no native code for the plugin. The host allows one native library that holds Box3D; it is C++ with godot-cpp. The Deck is the v1 target, and its budgets are unmeasured. Interview 20 round 7.4 decided against a look spike. macOS x64 renders through MoltenVK.
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
-| 2.1 | Which language split? | Plugin GDScript, rules C++; rules C++, plugin core Rust; fire in GDScript, rest C++ | Plugin GDScript, rules C++ | "I would assume we need the absolute highest performance possible since this is a rather complicated component of our code. Would writing it in full rust and using native Godot physics (Our Box3D is now a full native physics server see host-task)" |
+| 2.1 | Which language split? | Plugin GDScript, rules C++; rules C++, plugin core Rust; fire in GDScript, rest C++ | Plugin GDScript, rules C++ | "I would assume we need the absolute highest performance possible since this is a rather complicated component of our code. Would writing it in full rust and using native Godot physics (Our Box3D is now a full native physics server see [a host task])" |
 | 2.2 | How is the gap left by having only the Mac closed? (multi-select) | Buy a Steam Deck; GitHub GPU runners; rent machines per gate; Mac only, accept risk | — | "Mac only, accept risk" |
 | 2.3 | Should a cloud cost probe come before WT-005? | Probe first; keep it in WT-005 | Probe first | "Probe first (Recommended)" |
 | 2.4 | What does the plan promise on Intel Macs? | Best effort, untested; test before release; no Intel Mac support | Best effort, untested | "Best effort, untested (Recommended)" |
 
 **Reading.**
 
-- **2.1** Not decided: the user asks about full Rust on the physics server for the highest performance. "host-task" is read as host-task: the server's port (host-task), fixed step (host-task) and scene joints (host-task) are done, and the engine switch (host-task) is still `todo`. This corrects a claim in the question: the one-library rule forbids a second copy of Box3D, not a second extension that pushes bodies through `PhysicsServer3D`. Asked again in round 3 with the performance facts.
+- **2.1** Not decided: the user asks about full Rust on the physics server for the highest performance. The server's port, fixed step and scene joints are done in the host, and the engine switch is still open. This corrects a claim in the question: the one-library rule forbids a second copy of Box3D, not a second extension that pushes bodies through `PhysicsServer3D`. Asked again in round 3 with the performance facts.
 - **2.2** No other machine. Every Vulkan, D3D12, Deck-profile and Deck figure stays unverified, and risks 1, 5, 7 and 14 stay open. Mac figures are kept as relative numbers, not as Deck numbers.
 - **2.3** A cost probe for the ray-marched clouds comes first, right after WT-001. It is a measurement, not a look spike, so 7.4 stands. The stage 1 chain does not wait for it.
-- **2.4** Intel Macs run the same code with a start-up format check and no performance promise. Whether Intel Macs ship stays with interview 12 R18 (host-task).
+- **2.4** Intel Macs run the same code with a start-up format check and no performance promise. Whether Intel Macs ship is the host's decision.
 
 ## Round 3: language again, lobby state, replay scrubbing
 
 _Asked 2026-12-03 with the question tool._
 
-**Facts used.** Rust and C++ give the same speed for this work. The heavy work is GPU compute in GLSL in either case. With the physics server, a Rust extension could push bodies through `PhysicsServer3D`, one call per body. `host` code acts inside the Box3D step and shares `detmath` (host-task, done). godot-rust runs on 4.7 through its 4.6 API level (its book and crate docs; a 4.7 API level was not confirmed). Multiplayer gives each player their own simulation and shares world events (O-10, V-14). Replay scrubbing uses the 30 Hz transform track without re-simulating (host-task); clip export re-simulates (host-task).
+**Facts used.** Rust and C++ give the same speed for this work. The heavy work is GPU compute in GLSL in either case. With the physics server, a Rust extension could push bodies through `PhysicsServer3D`, one call per body. The host library's code acts inside the Box3D step and shares `detmath`. godot-rust runs on 4.7 through its 4.6 API level (its book and crate docs; a 4.7 API level was not confirmed). Multiplayer gives each player their own simulation and shares world events. Replay scrubbing uses the 30 Hz transform track without re-simulating; clip export re-simulates.
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
@@ -82,13 +82,13 @@ _Asked 2026-12-03 with the question tool._
 
 **Reading.**
 
-- **3.1** The game's water, vent, spill, fire and burn rules are native components in `native/host/` (C++). Overcast stays GDScript plus GLSL (WX-12 and AQ-31 stand) and gets a CPU budget per frame that it must hold. No Rust.
+- **3.1** The game's water, vent, spill, fire and burn rules are native components in [the host library] (C++). Overcast stays GDScript plus GLSL (WX-12 and AQ-31 stand) and gets a CPU budget per frame that it must hold. No Rust.
 - **3.2** Each fire, broken hydrant, valve or spill a player starts is that player's world event, with its tick. Peers run the same rules on their own copy. A player who joins later gets the events that are still active and fast-forwards them. This is a revision of the online spec, written with WT-072 and WT-055.
-- **3.3** The replay gets a cosmetic event track next to the transform track: tick-stamped presentation events, never field data (AQ-11 stands). This is a revision of the replay format (host-task), written with the task that builds the event schema.
+- **3.3** The replay gets a cosmetic event track next to the transform track: tick-stamped presentation events, never field data (AQ-11 stands). This is a revision of the replay format, written with the task that builds the event schema.
 
 **Agreed so far (provisional until sign-off):**
 
-- **TQ-04** Language split: the game's water, vent, spill, fire and burn rules are C++ components in `native/host/`. Overcast stays GDScript plus GLSL compute and Godot shaders, with no native code (WX-12, AQ-31), and holds a CPU budget per frame. No Rust.
+- **TQ-04** Language split: the game's water, vent, spill, fire and burn rules are C++ components in [the host library]. Overcast stays GDScript plus GLSL compute and Godot shaders, with no native code (WX-12, AQ-31), and holds a CPU budget per frame. No Rust.
 - **TQ-05** Only the Apple Silicon Mac is available for GPU checks. Vulkan, D3D12, Deck-profile and Deck figures stay unverified and are marked so; the risks that depend on them stay open.
 - **TQ-06** A cloud cost probe runs right after WT-001, before WT-005. It measures and builds no look.
 - **TQ-07** Intel Macs: best effort, untested; same code, a format check at start-up, no performance promise. Shipping them stays with interview 12 R18.
@@ -101,9 +101,9 @@ _Asked 2026-12-03 with the question tool, after the [technical spec](../plans/te
 
 **Facts used.** Besides the answers of rounds 1 to 3, the draft fixes these points:
 
-- a headless integer core that `game/sim/` may use;
+- a headless integer core that a host's simulation may use;
 - an `.ovcd` data container with SHA-256 hashes;
-- eight native components in `host`;
+- eight native components in the host library;
 - red-black pressure, a virtual-pipe flood, and 32-bit pressure and flood depth;
 - view slots, so play and the clip export can draw at once;
 - targets of 128 MB GPU memory and 0.5 ms of main-thread CPU;
@@ -123,24 +123,24 @@ _2026-12-03, after sign-off. The user questioned TQ-04 in three messages, then a
 
 **The user's messages, verbatim:**
 
-> "Explain why we need to edit our host physics library here? I dont think those two plugins need to touch. The plugin should work with any chosen physics server of Godot as since we added Box3D as a native physics server in host-task we should be able to write this independent from our own physics server?"
+> "Explain why we need to edit our [host] physics library here? I dont think those two plugins need to touch. The plugin should work with any chosen physics server of Godot as since we added Box3D as a native physics server in [a host task] we should be able to write this independent from our own physics server?"
 
-> "Could we use our small host native library for small native additions instead of just using it for box3d? I have so far not understood why we have it at all and what we need it for."
+> "Could we use our small [host] native library for small native additions instead of just using it for box3d? I have so far not understood why we have it at all and what we need it for."
 
-> "This sounds rather complicated. We need to be able to consume the plugin in several of our games in the future so we cant put some features into the host native plugin I assume.
+> "This sounds rather complicated. We need to be able to consume the plugin in several of our games in the future so we cant put some features into the [host] native plugin I assume.
 >
-> The physics we use in overcast need to work with any godot game plug and play. We need to design it so that host can then expand then API with its own needed features exclusively for the game."
+> The physics we use in overcast need to work with any godot game plug and play. We need to design it so that [the host game] can then expand then API with its own needed features exclusively for the game."
 
-**Answered between the messages.** Overcast itself never touched host. TQ-04 had placed the game's environment rules in `native/host/` because physics §6.1 rule 1 puts simulation maths in native code, and because host-task already plans buoyancy there. Since host-task, Box3D sits behind Godot's `PhysicsServer3D`, so these rules need nothing from Box3D itself. `native/host/` is the game's own deterministic C++, built into the Box3D library because two libraries cannot share one Box3D world.
+**Answered between the messages.** Overcast itself never touched the host library. TQ-04 had placed the game's environment rules in the host library because a host rule puts simulation maths in native code, and because the host already plans buoyancy there. By then Box3D sits behind Godot's `PhysicsServer3D`, so these rules need nothing from Box3D itself. That library is the game's own deterministic C++, built into the Box3D library because two libraries cannot share one Box3D world.
 
 **Checked before the questions:**
 
-- Physics §6.1 rule 1 reads: "Maths that affects the simulation lives in native code or in Box3D. GDScript may only feed integers, quantised values and data constants". It does not say whether integer maths computed in GDScript is allowed. Round 1 assumed it is; that was our reading, not the spec's text. A revision of rule 1 is needed.
+- The host's rule reads: "Maths that affects the simulation lives in native code or in Box3D. GDScript may only feed integers, quantised values and data constants". It does not say whether integer maths computed in GDScript is allowed. Round 1 assumed it is; that was our reading, not the spec's text. A revision of that rule is needed.
 - The Box3D server supports `Area3D` and its overrides. But an `Area3D` does not detect a body whose shape is a trimesh or a height map. Forces applied outside a callback build up while a space is held, so a driver must apply them once per step (`native/box3d-godot/godot/src/server/README.md`, "Tick order", "Not supported").
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
-| R1.1 | Overcast becomes a plug-and-play physics plugin on any Godot physics server; host adds game-only rules through an extension API. Which generic features move into the plugin? (Skip and skim, burn grades, specials, scoring, golden replays and epochs stay in the game.) | Water volumes; jets and vents; spills and valves; fire spread (several allowed) | All four | "Water volumes (Recommended),Jets and vents (Recommended),Spills and valves (Recommended),Fire spread (Recommended)" |
+| R1.1 | Overcast becomes a plug-and-play physics plugin on any Godot physics server; [the host game] adds game-only rules through an extension API. Which generic features move into the plugin? (Skip and skim, burn grades, specials, scoring, golden replays and epochs stay in the game.) | Water volumes; jets and vents; spills and valves; fire spread (several allowed) | All four | "Water volumes (Recommended),Jets and vents (Recommended),Spills and valves (Recommended),Fire spread (Recommended)" |
 | R1.2 | How strict should the plugin's own physics rules be about identical results? | Integer rules; float rules, no promise; native backend now | Integer rules | "Integer rules (Recommended)" |
 
 **Reading.**
@@ -154,11 +154,11 @@ _2026-12-03, after sign-off. The user questioned TQ-04 in three messages, then a
   It reads body states and applies forces only through `PhysicsServer3D`, so it works with any Godot physics server. Games build on it through an extension API: event batches, queries, custom rules registered by id, and an injected tick source. Game-only rules stay in the game: skip and skim, the size and score of a splash, soft landings, burn grades, specials, scoring, golden replays, epochs, the spot state and the lobby rule.
 - **R1.2** The plugin's rules are integer rules in GDScript on its core (Q16). They give identical results on every platform by themselves. Body states are quantised on read, and forces become floats once, at the boundary. Whether the physics step is deterministic is the server's job; for our game that is Box3D. A backend interface lets a game swap in a native backend later, only after a cost probe asks for it.
 - **What this changes:**
-  - TQ-04's placement of these rules in `native/host/` is superseded.
+  - TQ-04's placement of these rules in the host library is superseded.
   - AQ-17 and FQ-05 ("the plugin supplies data and pictures") no longer hold for these generic rules. The plugin still never reads the GPU field back for gameplay.
   - WX-12 and AQ-31 (no native code in Overcast) are confirmed, not changed: plug and play across games means no binaries per platform.
   - TQ-04's "no Rust" stands.
-- **Game-only rules** run as integer GDScript under `game/sim/` on the extension API. Only maths that needs floats goes into `native/host/`. That needs the rule 1 revision above.
+- **Game-only rules** run as integer GDScript in the host on the extension API. Only maths that needs floats goes into the host library. That needs the rule 1 revision above.
 
 **Agreed:**
 
@@ -182,19 +182,19 @@ _2026-12-03, right after revision R1._
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
 | R2.1 | The rules must be native code. How does the plugin stay plug and play for all our Godot games? | C++ inside Overcast; Rust inside Overcast; each game brings native rules; simpler rules in GDScript | C++ inside Overcast | "C++ inside Overcast (Recommended)" |
-| R2.2 | How does our game get Overcast's native library, given physics §2 (no committed binaries)? | Build from source; vendor release binaries | Build from source | "Build from source (Recommended)" |
+| R2.2 | How does our game get Overcast's native library, given [no committed binaries]? | Build from source; vendor release binaries | Build from source | "Build from source (Recommended)" |
 | R2.3 | Keep a GDScript copy of the rules? | No copy; a GDScript reference for tests | No copy | "No copy (Recommended)" |
 
 **Reading.**
 
 - **R2.1** The rules and the physics adapter become a GDExtension in C++ (godot-cpp) inside Overcast:
   - It ships binaries for Windows x64, macOS universal and Linux x64 (which covers the Steam Deck).
-  - It uses only `PhysicsServer3D`, so it still works on any physics server (TQ-11). Integer maths stay (TQ-12), built with the same strict floating-point flags as host.
+  - It uses only `PhysicsServer3D`, so it still works on any physics server (TQ-11). Integer maths stay (TQ-12), built with the same strict floating-point flags as the host library.
   - The sky, field, water drawing, gas and shaders stay GDScript and GLSL.
   - "No native code in Overcast" (WX-12, AQ-31, WI-614, AQI-503) is lifted for this one module only.
   - The swappable backend of TQ-12 is dropped: there is one implementation.
   - The module also packs the field's disturbers, because it already reads the body states. That keeps the main-thread GDScript cost down.
-- **R2.2** Our game vendors Overcast's native source with the plugin and builds it in its own native CI, like host, with the same strict-float check. No binaries are committed. Other games can use the binaries attached to Overcast's releases.
+- **R2.2** Our game vendors Overcast's native source with the plugin and builds it in its own native CI, like its own library, with the same strict-float check. No binaries are committed. Other games can use the binaries attached to Overcast's releases.
 - **R2.3** There is one implementation. It is tested with native unit tests and through the GDScript API.
 
 **Agreed:**
@@ -244,13 +244,13 @@ _2026-12-03, after revision R2._
 
 ## Revision R4: the plugin's name, its own repository, Linux
 
-_2026-12-03, after revision R3. From here on this log lives in the plugin's repository, `godot-rheo/docs/interviews/`._
+_2026-12-03, after revision R3. From here on this log lives in the plugin's repository._
 
 **The user's message, verbatim:**
 
 > "Why does live-2 need windows? We need to make sure our version still works on mac and linux.
 >
-> I think the entire scale is getting REALLY big and deserves its own repo. so lets find a name and then create a new repo for the plugin in  and move the fluidninja references into a gitignored references/ directory in that repo. The plans need to move over as they are."
+> I think the entire scale is getting REALLY big and deserves its own repo. so lets find a name and then create a new repo for the plugin in [a new folder] and move the fluidninja references into a gitignored references/ directory in that repo. The plans need to move over as they are."
 
 **Answered before the questions.** LIVE-2's project targets only Windows, and its manual says it is Win64 only, with no reason given. What the source study read is plain GPU compute plus Unreal features such as mesh distance fields, so this looks like a support choice, not a hard limit. Nothing in our design is tied to one platform: the field is GLSL compute on Godot's rendering device (it ran on Metal, E1), with no float atomics, and the native module builds for Windows, macOS and Linux.
 
@@ -263,13 +263,13 @@ _2026-12-03, after revision R3. From here on this log lives in the plugin's repo
 
 **Reading.**
 
-- **R4.1** The plugin is **Rheo** (Greek for "flow"). Its repository is `godot-rheo`, installed into `game/addons/rheo/`. Class, file and shader names follow (`RheoPhysics`, `rheo_field.gdshaderinc`). No engine plugin by that name was found. Stable ids stay as they are (`WT-`, `TQ-`, `TQI-` and the others), and so do the file names of the decision logs.
-- **R4.2** The repository was created on 2026-12-03 with no commit and no licence (WT-001 still decides the licence). The weather, water, gas and technical plans moved to `docs/plans/`, and interviews 20 to 23 to `docs/interviews/`. Only link paths and the plugin's name changed. The game repository keeps pointer files at the old places. The owned FluidNinja files moved to `references/fluidninja/`, which git ignores and Godot skips (`.gdignore`).
+- **R4.1** The plugin is **Rheo** (Greek for "flow"). It has its own repository and is installed into `addons/rheo/`. Class, file and shader names follow (`RheoPhysics`, `rheo_field.gdshaderinc`). No engine plugin by that name was found. Stable ids stay as they are (`WT-`, `TQ-`, `TQI-` and the others), and so do the file names of the decision logs.
+- **R4.2** The repository was created on 2026-12-03 with no commit and no licence (WT-001 still decides the licence). The weather, water, gas and technical plans moved to `docs/plans/`, and interviews 20 to 23 to `docs/interviews/`. Only link paths and the plugin's name changed. The owned FluidNinja files moved to `references/fluidninja/`, which git ignores and Godot skips (`.gdignore`).
 - **R4.3** A Linux CI job runs the native module's tests and the GPU kernel and image tests on Mesa's software Vulkan driver (lavapipe), under a virtual display. This checks correctness, not speed. A spike first checks that Godot's rendering device runs compute there [unverified]. The Mac stays the speed reference. The Steam Deck runs Linux, so this also covers the Deck's code path, but not its driver.
 
 **Agreed:**
 
-- **TQ-19** The plugin is called **Rheo** and lives in its own repository, `godot-rheo`, installed into `game/addons/rheo/`. Supersedes the name Overcast (WI-617); ids and log file names stay.
+- **TQ-19** The plugin is called **Rheo** and lives in its own repository, installed into `addons/rheo/`. Supersedes the name Overcast (WI-617); ids and log file names stay.
 - **TQ-20** The plugin's plans and interviews 20 to 23 live in the plugin's repository; the game keeps pointers and its own pending revisions. Owned third-party references live in the plugin's git-ignored `references/` folder.
 - **TQ-21** Linux CI runs the native tests and the GPU kernel and image tests on software Vulkan (lavapipe) for correctness, after a spike shows Godot's compute runs there. The Mac stays the speed reference. Revises TQ-05 for correctness on Linux.
 
@@ -284,7 +284,7 @@ _2026-12-03, after revision R4._
 > "Still not quite there. We need to have examples in Rheo that are covering the examples of FluidNinja so we need examples for water, foliage, fog, steam, fire, clouds and more."
 
 **Checked before the questions.**
-- The plan had 37 tasks in the game repository and one in both (WT-034). Some plugin tasks waited for game tasks: WT-040 and WT-087 on WT-034, and WT-071 on WT-056 and WT-070.
+- The plan had 37 tasks in the host game and one in both (WT-034). Some plugin tasks waited for game tasks: WT-040 and WT-087 on WT-034, and WT-071 on WT-056 and WT-070.
 - The plan's examples were one water gallery (WT-048) and loose "gallery stages" for gas and fire.
 - The studied products ship example scenes for: small and large water, seas in several moods, shores, rivers on terrain, swamps, boat and vehicle trails, rain on water, caustics, hoses and fountains, particles driven by and driving the fluid, foliage, fog and mist valleys, smoke chambers and pillars, fire and explosions, clouds, lava, mud, snow and sand, painting, and performance scenes ([research 13](../plans/research/13_fluidninja_source_study.md)).
 - Our plan had no open water beyond pools and a harbour surface, no snow or sand tracks, no mud or lava, and no ground mist.
@@ -305,7 +305,7 @@ _2026-12-03, after revision R4._
 
 ## Revision R9: lavapipe leaves push CI (WT-097, 2026-12-04)
 
-Discussed with the user in the orchestrator session (quoted in [WT-097](../plans/tasks/WT-097-ci-overhaul.md)) and approved in the WT-097 User Briefing.
+Discussed with the user in the orchestrator session (quoted in [WT-097](../plans/tasks/done/WT-097-ci-overhaul.md)) and approved in the WT-097 User Briefing.
 
 Facts used: a Linux push took about 2 minutes, set by the lavapipe job (121 s of which 43 s building its image) [M1, `gh api`, 2026-12-04]. Headless Godot has no rendering device, so lavapipe is the only place CI runs a shader.
 
@@ -325,7 +325,7 @@ Facts used: a Linux push took about 2 minutes, set by the lavapipe job (121 s of
 | TQ-01 | **GPU floaters:** non-scoring things float and drift with the live field in a compute pass, drawn instanced, with no readback. Gameplay water stays deterministic (AQ-06) | 1.1 |
 | TQ-02 | **Deck GPU budget for Overcast: 6 ms of 14 ms** in the worst agreed scene. Clouds 1.8, sky and ambient 0.5, field simulation 1.0, water surfaces 1.2, gas cards 0.9, splashes, floaters and particles 0.6 | 1.2 |
 | TQ-03 | **GPU checks run on the Apple Silicon Mac** (Metal) | 1.4 |
-| TQ-04 | **Language:** the game's water, vent, spill, fire and burn rules are C++ components in `native/host/`. Overcast stays GDScript plus GLSL and Godot shaders with a CPU budget. No Rust. _The placement in `native/host/` is superseded by TQ-11; the rest stands._ | 1.3, 2.1, 3.1 |
+| TQ-04 | **Language:** the game's water, vent, spill, fire and burn rules are C++ components in the host library. Overcast stays GDScript plus GLSL and Godot shaders with a CPU budget. No Rust. _The placement in the host library is superseded by TQ-11; the rest stands._ | 1.3, 2.1, 3.1 |
 | TQ-05 | **Mac only, risk accepted:** Vulkan, D3D12, Deck-profile and Deck figures stay unverified and marked so | 2.2 |
 | TQ-06 | **A cloud cost probe** runs right after WT-001, before WT-005. It measures and builds no look | 2.3 |
 | TQ-07 | **Intel Macs: best effort, untested.** Same code, a format check at start-up, no performance promise | 2.4 |
@@ -340,7 +340,7 @@ Facts used: a Linux push took about 2 minutes, set by the lavapipe job (121 s of
 | TQ-16 | **Pressure:** red-black relaxation with a warm start stays the default; a warm-started separable filter step (our own fit of the published Poisson filters) is measured in WT-031 and adopted per tier only where it saves real cost and its wall leaks look acceptable. Revises TQI-007 | R3.1 |
 | TQ-17 | **Obstacles are walls in the solver:** `GRND` obstacle bits become wall cells in the pressure step (no flow through, free slip); moving bodies stay disturbers; a tier on the filter step uses damping masks | R3.2 |
 | TQ-18 | **Measured tier options:** half-resolution pressure (Deck, Low), downhill flow from the `GRND` slope, a cheap floater mode (Deck); each adopted only where it saves cost with no visible loss | R3.3 |
-| TQ-19 | **The plugin is Rheo, in its own repository** `godot-rheo`, installed into `game/addons/rheo/`; ids and log file names stay. Supersedes the name Overcast | R4.1 |
+| TQ-19 | **The plugin is Rheo, in its own repository**, installed into `addons/rheo/`; ids and log file names stay. Supersedes the name Overcast | R4.1 |
 | TQ-20 | **Plans and interviews 20 to 23 live in the plugin's repository;** the game keeps pointers; owned references sit in the git-ignored `references/` | R4.2 |
 | TQ-21 | **Linux CI on software Vulkan** (lavapipe) runs native, kernel and image tests for correctness, after a spike; the Mac stays the speed reference. Revises TQ-05 for Linux correctness | R4.3 |
 | TQ-22 | **An examples project** with one numbered, copyable scene per example, docs pages, image and cost tests; covers every kind of example of the studied products; replaces the single gallery | R5.1 |
@@ -351,57 +351,56 @@ Facts used: a Linux push took about 2 minutes, set by the lavapipe job (121 s of
 ## Readings that were not asked
 
 - **Rust was answered with facts, not a recommendation alone.** Rust and C++ give the same speed here. The heavy work is GPU compute. The deciding costs were a second toolchain and a second `detmath`.
-- **Pending game-plan revisions** from this interview are listed in the weather README, as interview 21 asked (AQ-36). Among them: the layer and determinism lint rules for `addons/overcast/`, the native components in physics §3, the replay header and the cosmetic event track, the online spec for lobby state, and the `.ovcd` export filter.
-- **The 6 ms share leaves the game 8 ms** of the Deck's GPU frame. The game's own costs are not measured (AC-RND-04).
+- **Pending host-game revisions** from this interview are the host game's to track.
+- **The 6 ms share leaves the game 8 ms** of the Deck's GPU frame. The game's own costs are not measured.
 
 ## Applied edits
 
 _2026-12-03, after sign-off._
 
-- `plans/weather/technical_spec.md`: the technical spec.
-- `plans/weather/research/06_fluidninja.md`: the correction on floating objects.
-- `plans/weather/ideas/15_technical_foundation.md`: 24 ideas (`TQI-001` to `TQI-024`), all accepted.
-- `plans/weather/ACCEPTED.md`: a section for interview 23. `plans/weather/DISCARDED.md`: the options that were turned down.
-- `plans/weather/tasks/`: new tasks WT-077 to WT-083, and technical edits with a Log line in the existing tasks they touch.
-- `plans/weather/README.md`: the technical foundation in short, ids, the idea and task tables, order, risks and pending revisions.
+- `plans/technical_spec.md`: the technical spec.
+- `plans/research/06_fluidninja.md`: the correction on floating objects.
+- `plans/ideas/15_technical_foundation.md`: 24 ideas (`TQI-001` to `TQI-024`), all accepted.
+- `plans/ACCEPTED.md`: a section for interview 23. `plans/DISCARDED.md`: the options that were turned down.
+- `plans/tasks/`: new tasks WT-077 to WT-083, and technical edits with a Log line in the existing tasks they touch.
+- `plans/README.md`: the technical foundation in short, ids, the idea and task tables, order, risks and pending revisions.
 - `interviews/README.md`: row 23.
-- No game-plan spec was edited (AQ-36). No repo task tooling was used.
+- No host-game spec was edited (AQ-36). No repo task tooling was used.
 
 _2026-12-03, after revision R1:_
 
-- `plans/weather/technical_spec.md`: §2, §5.11, §8, §9, §10 and §15 rewritten for the plugin's physics.
-- `plans/weather/ideas/15_technical_foundation.md`: TQI-025 to TQI-028; TQI-014 merged into TQI-025; TQI-013 and TQI-024 updated.
-- `plans/weather/ACCEPTED.md` and `DISCARDED.md`: the matching rows.
-- `plans/weather/tasks/`: new tasks WT-084 to WT-089; the game tasks WT-050 to WT-055, WT-070 and WT-072 to WT-074 now use the plugin's rules; WT-022, WT-034, WT-077 and WT-080 reworded.
-- `plans/weather/README.md`: the summary, risks, tables, order and pending revisions.
+- `plans/technical_spec.md`: §2, §5.11, §8, §9, §10 and §15 rewritten for the plugin's physics.
+- `plans/ideas/15_technical_foundation.md`: TQI-025 to TQI-028; TQI-014 merged into TQI-025; TQI-013 and TQI-024 updated.
+- `plans/ACCEPTED.md` and `DISCARDED.md`: the matching rows.
+- `plans/tasks/`: new tasks WT-084 to WT-089; the game tasks WT-050 to WT-055, WT-070 and WT-072 to WT-074 now use the plugin's rules; WT-022, WT-034, WT-077 and WT-080 reworded.
+- `plans/README.md`: the summary, risks, tables, order and pending revisions.
 
 _2026-12-03, after revision R2:_
 
-- `plans/weather/technical_spec.md`: E22, §2, §5.11, §8, §12, §14 and §15 for the native module.
-- `plans/weather/ideas/15_technical_foundation.md`: TQI-029 and TQI-030; TQI-027 merged into TQI-029.
-- `plans/weather/ideas/07_plugin_tooling.md` and `ideas/13_water_plugin_and_tooling.md`: notes on WI-614 and AQI-503.
-- `plans/weather/ACCEPTED.md` and `DISCARDED.md`: the matching rows.
-- `plans/weather/tasks/`: new tasks WT-090 and WT-091; WT-084 to WT-089, WT-009, WT-048 and WT-050 reworded.
-- `plans/weather/README.md`: the summary, risks, tables, order and pending revisions.
+- `plans/technical_spec.md`: E22, §2, §5.11, §8, §12, §14 and §15 for the native module.
+- `plans/ideas/15_technical_foundation.md`: TQI-029 and TQI-030; TQI-027 merged into TQI-029.
+- `plans/ideas/07_plugin_tooling.md` and `ideas/13_water_plugin_and_tooling.md`: notes on WI-614 and AQI-503.
+- `plans/ACCEPTED.md` and `DISCARDED.md`: the matching rows.
+- `plans/tasks/`: new tasks WT-090 and WT-091; WT-084 to WT-089, WT-009, WT-048 and WT-050 reworded.
+- `plans/README.md`: the summary, risks, tables, order and pending revisions.
 - `interviews/20_weather_system.md`, `21_water_system.md` and `22_fluid_field_gas.md`: a note on what interview 23 changed.
 
 _2026-12-03, after revision R3:_
 
-- `plans/weather/research/13_fluidninja_source_study.md`: the source study (new).
-- `plans/weather/research/06_fluidninja.md` and `research/12_fluidninja_gas_and_performance.md`: the pressure guesses confirmed, and the clean-room text made truthful.
-- `plans/weather/technical_spec.md`: the status, the clean-room statement, §5.3 pressure and obstacles, §5.4, §5.10, §12 and gap G21.
-- `plans/weather/ideas/15_technical_foundation.md`: TQI-031 to TQI-033; TQI-007 revised.
-- `plans/weather/ACCEPTED.md` and `DISCARDED.md`: the matching rows.
-- `plans/weather/tasks/`: WT-031, WT-037, WT-078, WT-066, WT-082, WT-043 and WT-040 reworded.
-- `plans/weather/README.md`: the interview line, the summary, the research table and the idea count.
+- `plans/research/13_fluidninja_source_study.md`: the source study (new).
+- `plans/research/06_fluidninja.md` and `research/12_fluidninja_gas_and_performance.md`: the pressure guesses confirmed, and the clean-room text made truthful.
+- `plans/technical_spec.md`: the status, the clean-room statement, §5.3 pressure and obstacles, §5.4, §5.10, §12 and gap G21.
+- `plans/ideas/15_technical_foundation.md`: TQI-031 to TQI-033; TQI-007 revised.
+- `plans/ACCEPTED.md` and `DISCARDED.md`: the matching rows.
+- `plans/tasks/`: WT-031, WT-037, WT-078, WT-066, WT-082, WT-043 and WT-040 reworded.
+- `plans/README.md`: the interview line, the summary, the research table and the idea count.
 - `interviews/README.md`: row 23.
 
 _2026-12-03, after revision R4 (in the plugin's repository):_
 
-- The repository `godot-rheo` was created: `.gitignore`, `README.md`, `references/` (git-ignored, with `.gdignore`). No commit.
-- `docs/plans/` and `docs/interviews/20` to `23` were moved in from the game repository. Link paths were fixed, and the plugin's name was changed to Rheo in the plans. The research files on other products and the decision logs keep their wording.
+- The repository was created: `.gitignore`, `README.md`, `references/` (git-ignored, with `.gdignore`). No commit.
+- `docs/plans/` and `docs/interviews/20` to `23` were moved in from the host game. Link paths were fixed, and the plugin's name was changed to Rheo in the plans. The research files on other products and the decision logs keep their wording.
 - `docs/plans/technical_spec.md`: §12 and §14 for Linux CI. `tasks/WT-079` and `WT-001`, `ideas/15` (TQI-034), ACCEPTED, DISCARDED and README updated.
-- In the game repository: pointer files at `docs/plans/weather/README.md` and `docs/interviews/20` to `23`, the interview index rows, and two links in `docs/plans/plugins/`.
 
 _2026-12-03, after revision R5:_
 
@@ -411,13 +410,13 @@ _2026-12-03, after revision R5:_
 - `docs/plans/ACCEPTED.md`, `DISCARDED.md`, `technical_spec.md` (status, §12) and `README.md` (summary, ids, task table, the handover table "Game tasks leaving this plan").
 
 
-_2026-12-03, after the handover of TQ-24 (the game's orchestrator created the game tasks):_
+_2026-12-03, after the handover of TQ-24 (the host game's orchestrator created the game tasks):_
 
-- 26 game tasks now live in the game plan as `WP-` tasks: WT-009 → host-task, WT-033 → host-task, WT-049 → host-task, WT-050 → host-task, WT-051 → host-task, WT-052 → host-task, WT-053 → host-task, WT-054 → host-task, WT-055 → host-task, WT-056 → host-task, WT-057 → host-task, WT-058 → host-task, WT-059 → host-task, WT-060 → host-task, WT-061 → host-task, WT-062 → host-task, WT-069 → host-task, WT-070 → host-task, WT-072 → host-task, WT-073 → host-task, WT-074 → host-task, WT-075 → host-task, WT-076 → host-task, WT-080 → host-task, WT-083 → host-task, WT-091 → host-task.
-- `docs/plans/tasks/`: those 26 files have `status: moved`, a note naming their `WP` task and a Log line. Their ids are retired; the files stay because each `WP` task links to its source. WT-084 no longer writes the physics §6.1 rule-1 revision; it is W2 of host-task.
-- Held, not moved: WT-021 to WT-030 and WT-064 (after v1). The game plan has no checkpoint after C4 (1.0), so their ids stay live here until the user decides where game work after 1.0 is planned.
-- `docs/plans/technical_spec.md`: §2.2, §8.3 and §8.4 are pointer lines to host-task, host-task and host-task to host-task, with their headings kept; mentions of pending revisions under WT-009, WT-050, WT-055 and WT-072 name the owning `WP` task.
-- `docs/plans/README.md`: moved rows in the task table name their `WP`; the handover table has a "Game task" column and a status note; the pending game-plan revision tables name the owning `WP` task.
+- 26 game tasks left this plan for the host game. Their ids are retired.
+- Their files were later removed (RQ-85). WT-084 no longer writes the host's rule revision.
+- Held, not moved: WT-021 to WT-030 and WT-064 (after v1). Their ids stay live here.
+- `docs/plans/technical_spec.md`: §2.2, §8.3 and §8.4 keep their headings and say what is the host's.
+- `docs/plans/README.md`: the task table was updated.
 
 ## Note from interview 24 (2026-12-03)
 
@@ -465,7 +464,7 @@ _2026-12-03, from the research session for [research 14](../plans/research/14_un
 
 **How the study was done.**
 - The user has licensed access to the private `EpicGames/UnrealEngine` repository.
-- A shallow, sparse clone of the `release` branch (5.8.4) sits at `UnrealEngine`, outside both repositories. It holds only:
+- A shallow, sparse clone of the `release` branch (5.8.4) sits outside this repository. It holds only:
   - the cloud shaders;
   - the cloud and volumetric render-target renderer code;
   - the cloud component;
@@ -513,7 +512,7 @@ Applied edits: `docs/plans/examples.md` (rules); tasks WT-092, WT-036.
 
 Asked in the WT-078 User Briefing, in the WT-078 session.
 
-Facts used: [WT-031](../plans/tasks/WT-031-spike-field-metal-deck.md) measured the options of TQ-16 and TQ-18 and gave per-tier answers and ten proposals [M1, Metal and MoltenVK]. Spec §5.3 and §5.4 still called them "measured options" and named neither the staggered grid nor the folded shift. The spec wins over a task's wording, so WT-078 could not build the kernels from the task file alone.
+Facts used: [WT-031](../plans/tasks/done/WT-031-spike-shared-field.md) measured the options of TQ-16 and TQ-18 and gave per-tier answers and ten proposals [M1, Metal and MoltenVK]. Spec §5.3 and §5.4 still called them "measured options" and named neither the staggered grid nor the folded shift. The spec wins over a task's wording, so WT-078 could not build the kernels from the task file alone.
 
 | # | Question | Options | Recommendation | Answer |
 |---|---|---|---|---|
@@ -539,7 +538,7 @@ Facts used: [WT-031](../plans/tasks/WT-031-spike-field-metal-deck.md) measured t
 
 Asked in the WT-004 session, after the first look review of the stylized sky.
 
-**The user's request, verbatim:** "Tune as you proposed but also look at the Skylight and Heightfog and such components in the Unreal Engine source UnrealEngine because I do assume that having a much more feature rich environment setup allows us to build much more beautiful scenes."
+**The user's request, verbatim:** "Tune as you proposed but also look at the Skylight and Heightfog and such components in the Unreal Engine source [a local checkout] because I do assume that having a much more feature rich environment setup allows us to build much more beautiful scenes."
 
 Facts used: TQ-27 allows studying Unreal's source for the clouds only, through a reader/implementer split, and says any other subsystem needs the user's approval again. The WT-004 session is an implementer. Height and distance fog belong to WT-006 and WT-018 (WI-109); the clouds' contribution to the sky light belongs to WT-005 (WI-128).
 
@@ -555,3 +554,7 @@ Facts used: TQ-27 allows studying Unreal's source for the clouds only, through a
 - **TQ-33** WT-004 grows: besides the stylized sky it builds a richer environment setup from research 15: the sky's atmosphere, a stepped sky light (ambient and reflections, E24) and height and distance fog driven by the time of day. The look stays stylized and authored (WX-19), the plugin still never sets the tonemapper or exposure (WI-122), and WT-006 and WT-018 build on it. Revises the split of WI-109 between WT-004, WT-006 and WT-018 for the base fog.
 
 **Applied edits:** this revision; WT-004 (Work, Log); WT-006 and WT-018 (Log); [ideas 02](../plans/ideas/02_sky_atmosphere.md) (WI-109 status); `docs/plans/ACCEPTED.md` (WI-109 row); research 15 (by its reader session).
+
+## Revision R12: the forwarding files are gone (2026-12-05)
+
+[Interview 24](24_stack_and_layout.md), revision R14 (RQ-85), revises TQ-24: the retired task files were deleted, and this log's references to the host game were made neutral in place.

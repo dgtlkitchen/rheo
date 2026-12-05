@@ -1,14 +1,14 @@
 # Rheo plan
 
-**Rheo** (named Overcast until revision R4, TQ-19): our own Godot plugin for the sky, the time of day and a full dynamic weather system. It is developed in its own repository (`godot-rheo`) and installed into `game/addons/rheo/`. Since interview 21 the same plugin also holds **water**: one shared fluid field with water surfaces, splashes, jets, spills and blood (AQ-09). The water plan was merged into this folder on 2026-12-03 (AQ-34). Since interview 22 the field also carries **gas and fire**, and the sky's clouds are baked with our own fluid solver.
+**Rheo** (named Overcast until revision R4, TQ-19): our own Godot plugin for the sky, the time of day and a full dynamic weather system. It is developed in this repository and installed into a game's `addons/rheo/`. Since interview 21 the same plugin also holds **water**: one shared fluid field with water surfaces, splashes, jets, spills and blood (AQ-09). The water plan was merged into this folder on 2026-12-03 (AQ-34). Since interview 22 the field also carries **gas and fire**, and the sky's clouds are baked with our own fluid solver.
 
 - **Status:** concept agreed 2026-12-02. The repository exists since 2026-12-03 and holds these plans only; no commit yet. Interview 24 chose the stack (Rust on gdext), the licence (Apache-2.0) and the exact [repository layout](repository_layout.md) (WT-001).
-- **Two repositories.** This plan and interviews 20 to 24 live in the plugin's repository (TQ-20). Paths such as `game/…`, `native/…` and `docs/plans/host/…` are in the game repository, `[host game]`. Game tasks say so in their `where` field.
+- **One repository.** This plan and interviews 20 to 24 live here (TQ-20). Nothing here names or links a consuming project (RQ-85).
 - **Interview log:** [interviews/20_weather_system.md](../interviews/20_weather_system.md): 11 rounds and revisions R1 to R7, 41 decisions (`WX-01` to `WX-41`).
 - **Water interview log:** [interviews/21_water_system.md](../interviews/21_water_system.md): 10 rounds, 38 decisions (`AQ-01` to `AQ-38`), agreed 2026-12-02.
 - **Gas and fire interview log:** [interviews/22_fluid_field_gas.md](../interviews/22_fluid_field_gas.md): 5 rounds and two revisions, 18 decisions (`FQ-01` to `FQ-18`), agreed 2026-12-03; revision R2 on 2026-12-04.
 - **Technical interview log:** [interviews/23_overcast_technical.md](../interviews/23_overcast_technical.md): 4 rounds and revisions R1 to R11, 33 decisions (`TQ-01` to `TQ-33`), agreed 2026-12-03 and 2026-12-04. The engineering contract is the [technical spec](technical_spec.md).
-- **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, signed off 2026-12-03, and revisions R1 to R13 since; decisions `RQ-01` to `RQ-84`. The file-by-file layout is [repository_layout.md](repository_layout.md).
+- **Stack and layout interview log:** [interviews/24_stack_and_layout.md](../interviews/24_stack_and_layout.md): 16 rounds, signed off 2026-12-03, and revisions R1 to R14 since; decisions `RQ-01` to `RQ-85`. The file-by-file layout is [repository_layout.md](repository_layout.md).
 - **Examples:** the [examples catalogue](examples.md) lists every example scene (`EX-nnn`) and the task that builds it (TQ-22 to TQ-25).
 - **This plan does not use the repo's task tooling.** No `WP-` ids, no `tools/plan/` scripts, no board, no dispatch table. Tasks here have `WT-` ids and their own short format.
 
@@ -17,10 +17,10 @@
 | Topic | Decision | ID |
 |---|---|---|
 | Scope | One plugin owns time of day, sun, moon, sky, clouds, fog and weather | WX-03 |
-| Stages | **Stage 1** (time, sky, clouds, fog) ships in v1 and unblocks host-task. **Stage 2** (weather) is switched on after v1 | WX-02, WX-03 |
+| Stages | **Stage 1** (time, sky, clouds, fog) ships in v1. **Stage 2** (weather) is switched on after v1 | WX-02, WX-03 |
 | Core idea | Weather is a pure function of a seed and a time: an integer-only core builds a timeline; nothing depends on frame rate. No store product does this | WX-10, WX-14 |
 | World clock | Time of day and weather come from the game's saved clock (one time sync at multiplayer join) and a fixed seed, the same for every player in a session (WX-14 revised). Spells last 5 to 15 minutes; a mild spell may run across midnight and then lasts up to 30 (WX-36). Day 0 is 2027-06-01 on a real calendar, which gives the season (WX-31). No picker, no freeze | WX-07, WX-14, WX-15, WX-31, WX-36 |
-| Physics | Weather always affects physics: grip, wind forces, lightning strikes, hazards. One adapter in `game/sim/weather/` reads the core | WX-01, WX-10 |
+| Physics | Weather always affects physics: grip, wind forces, lightning strikes, hazards. One adapter in the host game reads the core | WX-01, WX-10 |
 | Fairness | Leaderboards exist only for spots, and each spot has one authored condition | WX-05 |
 | Model | Preset weights on top; a small state (cloud, fog, wind, rain, snow, dust, thunder) and a slow surface state underneath. Presets are modular table entries with schedule data and tags; temperature is in °C with a °F display setting; the forecast returns `RheoSpell`s | WX-17, WX-32 to WX-35 |
 | Weather types | Clear, partly cloudy, overcast, rain, thunderstorm, fog, gale, snow and frost, heat wave, haze, smog and dust | WX-18 |
@@ -72,7 +72,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 
 | Topic | Decision | ID |
 |---|---|---|
-| Languages | All CPU-side code is Rust on the `godot` crate (gdext `=0.5.6`, `api-4-7`, edition 2024, toolchain 1.100.0); the GPU work is GLSL compute and Godot shaders; GDScript is thin glue and tests only. No C++. Game-only maths that needs floats goes into `native/host/` | TQ-04, TQ-13, RQ-03, RQ-04, RQ-14 |
+| Languages | All CPU-side code is Rust on the `godot` crate (gdext `=0.5.6`, `api-4-7`, edition 2024, toolchain 1.100.0); the GPU work is GLSL compute and Godot shaders; GDScript is thin glue and tests only. No C++. Game-only maths that needs floats goes into the host's native code | TQ-04, TQ-13, RQ-03, RQ-04, RQ-14 |
 | Environment physics | Water volumes, jets and vents, spills and valves, and fire are plug-and-play rules in the plugin. An adapter uses only `PhysicsServer3D`, so they work with any Godot physics server. Games add their own rules through an extension API (events, queries, state, custom rules) | TQ-11, WT-084 to WT-088 |
 | Rule maths | Integer rules in Rust (`rheo_sim::rules`), identical on every platform; clippy deny lists ban float maths in `rheo_sim`; physics-step determinism is the server's job. GDScript measured several times too slow. One implementation, no GDScript copy | TQ-12, TQ-13, TQ-15, RQ-16, WT-090, WT-089 |
 | Our game's build | The game vendors Rheo's release libraries through Git LFS, pinned by SHA-256, and builds no Rust. Releases carry, for Windows, macOS and Linux, the release libraries plus editor-enabled ones in `bin/debug/` | RQ-05 (revises TQ-14), RQ-41, WT-091 |
@@ -95,7 +95,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 
 ## Open risks
 
-1. **Volumetric clouds on the Steam Deck (WX-20).** Stage 1 ships in v1, and v1 must hold 60 fps on the Deck with a GPU frame of 14 ms or less (render §3). Published figures on hardware of the Deck's class are about 1.2 ms (Horizon Zero Dawn, PS4) and about 1.7 ms (Red Dead Redemption 2's clouds, PS4), both after heavy optimisation ([research 14](research/14_unreal_volumetric_clouds.md) §1.12); nothing was measured on a Deck. There is no fallback by decision. WT-081 and WT-005 measure the cost early; if it does not fit, the question comes back to the user. Only a Mac exists to measure on, so this stays open until a Deck does (TQ-05).
+1. **Volumetric clouds on the Steam Deck (WX-20).** Stage 1 ships in v1, and v1 must hold 60 fps on the Deck with a GPU frame of 14 ms or less. Published figures on hardware of the Deck's class are about 1.2 ms (Horizon Zero Dawn, PS4) and about 1.7 ms (Red Dead Redemption 2's clouds, PS4), both after heavy optimisation ([research 14](research/14_unreal_volumetric_clouds.md) §1.12); nothing was measured on a Deck. There is no fallback by decision. WT-081 and WT-005 measure the cost early; if it does not fit, the question comes back to the user. Only a Mac exists to measure on, so this stays open until a Deck does (TQ-05).
 2. **The screen-space wetness pass may not work under Forward+ (WX-21).** Research 03 expects that a post pass cannot change how a surface was lit. WT-013 decides.
 3. **Weather physics changes the base skating feel.** No skate game ships it. WT-021 finds the limits before anything is built.
 4. **No look spike (7.4).** The sky's look is first judged inside the real stage 1 (WT-004, WT-005), so rework there is possible.
@@ -104,7 +104,7 @@ The full contract is the [technical spec](technical_spec.md). Where it and a tas
 7. **Compute shaders on Metal and on the Deck are unproven for us (AQ-13).** The Godot compute water addons that exist report tests on Windows only (research 09). There is no fallback tier by decision. If WT-031 fails, the parked ideas AQI-018 and AQI-020 go back to the user. Since TQ-05, only Metal is measured; Vulkan, D3D12 and the Deck stay untested.
 8. **Water physics changes the skating and the scores (AQ-03).** Five new specials, soft landings and the skip rules each need golden replays and a leaderboard epoch (WT-056). WT-033 finds the limits first.
 9. **A baked spill must match its picture (AQ-06).** WT-034 proves the round trip before WT-040 and WT-054 are built.
-10. **New world content is not in the world spec yet (AQ-22, AQ-23, AQ-35).** The flood channel, breakable hydrants and fountain jets are revisions that are written with their tasks (see "Pending game-plan revisions for water").
+10. **New world content is a host-game matter (AQ-22, AQ-23, AQ-35).** The flood channel, breakable hydrants and fountain jets need the host's world rules first.
 11. **v1 water leaves the ground dry (AQ-37).** A hydrant or the tower spill floods the street and drains away, but no wet street stays behind until stage 2. If that looks wrong in WT-059 or WT-060, the question comes back to the user.
 12. **Some water research is thin.** Research 11 rests mostly on search summaries, and research 06 to 10 mark several product details as unverified. Each file says which claims were read at the source.
 13. **v1 grew again (FQ-01, FQ-16).** Gas, a baked sky, steam vents and fire with spread and burns come on top of stage 1 and all of water. Fire is last in line and is the first thing that can slip.
@@ -149,7 +149,7 @@ To change a decision, log a new round or a revision in its interview (20, 21, 22
 | `RQ-nn` | An agreed stack, dependency, asset or layout decision | `docs/interviews/24_stack_and_layout.md` |
 | `WT-nnn` | A task; `WT-031` to `WT-064` are the water tasks, `WT-065` to `WT-076` the sky bake, gas and fire tasks, `WT-077` to `WT-091` the technical-foundation tasks, `WT-092` to `WT-096` the examples project and the families added in revision R5, `WT-097` the CI overhaul | `tasks/` |
 
-Ids are never reused or renumbered. A task with `status: moved` is game work that now lives in the game plan as the `WP-` task its file names (TQ-24); its `WT` id is retired. Idea status values: `accepted` (with its tasks) · `accepted-later` (wanted, not in the first weather version) · `discarded` · `merged into WI-nnn`.
+Ids are never reused or renumbered. Retired ids, whose work left this plan and which are never reused (RQ-85): WT-009, WT-033, WT-049 to WT-062, WT-069, WT-070, WT-072 to WT-076, WT-080, WT-083 and WT-091. Idea status values: `accepted` (with its tasks) · `accepted-later` (wanted, not in the first weather version) · `discarded` · `merged into WI-nnn`.
 
 ## Research
 
@@ -200,107 +200,81 @@ The water research files were `R01` to `R06` in the former `docs/plans/water/` f
 
 | ID | Task | Stage | Where | Depends on |
 |---|---|---|---|---|
-| [WT-001](tasks/WT-001-repository-and-skeleton.md) | Repository and plugin skeleton | stage 1 | godot-rheo | — |
-| [WT-002](tasks/WT-002-deterministic-core.md) | Deterministic core: clock, state, presets, timeline | stage 1 | godot-rheo | WT-001 |
-| [WT-003](tasks/WT-003-determinism-tests.md) | Determinism test suite on every platform | stage 1 | godot-rheo | WT-002 |
-| [WT-004](tasks/WT-004-time-of-day-and-sky.md) | Time of day, sun, moon, stars and sky looks | stage 1 | godot-rheo | WT-002, WT-092 |
-| [WT-005](tasks/WT-005-volumetric-clouds.md) | Ray-marched volumetric clouds from one cloud map | stage 1 | godot-rheo | WT-002, WT-004, WT-081, WT-092 |
-| [WT-006](tasks/WT-006-cloud-shadows-and-fog.md) | Cloud shadows and base fog | stage 1 | godot-rheo | WT-005, WT-092 |
-| [WT-007](tasks/WT-007-quality-tiers.md) | Quality tiers and a cost read-out | stage 1 | godot-rheo | WT-005, WT-006 |
-| [WT-008](tasks/WT-008-editor-preview-and-debug.md) | Editor preview, debug panel and developer controls | stage 1 | godot-rheo | WT-004, WT-005 |
-| [WT-009](tasks/WT-009-vendor-into-the-game.md) | Bring stage 1 into the game — **moved to [host-task]()** | stage 1 | [host game] | WT-003, WT-006, WT-007, WT-008 |
-| [WT-010](tasks/WT-010-weather-schedule.md) | Weather schedule, forecast and surface state | stage 2 | godot-rheo | WT-002 |
-| [WT-011](tasks/WT-011-weather-types.md) | The first set of weather types | stage 2 | godot-rheo | WT-010, WT-005, WT-006, WT-092 |
-| [WT-012](tasks/WT-012-cover.md) | Cover: baked map, volumes and live capture | stage 2 | godot-rheo | WT-001, WT-092 |
-| [WT-013](tasks/WT-013-wet-surface-spike.md) | Spike: wet surfaces as a screen-space pass | stage 2 | godot-rheo | WT-012 |
-| [WT-014](tasks/WT-014-wet-and-snowy-surfaces.md) | Wet and snowy surfaces, puddles and ripples | stage 2 | godot-rheo | WT-013, WT-010, WT-092 |
-| [WT-015](tasks/WT-015-precipitation.md) | Rain and snow in the air | stage 2 | godot-rheo | WT-012, WT-010, WT-092 |
-| [WT-016](tasks/WT-016-wind.md) | Wind: gusts, local zones and sway | stage 2 | godot-rheo | WT-005, WT-010, WT-092 |
-| [WT-017](tasks/WT-017-lightning-visuals.md) | Lightning visuals, thunder and the flash limiter | stage 2 | godot-rheo | WT-005, WT-010, WT-092 |
-| [WT-018](tasks/WT-018-weather-fog-and-inside-look.md) | Weather fog, local fog volumes and the inside look | stage 2 | godot-rheo | WT-006, WT-012, WT-092 |
-| [WT-019](tasks/WT-019-audio-values.md) | Audio values, events and a default player | stage 2 | godot-rheo | WT-010, WT-012, WT-092 |
-| [WT-020](tasks/WT-020-settings-and-mapping.md) | Settings levels and the no-code mapping table | stage 2 | godot-rheo | WT-010 |
-| [WT-021](tasks/WT-021-physics-spike.md) | Spike: how much wind and how little grip | game | [host game] | WT-009 |
-| [WT-022](tasks/WT-022-simulation-adapter.md) | Simulation adapter, spot conditions and replay data | game | [host game] | WT-009, WT-010, WT-012, WT-080 |
-| [WT-023](tasks/WT-023-grip-and-ice.md) | Wet grip, puddle slide, dry spots and frost | game | [host game] | WT-021, WT-022 |
-| [WT-024](tasks/WT-024-wind-forces.md) | Wind forces on ragdolls, air time and light props | game | [host game] | WT-021, WT-022 |
-| [WT-025](tasks/WT-025-lightning-strikes.md) | Lightning strikes as a scored event | game | [host game] | WT-022, WT-017 |
-| [WT-026](tasks/WT-026-world-hazards.md) | World hazards from weather | game | [host game] | WT-023, WT-024 |
-| [WT-027](tasks/WT-027-pedestrians-and-traffic.md) | Pedestrians and traffic react | game | [host game] | WT-022 |
-| [WT-028](tasks/WT-028-skater-and-set-dressing.md) | The skater and the set dressing react | game | [host game] | WT-014, WT-016 |
-| [WT-029](tasks/WT-029-phone-clips-and-score.md) | Forecast app, storm announcements, clips and guiding wind | game | [host game] | WT-022 |
-| [WT-030](tasks/WT-030-options-and-accessibility.md) | Weather options and accessibility | game | [host game] | WT-015, WT-017 |
-| [WT-031](tasks/WT-031-spike-shared-field.md) | Spike: the shared field on Metal and the Deck profile | water | godot-rheo | WT-001, WT-079 |
-| [WT-032](tasks/WT-032-spike-water-look.md) | Spike: the water look | water | godot-rheo | WT-031 |
-| [WT-033](tasks/WT-033-spike-water-physics.md) | Spike: how much jet, skip, current and drag — **moved to [host-task]()** | water game | [host game] | — |
-| [WT-034](tasks/WT-034-spike-bake-round-trip.md) | Spike: bake round trip from the field to the simulation | water | godot-rheo | WT-031 |
-| [WT-035](tasks/WT-035-field-core.md) | Field core: textures, follow window, containers, time and tiers | water | godot-rheo | WT-001, WT-031, WT-078 |
-| [WT-036](tasks/WT-036-field-inputs.md) | Field inputs: disturbers, sources and the event intake | water | godot-rheo | WT-035, WT-092 |
-| [WT-037](tasks/WT-037-solver-layers.md) | Solver layers: ripples, velocity, foam and flow detail | water | godot-rheo | WT-035, WT-036, WT-078, WT-092 |
-| [WT-038](tasks/WT-038-ground-map.md) | Ground map: baked height and obstacles per chunk | water | godot-rheo | WT-001, WT-077 |
-| [WT-039](tasks/WT-039-flood-patches.md) | Flood patches: shallow water, emitters, drains and spray | water | godot-rheo | WT-037, WT-038, WT-078, WT-092 |
-| [WT-040](tasks/WT-040-bake-tools.md) | Bake tools: spill bake, simulation data, sequence player, loop baker | water | godot-rheo | WT-039, WT-034, WT-077, WT-092 |
-| [WT-041](tasks/WT-041-water-surface.md) | Water surface shader and body presets | water | godot-rheo | WT-032, WT-037, WT-092 |
-| [WT-042](tasks/WT-042-underwater-view.md) | Underwater view, waterline and the stencil plan | water | godot-rheo | WT-041, WT-092 |
-| [WT-043](tasks/WT-043-splashes-wakes-jets.md) | Splash kit, wakes and jets | water | godot-rheo | WT-037, WT-041, WT-092 |
-| [WT-044](tasks/WT-044-street-readers.md) | Street readers: litter, plants, banners and mist | water | godot-rheo | WT-037, WT-092 |
-| [WT-045](tasks/WT-045-blood-and-stains.md) | Blood and stains | water | godot-rheo | WT-037, WT-092 |
-| [WT-046](tasks/WT-046-authoring-nodes.md) | Authoring nodes, presets and the editor preview | water | godot-rheo | WT-035, WT-092 |
-| [WT-047](tasks/WT-047-debug-budget-tests.md) | Debug views, budget view, benchmark and format test | water | godot-rheo | WT-037, WT-079, WT-092 |
-| [WT-048](tasks/WT-048-gallery-docs-names.md) | Gallery scene, docs, frozen names and the skill text | water | godot-rheo | WT-041, WT-043, WT-045 |
-| [WT-049](tasks/WT-049-water-into-the-game.md) | Bring the water modules into the game — **moved to [host-task]()** | water game | [host game] | WT-009, WT-041, WT-043, WT-047 |
-| [WT-050](tasks/WT-050-water-volumes.md) | Water volumes, depth classes and currents in the simulation — **moved to [host-task]()** | water game | [host game] | WT-033, WT-034, WT-077, WT-085, WT-091 |
-| [WT-051](tasks/WT-051-jets.md) | Jets as force volumes, their timing and the jet-launch special — **moved to [host-task]()** | water game | [host game] | WT-050, WT-086 |
-| [WT-052](tasks/WT-052-skip-and-skim.md) | Skip and skim — **moved to [host-task]()** | water game | [host game] | WT-050, WT-084 |
-| [WT-053](tasks/WT-053-splash-event.md) | The splash event, the big splash and soft landings — **moved to [host-task]()** | water game | [host game] | WT-050, WT-085 |
-| [WT-054](tasks/WT-054-baked-spills.md) | Baked spills in the simulation: swept away and carried — **moved to [host-task]()** | water game | [host game] | WT-050, WT-040, WT-087 |
-| [WT-055](tasks/WT-055-valves-and-spot-state.md) | Valves, drains and the water state of a spot — **moved to [host-task]()** | water game | [host game] | WT-050, WT-080, WT-087 |
-| [WT-056](tasks/WT-056-golden-replays-epoch.md) | Golden replays and the leaderboard epoch for water — **moved to [host-task]()** | water game | [host game] | WT-051, WT-052, WT-053, WT-054, WT-055 |
-| [WT-057](tasks/WT-057-flood-channel.md) | The flood channel — **moved to [host-task]()** | water game | [host game] | WT-050, WT-041, WT-055 |
-| [WT-058](tasks/WT-058-fountain-jets.md) | The plaza fountain with timed jets — **moved to [host-task]()** | water game | [host game] | WT-051, WT-043 |
-| [WT-059](tasks/WT-059-breakable-hydrants.md) | Breakable hydrants — **moved to [host-task]()** | water game | [host game] | WT-051, WT-039, WT-043 |
-| [WT-060](tasks/WT-060-water-tower-spill.md) | The water tower spill — **moved to [host-task]()** | water game | [host game] | WT-054, WT-040 |
-| [WT-061](tasks/WT-061-water-moments.md) | Water moments: the slow-motion splash beat, sound and camera — **moved to [host-task]()** | water game | [host game] | WT-053, WT-043 |
-| [WT-062](tasks/WT-062-blood-in-the-game.md) | Blood in the game: bleed events, settings and the ratings check — **moved to [host-task]()** | water game | [host game] | WT-045, WT-049 |
-| [WT-063](tasks/WT-063-wet-ground-field.md) | Wet ground in the field: wet memory, trails and weather sources | stage 2 | godot-rheo | WT-037, WT-038, WT-010, WT-014, WT-092 |
-| [WT-064](tasks/WT-064-wet-ground-game.md) | Wet ground in the game: grip sources, puddle drag and wet bodies | game | [host game] | WT-023, WT-050, WT-063 |
-| [WT-065](tasks/WT-065-baked-fluid-sky.md) | Baked fluid sky: offline cloud simulation and loops | stage 1 | godot-rheo | WT-005, WT-031, WT-078, WT-092 |
-| [WT-066](tasks/WT-066-gas-containers.md) | Gas containers in the field core | gas | godot-rheo | WT-035, WT-036, WT-078, WT-092 |
-| [WT-067](tasks/WT-067-gas-renderer.md) | Smoke and steam renderer | gas | godot-rheo | WT-066, WT-092 |
-| [WT-068](tasks/WT-068-gas-presets-and-loops.md) | Gas presets: steam, dust, smoke, and baked loops | gas | godot-rheo | WT-067, WT-040, WT-092 |
-| [WT-069](tasks/WT-069-gas-into-the-game.md) | Gas in the game: vents, crash dust and smoke — **moved to [host-task]()** | gas game | [host game] | WT-049, WT-068 |
-| [WT-070](tasks/WT-070-steam-vents.md) | Timed steam vents in the simulation — **moved to [host-task]()** | gas game | [host game] | WT-051, WT-069, WT-086 |
-| [WT-071](tasks/WT-071-flames-and-sparks.md) | Flames and sparks | fire | godot-rheo | WT-068, WT-065, WT-086, WT-092 |
-| [WT-072](tasks/WT-072-fire-spread.md) | Fire spread in the simulation — **moved to [host-task]()** | fire game | [host game] | WT-050, WT-055, WT-056, WT-065, WT-070, WT-080, WT-088 |
-| [WT-073](tasks/WT-073-burn-injury.md) | The burn injury and its score — **moved to [host-task]()** | fire game | [host game] | WT-072, WT-088 |
-| [WT-074](tasks/WT-074-water-against-fire.md) | Water against fire — **moved to [host-task]()** | fire game | [host game] | WT-051, WT-054, WT-072, WT-088 |
-| [WT-075](tasks/WT-075-fire-content.md) | Fire in the world: set pieces, crash fires, the burning ragdoll, the setting — **moved to [host-task]()** | fire game | [host game] | WT-069, WT-071, WT-072, WT-073 |
-| [WT-076](tasks/WT-076-fire-golden-replays-epoch.md) | Golden replays and the leaderboard epoch for fire — **moved to [host-task]()** | fire game | [host game] | WT-073, WT-074, WT-075 |
-| [WT-077](tasks/WT-077-data-container-format.md) | Data container format: .ovcd readers, writers and checks | water | godot-rheo | WT-002 |
-| [WT-078](tasks/WT-078-gpu-driver-and-kernels.md) | GPU frame driver, kernel library, format probe and view slots | water | godot-rheo | WT-031, WT-079 |
-| [WT-079](tasks/WT-079-gpu-test-bench.md) | GPU test bench and the evidence protocol | stage 1 | godot-rheo | WT-001 |
-| [WT-080](tasks/WT-080-spot-environment-state.md) | Spot environment state: one SPOT file, the loader and the replay header — **moved to [host-task]()** | water game | [host game] | WT-077, WT-084 |
-| [WT-081](tasks/WT-081-cloud-cost-probe.md) | Cloud cost probe: a bare ray-march measured before WT-005 | stage 1 | godot-rheo | WT-001 |
-| [WT-082](tasks/WT-082-gpu-floaters.md) | GPU floaters: things that float and drift with the field | water | godot-rheo | WT-078, WT-035, WT-038, WT-092 |
-| [WT-083](tasks/WT-083-cosmetic-event-track.md) | Cosmetic event track in replays and the event bridge — **moved to [host-task]()** | water game | [host game] | WT-036 |
-| [WT-084](tasks/WT-084-physics-adapter-and-extension-api.md) | Physics adapter and extension API: plug and play on any physics server | water | godot-rheo | WT-090, WT-077, WT-092 |
-| [WT-085](tasks/WT-085-water-volume-rules.md) | Water volume rules: buoyancy, drag, depth, currents and surface crossings | water | godot-rheo | WT-084, WT-089, WT-092 |
-| [WT-086](tasks/WT-086-force-cone-rules.md) | Force cone rules: jets and vents | water | godot-rheo | WT-084, WT-092 |
-| [WT-087](tasks/WT-087-spill-and-valve-rules.md) | Spill and valve rules: baked spills that carry bodies, valves that change levels | water | godot-rheo | WT-084, WT-085, WT-034, WT-092 |
-| [WT-088](tasks/WT-088-fire-rules.md) | Fire rules: spread, burn-out, exposure and putting fire out | fire | godot-rheo | WT-084, WT-085, WT-086, WT-087, WT-092 |
-| [WT-089](tasks/WT-089-rules-cost-probe.md) | Cost probe: the native module at the caps | water | godot-rheo | WT-090 |
-| [WT-090](tasks/WT-090-native-module-skeleton.md) | Native workspace: gdext build, determinism lints and CI on three platforms | water | godot-rheo | WT-001 |
-| [WT-091](tasks/WT-091-overcast-native-in-the-game.md) | Build Rheo's native module in the game — **moved to [host-task]()** | water game | [host game] | WT-090, WT-009 |
-| [WT-092](tasks/WT-092-examples-project.md) | The examples project: numbering, docs pages and test hooks | stage 1 | godot-rheo | WT-001, WT-079 |
-| [WT-093](tasks/WT-093-open-water.md) | Open water: lakes, sea and shore, rivers along curves, swamps | water | godot-rheo | WT-037, WT-041, WT-043, WT-082 |
-| [WT-094](tasks/WT-094-snow-and-sand.md) | Snow and sand: tracks, dents and kicked-up powder and dust | stage 2 | godot-rheo | WT-014, WT-036, WT-063 |
-| [WT-095](tasks/WT-095-thick-liquids.md) | Thick liquids: mud and lava | water | godot-rheo | WT-045, WT-039 |
-| [WT-096](tasks/WT-096-ground-mist.md) | Ground mist: a flat mist layer that bodies stir and part | gas | godot-rheo | WT-035, WT-066, WT-067 |
-| [WT-097](tasks/WT-097-ci-overhaul.md) | CI overhaul: split workflows, shared caches, an OS choice and a release dry run | water | godot-rheo | WT-090, WT-079, WT-092 |
+| [WT-001](tasks/done/WT-001-repository-and-skeleton.md) | Repository and plugin skeleton | stage 1 | rheo | — |
+| [WT-002](tasks/done/WT-002-deterministic-core.md) | Deterministic core: clock, state, presets, timeline | stage 1 | rheo | WT-001 |
+| [WT-003](tasks/done/WT-003-determinism-tests.md) | Determinism test suite on every platform | stage 1 | rheo | WT-002 |
+| [WT-004](tasks/WT-004-time-of-day-and-sky.md) | Time of day, sun, moon, stars and sky looks | stage 1 | rheo | WT-002, WT-092 |
+| [WT-005](tasks/WT-005-volumetric-clouds.md) | Ray-marched volumetric clouds from one cloud map | stage 1 | rheo | WT-002, WT-004, WT-081, WT-092 |
+| [WT-006](tasks/WT-006-cloud-shadows-and-fog.md) | Cloud shadows and base fog | stage 1 | rheo | WT-005, WT-092 |
+| [WT-007](tasks/WT-007-quality-tiers.md) | Quality tiers and a cost read-out | stage 1 | rheo | WT-005, WT-006 |
+| [WT-008](tasks/WT-008-editor-preview-and-debug.md) | Editor preview, debug panel and developer controls | stage 1 | rheo | WT-004, WT-005 |
+| [WT-010](tasks/done/WT-010-weather-schedule.md) | Weather schedule, forecast and surface state | stage 2 | rheo | WT-002 |
+| [WT-011](tasks/WT-011-weather-types.md) | The first set of weather types | stage 2 | rheo | WT-010, WT-005, WT-006, WT-092 |
+| [WT-012](tasks/WT-012-cover.md) | Cover: baked map, volumes and live capture | stage 2 | rheo | WT-001, WT-092 |
+| [WT-013](tasks/WT-013-wet-surface-spike.md) | Spike: wet surfaces as a screen-space pass | stage 2 | rheo | WT-012 |
+| [WT-014](tasks/WT-014-wet-and-snowy-surfaces.md) | Wet and snowy surfaces, puddles and ripples | stage 2 | rheo | WT-013, WT-010, WT-092 |
+| [WT-015](tasks/WT-015-precipitation.md) | Rain and snow in the air | stage 2 | rheo | WT-012, WT-010, WT-092 |
+| [WT-016](tasks/WT-016-wind.md) | Wind: gusts, local zones and sway | stage 2 | rheo | WT-005, WT-010, WT-092 |
+| [WT-017](tasks/WT-017-lightning-visuals.md) | Lightning visuals, thunder and the flash limiter | stage 2 | rheo | WT-005, WT-010, WT-092 |
+| [WT-018](tasks/WT-018-weather-fog-and-inside-look.md) | Weather fog, local fog volumes and the inside look | stage 2 | rheo | WT-006, WT-012, WT-092 |
+| [WT-019](tasks/WT-019-audio-values.md) | Audio values, events and a default player | stage 2 | rheo | WT-010, WT-012, WT-092 |
+| [WT-020](tasks/WT-020-settings-and-mapping.md) | Settings levels and the no-code mapping table | stage 2 | rheo | WT-010 |
+| [WT-021](tasks/WT-021-physics-spike.md) | Spike: how much wind and how little grip | game | host game | — |
+| [WT-022](tasks/WT-022-simulation-adapter.md) | Simulation adapter, spot conditions and replay data | game | host game | WT-010, WT-012 |
+| [WT-023](tasks/WT-023-grip-and-ice.md) | Wet grip, puddle slide, dry spots and frost | game | host game | WT-021, WT-022 |
+| [WT-024](tasks/WT-024-wind-forces.md) | Wind forces on ragdolls, air time and light props | game | host game | WT-021, WT-022 |
+| [WT-025](tasks/WT-025-lightning-strikes.md) | Lightning strikes as a scored event | game | host game | WT-022, WT-017 |
+| [WT-026](tasks/WT-026-world-hazards.md) | World hazards from weather | game | host game | WT-023, WT-024 |
+| [WT-027](tasks/WT-027-pedestrians-and-traffic.md) | Pedestrians and traffic react | game | host game | WT-022 |
+| [WT-028](tasks/WT-028-skater-and-set-dressing.md) | The skater and the set dressing react | game | host game | WT-014, WT-016 |
+| [WT-029](tasks/WT-029-phone-clips-and-score.md) | Forecast app, storm announcements, clips and guiding wind | game | host game | WT-022 |
+| [WT-030](tasks/WT-030-options-and-accessibility.md) | Weather options and accessibility | game | host game | WT-015, WT-017 |
+| [WT-031](tasks/done/WT-031-spike-shared-field.md) | Spike: the shared field on Metal and the Deck profile | water | rheo | WT-001, WT-079 |
+| [WT-032](tasks/WT-032-spike-water-look.md) | Spike: the water look | water | rheo | WT-031 |
+| [WT-034](tasks/WT-034-spike-bake-round-trip.md) | Spike: bake round trip from the field to the simulation | water | rheo | WT-031 |
+| [WT-035](tasks/WT-035-field-core.md) | Field core: textures, follow window, containers, time and tiers | water | rheo | WT-001, WT-031, WT-078 |
+| [WT-036](tasks/WT-036-field-inputs.md) | Field inputs: disturbers, sources and the event intake | water | rheo | WT-035, WT-092 |
+| [WT-037](tasks/WT-037-solver-layers.md) | Solver layers: ripples, velocity, foam and flow detail | water | rheo | WT-035, WT-036, WT-078, WT-092 |
+| [WT-038](tasks/WT-038-ground-map.md) | Ground map: baked height and obstacles per chunk | water | rheo | WT-001, WT-077 |
+| [WT-039](tasks/WT-039-flood-patches.md) | Flood patches: shallow water, emitters, drains and spray | water | rheo | WT-037, WT-038, WT-078, WT-092 |
+| [WT-040](tasks/WT-040-bake-tools.md) | Bake tools: spill bake, simulation data, sequence player, loop baker | water | rheo | WT-039, WT-034, WT-077, WT-092 |
+| [WT-041](tasks/WT-041-water-surface.md) | Water surface shader and body presets | water | rheo | WT-032, WT-037, WT-092 |
+| [WT-042](tasks/WT-042-underwater-view.md) | Underwater view, waterline and the stencil plan | water | rheo | WT-041, WT-092 |
+| [WT-043](tasks/WT-043-splashes-wakes-jets.md) | Splash kit, wakes and jets | water | rheo | WT-037, WT-041, WT-092 |
+| [WT-044](tasks/WT-044-street-readers.md) | Street readers: litter, plants, banners and mist | water | rheo | WT-037, WT-092 |
+| [WT-045](tasks/WT-045-blood-and-stains.md) | Blood and stains | water | rheo | WT-037, WT-092 |
+| [WT-046](tasks/WT-046-authoring-nodes.md) | Authoring nodes, presets and the editor preview | water | rheo | WT-035, WT-092 |
+| [WT-047](tasks/WT-047-debug-budget-tests.md) | Debug views, budget view, benchmark and format test | water | rheo | WT-037, WT-079, WT-092 |
+| [WT-048](tasks/WT-048-gallery-docs-names.md) | Gallery scene, docs, frozen names and the skill text | water | rheo | WT-041, WT-043, WT-045 |
+| [WT-063](tasks/WT-063-wet-ground-field.md) | Wet ground in the field: wet memory, trails and weather sources | stage 2 | rheo | WT-037, WT-038, WT-010, WT-014, WT-092 |
+| [WT-064](tasks/WT-064-wet-ground-game.md) | Wet ground in the game: grip sources, puddle drag and wet bodies | game | host game | WT-023, WT-063 |
+| [WT-065](tasks/WT-065-baked-fluid-sky.md) | Baked fluid sky: offline cloud simulation and loops | stage 1 | rheo | WT-005, WT-031, WT-078, WT-092 |
+| [WT-066](tasks/WT-066-gas-containers.md) | Gas containers in the field core | gas | rheo | WT-035, WT-036, WT-078, WT-092 |
+| [WT-067](tasks/WT-067-gas-renderer.md) | Smoke and steam renderer | gas | rheo | WT-066, WT-092 |
+| [WT-068](tasks/WT-068-gas-presets-and-loops.md) | Gas presets: steam, dust, smoke, and baked loops | gas | rheo | WT-067, WT-040, WT-092 |
+| [WT-071](tasks/WT-071-flames-and-sparks.md) | Flames and sparks | fire | rheo | WT-068, WT-065, WT-086, WT-092 |
+| [WT-077](tasks/done/WT-077-data-container-format.md) | Data container format: .ovcd readers, writers and checks | water | rheo | WT-002 |
+| [WT-078](tasks/done/WT-078-gpu-driver-and-kernels.md) | GPU frame driver, kernel library, format probe and view slots | water | rheo | WT-031, WT-079 |
+| [WT-079](tasks/done/WT-079-gpu-test-bench.md) | GPU test bench and the evidence protocol | stage 1 | rheo | WT-001 |
+| [WT-081](tasks/done/WT-081-cloud-cost-probe.md) | Cloud cost probe: a bare ray-march measured before WT-005 | stage 1 | rheo | WT-001 |
+| [WT-082](tasks/WT-082-gpu-floaters.md) | GPU floaters: things that float and drift with the field | water | rheo | WT-078, WT-035, WT-038, WT-092 |
+| [WT-084](tasks/done/WT-084-physics-adapter-and-extension-api.md) | Physics adapter and extension API: plug and play on any physics server | water | rheo | WT-090, WT-077, WT-092 |
+| [WT-085](tasks/WT-085-water-volume-rules.md) | Water volume rules: buoyancy, drag, depth, currents and surface crossings | water | rheo | WT-084, WT-089, WT-092 |
+| [WT-086](tasks/WT-086-force-cone-rules.md) | Force cone rules: jets and vents | water | rheo | WT-084, WT-092 |
+| [WT-087](tasks/WT-087-spill-and-valve-rules.md) | Spill and valve rules: baked spills that carry bodies, valves that change levels | water | rheo | WT-084, WT-085, WT-034, WT-092 |
+| [WT-088](tasks/WT-088-fire-rules.md) | Fire rules: spread, burn-out, exposure and putting fire out | fire | rheo | WT-084, WT-085, WT-086, WT-087, WT-092 |
+| [WT-089](tasks/WT-089-rules-cost-probe.md) | Cost probe: the native module at the caps | water | rheo | WT-090 |
+| [WT-090](tasks/done/WT-090-native-module-skeleton.md) | Native workspace: gdext build, determinism lints and CI on three platforms | water | rheo | WT-001 |
+| [WT-092](tasks/done/WT-092-examples-project.md) | The examples project: numbering, docs pages and test hooks | stage 1 | rheo | WT-001, WT-079 |
+| [WT-093](tasks/WT-093-open-water.md) | Open water: lakes, sea and shore, rivers along curves, swamps | water | rheo | WT-037, WT-041, WT-043, WT-082 |
+| [WT-094](tasks/WT-094-snow-and-sand.md) | Snow and sand: tracks, dents and kicked-up powder and dust | stage 2 | rheo | WT-014, WT-036, WT-063 |
+| [WT-095](tasks/WT-095-thick-liquids.md) | Thick liquids: mud and lava | water | rheo | WT-045, WT-039 |
+| [WT-096](tasks/WT-096-ground-mist.md) | Ground mist: a flat mist layer that bodies stir and part | gas | rheo | WT-035, WT-066, WT-067 |
+| [WT-097](tasks/done/WT-097-ci-overhaul.md) | CI overhaul: split workflows, shared caches, an OS choice and a release dry run | water | rheo | WT-090, WT-079, WT-092 |
 
-**Order for stage 1:** WT-001, then WT-002 with the cloud cost probe WT-081 and the GPU test bench WT-079 beside it, then WT-003 and WT-004 side by side, WT-005 (starting from WT-081's numbers), WT-006, WT-007 and WT-008, then WT-009, which unblocks host-task. WT-065 (the baked fluid sky, FQ-04) lands after that: it swaps the cloud map source of WT-005 and waits for the spike WT-031 and the kernel library WT-078, so host-task does not wait for it. It is still needed for v1.
+**Order for stage 1:** WT-001, then WT-002 with the cloud cost probe WT-081 and the GPU test bench WT-079 beside it, then WT-003 and WT-004 side by side, WT-005 (starting from WT-081's numbers), WT-006, WT-007 and WT-008. WT-065 (the baked fluid sky, FQ-04) lands after that: it swaps the cloud map source of WT-005 and waits for the spike WT-031 and the kernel library WT-078. It is still needed for v1.
 
-**Order for water:** the GPU test bench WT-079, then the spikes: WT-031, then WT-032 and WT-034; WT-033 runs on its own in the game repo. Then the frame driver and kernels (WT-078), and the data container WT-077 beside it. Then the field (WT-035, WT-036, WT-037) with the ground map (WT-038) beside it, flood patches and baking (WT-039, WT-040), the readers and tools (WT-041 to WT-048), and WT-049 brings it into the game. The plugin's environment physics comes next: the native module skeleton WT-090, its cost probe WT-089, the adapter WT-084, then the rules WT-085, WT-086 and WT-087; WT-091 builds the module in the game. The simulation tasks WT-050 to WT-056 use those rules and start after WT-033, WT-034 and WT-077, with the spot state WT-080 before WT-055; WT-082 (floaters) and WT-083 (the cosmetic event track) follow the field; the world tasks WT-057 to WT-062 follow them. WT-063 and WT-064 wait for stage 2.
+**Order for water:** the GPU test bench WT-079, then the spikes: WT-031, then WT-032 and WT-034. Then the frame driver and kernels (WT-078), and the data container WT-077 beside it. Then the field (WT-035, WT-036, WT-037) with the ground map (WT-038) beside it, flood patches and baking (WT-039, WT-040), and the readers and tools (WT-041 to WT-048). The plugin's environment physics comes next: the native module skeleton WT-090, its cost probe WT-089, the adapter WT-084, then the rules WT-085, WT-086 and WT-087; WT-082 (floaters) follows the field. WT-063 and WT-064 wait for stage 2.
 
 **Order for gas and the sky:** WT-031 now measures gas too. WT-065 (baked sky) follows WT-005, WT-031 and WT-078. Gas runs WT-066 (on WT-078), WT-067, WT-068, then WT-069 and WT-070 in the game.
 

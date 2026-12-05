@@ -3,7 +3,7 @@ id: WT-093
 title: "Open water: lakes, sea and shore, rivers along curves, swamps"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-041, WT-043, WT-082]
 ideas: [TQI-036]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-036]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-037, WT-041, WT-043, WT-082 | TQI-036 |
+| water | rheo | WT-037, WT-041, WT-043, WT-082 | TQI-036 |
 
 ## Goal
 

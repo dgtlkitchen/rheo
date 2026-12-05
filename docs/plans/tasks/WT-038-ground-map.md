@@ -3,7 +3,7 @@ id: WT-038
 title: "Ground map: baked height and obstacles per chunk"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-001, WT-077]
 ideas: [AQI-014, TQI-023]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-014, TQI-023]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-001, WT-077 | AQI-014, TQI-023 |
+| water | rheo | WT-001, WT-077 | AQI-014, TQI-023 |
 
 ## Goal
 

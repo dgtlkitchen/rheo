@@ -3,7 +3,7 @@ id: WT-085
 title: "Water volume rules: buoyancy, drag, depth, currents and surface crossings"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-084, WT-089, WT-092]
 ideas: [TQI-025, TQI-029]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-025, TQI-029]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-084, WT-089, WT-092 | TQI-025, TQI-029 |
+| water | rheo | WT-084, WT-089, WT-092 | TQI-025, TQI-029 |
 
 ## Goal
 
@@ -35,7 +35,7 @@ Build the generic water rules every game can use (TQ-11): bodies float, drag and
 
 ## Notes
 
-- Replaces the buoyancy that host-task plans in `native/host/` (a pending revision, WT-050).
+- Replaces the buoyancy a host game would otherwise write in its own native code.
 
 ## Log
 

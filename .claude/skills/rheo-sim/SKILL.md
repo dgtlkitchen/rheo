@@ -60,7 +60,7 @@ Same inputs, same outputs, on every platform, forever. Spec §3 (integer rules),
 
 A changed golden vector or snapshot is a **behaviour change**:
 - say so in the task Log;
-- a rule change that alters results needs the game's replay epoch (host-task, host-task).
+- a rule change that alters results needs a new replay epoch in the host game.
 
 ## Commands
 

@@ -17,12 +17,12 @@ Sources and status values as in [ideas 08](08_water_field_core.md).
 | AQI-209 | **Reflections without screen-space reflections:** the block's reflection probe and the sky (WI-226). One hero surface (the fountain plaza or a big puddle) may get a planar reflection on High and Ultra | WI-226, R10 §10 | accepted (AQ-25): probes and sky. The planar reflection is later (AQ-26) |
 | AQI-210 | Caustics: from the container's normals on a pool floor; a cheap moving texture under the harbour and canal | R10#16 | accepted (AQ-26) |
 | AQI-211 | **Waterline and underwater.** The camera can dip under in the harbour or a pool. A compositor effect draws the waterline from the list of analytic planes and the depth buffer, with a tint, fog and a soft distortion below | R09#14 | accepted (AQ-24) |
-| AQI-212 | **A stencil plan.** The X-ray owns `ref = 1` (render §4.2). Water gets its own bits, and uses them only to hide water inside closed things such as a hull or a barrel | R09 §B, render §4.2 | accepted (AQ-31) |
+| AQI-212 | **A stencil plan.** The X-ray owns `ref = 1`. Water gets its own bits, and uses them only to hide water inside closed things such as a hull or a barrel | R09 §B | accepted (AQ-31) |
 | AQI-213 | Edges: foam by depth where water meets a wall, and a dark wet band above the waterline on quays and pool walls | R10 §10 | accepted (AQ-25) |
-| AQI-214 | Liquid in props: a cheap wobble for water-filled barriers and tanks, so they slosh when hit and spill when they break | R07 small liquids, world §4 | accepted (AQ-26) |
+| AQI-214 | Liquid in props: a cheap wobble for water-filled barriers and tanks, so they slosh when hit and spill when they break | R07 small liquids | accepted (AQ-26) |
 | AQI-215 | Dry lines: ground that is skated often dries first, shade dries last. Looks only | R10#12, WI-220 | accepted-later (AQ-26) |
 | AQI-216 | **An advected foam layer** in the field: made where the flow is fast or a body hits, carried by the velocity, fading at a set rate | R08#9, R07#4 | accepted (AQ-25) |
-| AQI-217 | The X-ray grade and water: during the desaturated X-ray moment water keeps its shape cues (foam, highlight) and loses colour with the world | render §4 | accepted (AQ-31) |
+| AQI-217 | The X-ray grade and water: during the desaturated X-ray moment water keeps its shape cues (foam, highlight) and loses colour with the world | host rendering rules | accepted (AQ-31) |
 | AQI-218 | **A flood channel down to the harbour.** A concrete channel through the district: dry banks to skate and a stream in the middle that carries a ragdoll downhill (AQI-103, AQI-104). A new world feature | round 6, AQ-01 | accepted (AQ-22) |
 | AQI-219 | Hilltop backyard pools in Z1: one full (splash target, soft landing), one drained (a bowl) | round 6 | accepted-later (AQ-22) |
 | AQI-220 | A downtown rooftop pool in Z2, reached by a roof gap | round 6 | accepted-later (AQ-22) |

@@ -8,7 +8,7 @@ A study of how Unreal Engine 5 renders volumetric clouds. It was made on 2026-12
 
 ## Sources and method
 
-- **Source read.** The Unreal Engine `release` branch from the user's licensed GitHub access, version 5.8.4. A shallow, sparse clone at `UnrealEngine`, outside both repositories, holds only the cloud files (Provenance, at the end). Nothing in it was compiled or run. No Unreal editor was opened.
+- **Source read.** The Unreal Engine `release` branch from the user's licensed GitHub access, version 5.8.4. A shallow, sparse clone outside this repository, holds only the cloud files (Provenance, at the end). Nothing in it was compiled or run. No Unreal editor was opened.
 - **Public material.** Epic's Volumetric Cloud documentation, Hillaire's SIGGRAPH 2016 and 2020 course talks, Schneider's Nubis talks (2015, 2017, 2022, 2023), and later public work. These were read through a fetch agent that summarises (section 6). With the user's approval, the Nubis 2017, 2022 and 2023 decks and the Frostbite 2016 course notes were then downloaded outside both repositories and read in full, as extracted text, by two reading agents. The Red Dead Redemption 2 deck was downloaded after a second approval and read in full by this session. Re-check a number at its source before a design depends on it.
 - **What this note holds.** Ideas only: what is computed, at which resolution, in which pass, why, and roughly what it costs. It holds no code, no pseudo-code taken from the source, no shader text, no constants or tuned defaults, no console-variable names, and no function, type or file-internal names. Where Unreal offers numbered modes, they are described by what they do, not by number. Where an idea is also public, the public source is cited.
 - **Evidence tags.**
@@ -587,7 +587,7 @@ Two points from these sources disagree with Unreal's defaults, and Rheo should n
 
 ## Clean room
 
-- **Who read what.** This session read Unreal's source and wrote this note. The WT-081 and WT-005 implementers read this note and public material only. They never open `UnrealEngine`, which shares this machine, and they never ask the reader session to quote code.
+- **Who read what.** This session read Unreal's source and wrote this note. The WT-081 and WT-005 implementers read this note and public material only. They never open that clone and they never ask the reader session to quote code.
 - **What this note holds.** Concepts in our words. It holds no Unreal code, shader text, pseudo-code from source, constants, tuned defaults, console-variable names, or function, type or mode identifiers.
   - The numbers in it are Rheo's own targets (TQ-02), the task's resolutions and our arithmetic on them, published timings from talks, and dates.
   - Where an idea is public, the public source is cited.

@@ -3,7 +3,7 @@ id: WT-067
 title: "Smoke and steam renderer"
 status: todo
 stage: gas
-where: godot-rheo
+where: rheo
 depends_on: [WT-066, WT-092]
 ideas: [FQI-002]
 ---
@@ -12,7 +12,7 @@ ideas: [FQI-002]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| gas | godot-rheo | WT-066, WT-092 | FQI-002 |
+| gas | rheo | WT-066, WT-092 | FQI-002 |
 
 ## Goal
 

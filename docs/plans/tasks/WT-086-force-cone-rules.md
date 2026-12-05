@@ -3,7 +3,7 @@ id: WT-086
 title: "Force cone rules: jets and vents"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-084, WT-092]
 ideas: [TQI-025, TQI-029]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-025, TQI-029]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-084, WT-092 | TQI-025, TQI-029 |
+| water | rheo | WT-084, WT-092 | TQI-025, TQI-029 |
 
 ## Goal
 

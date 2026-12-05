@@ -323,6 +323,7 @@ godot-rheo/
 │       ├── catalogue.rs            the examples catalogue and its files (WT-092)
 │       ├── check.rs
 │       ├── check/modules.rs  names.rs  references.rs  file_size.rs  rust_text.rs  crates.rs  examples.rs
+│       ├── check/paths.rs              no home-folder paths, no links out of the repository (RQ-85)
 │       ├── check/kernels.rs            every compute kernel's include stamp; `check stamp-kernels` rewrites them (WT-078)
 │       ├── generate.rs             (`gen` is reserved in edition 2024)
 │       └── generate/noise.rs  audio.rs  trig_table.rs  checker.rs
@@ -398,6 +399,7 @@ godot-rheo/
 │   ├── examples/EX-101.md  EX-102.md  EX-1005.md
 │   ├── interviews/                 20 to 24
 │   └── plans/                      plan, spec, tasks, research, ideas, this file
+│       tasks/done/WT-*.md          the tasks with status done
 │       research/15_unreal_sky_light_fog.md   clean-room study of Unreal's sky atmosphere, sky light and height fog (TQ-32), for WT-004
 │
 └── references/                     git-ignored, .gdignore (never committed)

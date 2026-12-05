@@ -3,7 +3,7 @@ id: WT-041
 title: "Water surface shader and body presets"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-032, WT-037, WT-092]
 ideas: [AQI-201, AQI-202, AQI-203, AQI-204, AQI-205, AQI-206, AQI-209, AQI-210, AQI-213, AQI-214]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-201, AQI-202, AQI-203, AQI-204, AQI-205, AQI-206, AQI-209, AQI-210, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-032, WT-037, WT-092 | AQI-201, AQI-202, AQI-203, AQI-204, AQI-205, AQI-206, AQI-209, AQI-210, AQI-213, AQI-214 |
+| water | rheo | WT-032, WT-037, WT-092 | AQI-201, AQI-202, AQI-203, AQI-204, AQI-205, AQI-206, AQI-209, AQI-210, AQI-213, AQI-214 |
 
 ## Goal
 
@@ -24,7 +24,7 @@ Draw every body of water with one shader, stylized with real depth.
 - [ ] Presets: harbour (waves as a pure function of the time value, small near quays), channel (a flow map, with the flow around piers baked once), fountain basin and pool (containers whose walls reflect ripples), and liquid in a prop (a wobble for barriers and tanks).
 - [ ] Caustics from a container's own normals on its floor; a cheap moving texture under the harbour and the channel.
 - [ ] Edges: foam by depth where water meets a wall, and a dark wet band above the waterline.
-- [ ] All motion comes from the plugin's time input, never from `TIME` (render §2).
+- [ ] All motion comes from the plugin's time input, never from `TIME`.
 
 ## Done when
 

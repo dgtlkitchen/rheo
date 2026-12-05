@@ -3,7 +3,7 @@ id: WT-025
 title: "Lightning strikes as a scored event"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-022, WT-017]
 ideas: [WI-406, WI-407, WI-408, WI-409]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-406, WI-407, WI-408, WI-409]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-022, WT-017 | WI-406, WI-407, WI-408, WI-409 |
+| game | host game | WT-022, WT-017 | WI-406, WI-407, WI-408, WI-409 |
 
 ## Goal
 

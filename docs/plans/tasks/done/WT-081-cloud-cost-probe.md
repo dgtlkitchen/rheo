@@ -3,7 +3,7 @@ id: WT-081
 title: "Cloud cost probe: a bare ray-march measured before WT-005"
 status: done
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-001]
 ideas: [TQI-019, TQI-012]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-019, TQI-012]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-001 | TQI-019, TQI-012 |
+| stage 1 | rheo | WT-001 | TQI-019, TQI-012 |
 
 ## Goal
 

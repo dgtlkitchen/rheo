@@ -31,4 +31,4 @@ Status: `new` · `accepted` · `accepted-later` · `discarded` · `merged`.
 | WI-023 | **The seed and the date come from the player's own UTC clock** and a seed in the build, so it works offline. A server "weather of the day" is not needed, because free skating is never ranked | R04#2, R04 §9 q3 | accepted → WT-002 |
 | WI-024 | No save data for weather: it is recomputed from the clock | R02#40 | accepted → WT-002 |
 | WI-025 | Every module must handle a time jump (replay seek, spot start) and land on the right values | R02#41 | accepted → WT-002 |
-| WI-026 | **The core speaks integers.** State values are quantised (for example 0 to 255, wind as a small integer vector) and the generator uses seeded PCG streams and integer maths only, so the result is the same on every platform (physics §6) | WX-10, physics §6 | accepted → WT-002 |
+| WI-026 | **The core speaks integers.** State values are quantised (for example 0 to 255, wind as a small integer vector) and the generator uses seeded PCG streams and integer maths only, so the result is the same on every platform  | WX-10 | accepted → WT-002 |

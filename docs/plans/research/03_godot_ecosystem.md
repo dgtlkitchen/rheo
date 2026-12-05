@@ -5,7 +5,7 @@
   - The earlier survey (`docs/plans/plugins/sky-weather/README.md`) was read first. This file does not repeat it.
   - Web pages were read through a fetch tool that returns a summary of each page. So details from web pages passed through a summariser. Nobody looked at screenshots or videos. Nothing here judges looks.
   - GitHub pages did not show commit dates. "Last update" is given only where a store or shader page showed a date.
-  - **The folder `godot` is not an engine checkout.** It holds other Godot projects. It was not used.
+  - **One local folder that looked like an engine checkout was not one.** It holds other Godot projects. It was not used.
   - Engine API facts were checked against the API dumps that ship with godot-cpp in this repo: `native/box3d-godot/godot/godot-cpp/gdextension/extension_api.json` (header says 4.7 stable) and `extension_api-4-3.json` to `-4-6.json`. These are called "API dump" below. They give class, property, method and enum names, not behaviour.
   - Two engine source files were read from GitHub at tag `4.7-stable` (through the same fetch tool): `servers/rendering/renderer_rd/environment/sky.cpp` and `servers/rendering/renderer_rd/storage_rd/material_storage.cpp`.
   - Could not be opened: the GDExtension overview page of the 4.7 docs (404), Asset Library entry 24047 (not found). The ProjectSettings doc page was read only in part.
@@ -282,7 +282,7 @@ Sources: [class docs](https://docs.godotengine.org/en/4.7/classes/class_gpuparti
 - `FastNoiseLite` has a seed. Its docs promise nothing about equal results across platforms. ([class docs](https://docs.godotengine.org/en/4.7/classes/class_fastnoiselite.html)) Noise baked into texture files that ship with the addon removes the question.
 - `TIME` in shaders is engine time. It wraps after 3600 s by default (`rendering/limits/time/time_rollover_secs`), follows `time_scale` and ignores pause. The docs themselves point to a global uniform for a custom clock.
 - GPU maths can differ a little between vendors. For visuals that is fine. The values that feed the shaders can be exact.
-- Our own rule bans `randf`, `sin(`, `cos(` and friends under `game/sim/`. A weather plugin is presentation. If weather state ever feeds the sim, the timeline must come from the sim side.
+- Our own rule bans `randf`, `sin(`, `cos(` and friends in simulation code. A weather plugin is presentation. If weather state ever feeds the sim, the timeline must come from the sim side.
 - **Use for weather:** the plugin takes time and seed from outside and never reads a clock. Visual state is a pure function of (time, seed, timeline).
 - **Limits:** things with memory break this: wetness that builds up, puddles that fill, tracks, snow depth, GPU particles. Each needs a closed formula over the timeline, or a rebuild step on seek.
 
@@ -440,4 +440,4 @@ A plain GDScript object that holds state and has no node (a "weather state" you 
 6. Who bakes the cover height map per block, and where does it live?
 7. Which Godot version does the reusable plugin target as its minimum: 4.7, or 4.6 for a wider audience?
 8. Does the plugin support the Mobile and Compatibility renderers, or Forward+ only at first?
-9. Does the sky belong to this plugin or stay a separate choice (PLG-16), with the weather plugin only feeding it inputs as Skydome expects?
+9. Does the sky belong to this plugin or stay a separate choice, with the weather plugin only feeding it inputs as Skydome expects?

@@ -3,7 +3,7 @@ id: WT-010
 title: "Weather schedule, forecast and surface state"
 status: done
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-002]
 ideas: [WI-002, WI-004, WI-006, WI-007, WI-008, WI-009, WI-010, WI-014, WI-015, WI-017, WI-018, WI-019, WI-020, WI-414, WI-602]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-002, WI-004, WI-006, WI-007, WI-008, WI-009, WI-010, WI-014, WI-015, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-002 | WI-002, WI-004, WI-006, WI-007, WI-008, WI-009, WI-010, WI-014, WI-015, WI-017, WI-018, WI-019, WI-020, WI-414, WI-602 |
+| stage 2 | rheo | WT-002 | WI-002, WI-004, WI-006, WI-007, WI-008, WI-009, WI-010, WI-014, WI-015, WI-017, WI-018, WI-019, WI-020, WI-414, WI-602 |
 
 ## Goal
 

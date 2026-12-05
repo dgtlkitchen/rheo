@@ -20,13 +20,13 @@ Mostly plugin stage 1 (ships in v1, WX-03): time of day, sun, moon, sky, clouds,
 | WI-114 | **Lightning visuals in two kinds:** a bolt with a light pulse and thunder, and a cheap flash inside the clouds. Thunder is delayed by distance | R01#18, R01#19, R04 §4.6 | accepted → WT-017 |
 | WI-115 | **A flash limiter built into the plugin:** at most three flashes per second of real time, a size cap, and a "soft lightning" option | R04#47 | accepted → WT-017 |
 | WI-116 | Stylized light options: a lowest sun and moon angle so shadows never get too long, and stepped light colours | R02 §2.9 | accepted → WT-004 |
-| WI-117 | "Darkness" signals for the city: street lights, windows and shop fronts switch on from the light level, so a dark storm at noon lights the lamps | render §2 | accepted → WT-004 |
+| WI-117 | "Darkness" signals for the city: street lights, windows and shop fronts switch on from the light level, so a dark storm at noon lights the lamps | host rendering rules | accepted → WT-004 |
 | WI-118 | The look changes with how far inside the view is: less fog and less sky light in an arcade or a car park | R01 §2 | accepted → WT-018 |
 | WI-119 | **Clouds move through one global time value, and the plugin decides when the sky's ambient light is refreshed** (on a time budget, and when cloud cover or the sun moved enough). A sky that changes every frame re-renders its ambient light every frame | R03#15, R03#16 | accepted → WT-005 |
 | WI-120 | **A lightning flash changes only a global shader value and the environment's energy,** not a light: no shadow render, no ambient refresh | R03#24 | accepted → WT-017 |
 | WI-121 | **One "overcast" value** dims the sun, greys the ambient light, softens shadows and tints the fog together | R03#19 | accepted → WT-005 |
 | WI-122 | **The plugin never sets the tonemapper or exposure.** It offers values; the game keeps AgX | R03#38 | accepted → WT-004 |
-| WI-123 | A signal "the light changed enough" for the game's time-sliced reflection probe updates | R03#35, render §2 | accepted → WT-004 |
+| WI-123 | A signal "the light changed enough" for the game's time-sliced reflection probe updates | R03#35 | accepted → WT-004 |
 | WI-124 | Baked sky panoramas as a very cheap tier | R03#40 | discarded |
 | WI-125 | **One cloud map feeds everything:** a cloud map that is a pure function of time and seed drives the sky clouds, the cloud shadows, the fog, the rain curtains under clouds and the ambient light. This is the data design behind Red Dead Redemption 2's sky, which GTA 6 is reported to build on | R05 §2 | accepted → WT-005 |
 | WI-126 | **Hero clouds on top of the 2D layer:** a few cloud meshes or lit sprites for sunsets and storm anvils, placed from the seed | R05 §6 package B | discarded |

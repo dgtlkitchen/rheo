@@ -4,7 +4,7 @@
 //! The node reads registered bodies through `PhysicsServer3D` only (no `Area3D`, no other
 //! GDExtension, no game code), quantises them in [`quantise`] (the only float boundary), runs
 //! `rheo_sim::rules` in their fixed order, then the custom rules, and applies one impulse per
-//! body. The plugin never assumes a player, `the host world` or `the host time director`: a game hands in ids and
+//! body. The plugin never assumes a player or any host class: a game hands in ids and
 //! may drive the step itself.
 
 pub mod apply;

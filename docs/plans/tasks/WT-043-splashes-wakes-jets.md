@@ -3,7 +3,7 @@ id: WT-043
 title: "Splash kit, wakes and jets"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-041, WT-092]
 ideas: [AQI-301, AQI-302, AQI-303, AQI-305, AQI-306, AQI-316, AQI-315, AQI-323]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-301, AQI-302, AQI-303, AQI-305, AQI-306, AQI-316, AQI-315, AQI-323]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-037, WT-041, WT-092 | AQI-301, AQI-302, AQI-303, AQI-305, AQI-306, AQI-316, AQI-315, AQI-323 |
+| water | rheo | WT-037, WT-041, WT-092 | AQI-301, AQI-302, AQI-303, AQI-305, AQI-306, AQI-316, AQI-315, AQI-323 |
 
 ## Goal
 

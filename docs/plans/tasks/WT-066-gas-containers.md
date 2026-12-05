@@ -3,7 +3,7 @@ id: WT-066
 title: "Gas containers in the field core"
 status: todo
 stage: gas
-where: godot-rheo
+where: rheo
 depends_on: [WT-035, WT-036, WT-078, WT-092]
 ideas: [FQI-001, TQI-007, TQI-031, TQI-032]
 ---
@@ -12,7 +12,7 @@ ideas: [FQI-001, TQI-007, TQI-031, TQI-032]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| gas | godot-rheo | WT-035, WT-036, WT-078, WT-092 | FQI-001, TQI-007, TQI-031, TQI-032 |
+| gas | rheo | WT-035, WT-036, WT-078, WT-092 | FQI-001, TQI-007, TQI-031, TQI-032 |
 
 ## Goal
 

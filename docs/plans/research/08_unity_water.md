@@ -115,7 +115,7 @@ Survey date: 2026-12-02. Claims are marked (verified: URL) when read on a fetche
 ### Fluvio and others
 - Fluvio: very old SPH asset thread; no recent status found (verified: only a forum thread was in search results).
 - Ethereal Fluids: raymarched volumetric fluid VFX, EUR 18.40, 1.0.1 on 2026-11-05, Unity 6000.3 (verified: https://assetstore.unity.com/packages/vfx/shaders/ethereal-fluids-real-time-3d-gpu-fluid-vfx-401970; technique inferred from keywords only).
-- Box3D Unity integration (relevant: same physics engine family as ours): `Box3DWater` is a GPU position-based fluid with colliders mirrored to the GPU, sphere-impostor rendering into depth/thickness/foam buffers, bilateral blur, Beer-Lambert absorption, impulse coupling to dynamic bodies, with a budget of 128 dynamic bodies and 256 shapes, independent bodies not interacting (verified: https://raw.githubusercontent.com/Suvitruf/box3d-unity/dev/Documentation~/water.md). This is a third-party Unity wrapper; whether it matches our native `host` is unknown.
+- Box3D Unity integration (relevant: same physics engine family as ours): `Box3DWater` is a GPU position-based fluid with colliders mirrored to the GPU, sphere-impostor rendering into depth/thickness/foam buffers, bilateral blur, Beer-Lambert absorption, impulse coupling to dynamic bodies, with a budget of 128 dynamic bodies and 256 shapes, independent bodies not interacting (verified: https://raw.githubusercontent.com/Suvitruf/box3d-unity/dev/Documentation~/water.md). This is a third-party Unity wrapper; whether it matches a host's native physics is unknown.
 - GPU SPH/FLIP newcomers 2025 to 2026: none clearly found beyond the above; open-source SPH demos exist (verified: search snippet).
 
 ## Puddle, rain and wetness systems

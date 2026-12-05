@@ -3,7 +3,7 @@ id: WT-079
 title: "GPU test bench and the evidence protocol"
 status: done
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-001]
 ideas: [TQI-018, TQI-020, TQI-034]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-018, TQI-020, TQI-034]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-001 | TQI-018, TQI-020, TQI-034 |
+| stage 1 | rheo | WT-001 | TQI-018, TQI-020, TQI-034 |
 
 ## Goal
 
@@ -50,7 +50,7 @@ Make GPU checks repeatable on the one machine we have, and make their results re
 
 ## Evidence
 
-Machine M1: MacBookPro17,1 (Apple M1), macOS 27.3.0, Godot 4.7.2.stable.official.ed1daf0bf, Rust 1.100.0. Commit `17a321a + uncommitted` (this task's working-copy changes). 2026-12-03. Reports are in `$TMPDIR/rheo-gpu/` (outside the repository). The protocol is in [docs/gpu_tests.md](../../gpu_tests.md).
+Machine M1: MacBookPro17,1 (Apple M1), macOS 27.3.0, Godot 4.7.2.stable.official.ed1daf0bf, Rust 1.100.0. Commit `17a321a + uncommitted` (this task's working-copy changes). 2026-12-03. Reports are in `$TMPDIR/rheo-gpu/` (outside the repository). The protocol is in [docs/gpu_tests.md](../../../gpu_tests.md).
 
 | Machine | OS | GPU / driver | Godot | Commit | Command | Result |
 |---|---|---|---|---|---|---|

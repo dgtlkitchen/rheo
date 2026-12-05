@@ -3,7 +3,7 @@ id: WT-032
 title: "Spike: the water look"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-031]
 ideas: [AQI-515, AQI-201, AQI-202]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-515, AQI-201, AQI-202]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-031 | AQI-515, AQI-201, AQI-202 |
+| water | rheo | WT-031 | AQI-515, AQI-201, AQI-202 |
 
 ## Goal
 
@@ -20,9 +20,9 @@ Get the user's OK on how water looks before the surface shader is built.
 
 ## Work
 
-- [ ] One fountain basin, one patch of harbour and one splash in the game's art style (render §1): readable shapes, bold foam lines, a colour ramp by depth.
+- [ ] One fountain basin, one patch of harbour and one splash in the game's art style: readable shapes, bold foam lines, a colour ramp by depth.
 - [ ] Real depth inside Godot's transparent pass: refraction through the screen texture, reflections from a probe and the sky, no screen-space reflections.
-- [ ] The same scene once under the X-ray grade (render §4), and once on the Deck profile.
+- [ ] The same scene once under the X-ray grade, and once on the Deck profile.
 - [ ] Screenshots and a short capture go to a temporary folder, never into the repository.
 
 ## Done when

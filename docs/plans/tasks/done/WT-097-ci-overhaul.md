@@ -3,7 +3,7 @@ id: WT-097
 title: "CI overhaul: split workflows, shared caches, an OS choice and a release dry run"
 status: done
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-090, WT-079, WT-092]
 ideas: []
 ---
@@ -12,13 +12,13 @@ ideas: []
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-090, WT-079, WT-092 | none |
+| water | rheo | WT-090, WT-079, WT-092 | none |
 
 ## Goal
 
 Make CI cheaper, faster and easier to run, without losing a check. The workflows stay split by concern. Linux runs automatically; Windows and macOS run only when a maintainer asks, because their runners are expensive and the project is worked on directly on `main` by one developer (the user, 2026-12-04). CI and the Mac run the same steps through `cargo xtask`.
 
-The design is agreed: [interview 24 R8](../../interviews/24_stack_and_layout.md) (RQ-67 to RQ-74, replacing RQ-42 and extending RQ-46) and interview 23 R9 (TQ-30). Where the Work list below and those decisions differ, the decisions win.
+The design is agreed: [interview 24 R8](../../../interviews/24_stack_and_layout.md) (RQ-67 to RQ-74, replacing RQ-42 and extending RQ-46) and interview 23 R9 (TQ-30). Where the Work list below and those decisions differ, the decisions win.
 
 ## Starting point (2026-12-04, at `cecfb74`)
 

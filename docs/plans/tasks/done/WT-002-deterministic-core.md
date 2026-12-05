@@ -3,7 +3,7 @@ id: WT-002
 title: "Deterministic core: clock, state, presets, timeline"
 status: done
 stage: stage 1
-where: godot-rheo
+where: rheo
 depends_on: [WT-001]
 ideas: [WI-001, WI-003, WI-005, WI-011, WI-012, WI-013, WI-024, WI-025, WI-026, TQI-001, TQI-002]
 ---
@@ -12,11 +12,11 @@ ideas: [WI-001, WI-003, WI-005, WI-011, WI-012, WI-013, WI-024, WI-025, WI-026, 
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 1 | godot-rheo | WT-001 | WI-001, WI-003, WI-005, WI-011, WI-012, WI-013, WI-024, WI-025, WI-026, TQI-001, TQI-002 |
+| stage 1 | rheo | WT-001 | WI-001, WI-003, WI-005, WI-011, WI-012, WI-013, WI-024, WI-025, WI-026, TQI-001, TQI-002 |
 
 ## Goal
 
-Build the headless core in Rust, `rheo_sim::core` with `units`, `math`, `rng` and `hash` ([repository_layout.md](../repository_layout.md), RQ-22): a seed and a time go in, a quantised state comes out. `RheoCore` (`rheo/src/core_api.rs`) exposes it to GDScript.
+Build the headless core in Rust, `rheo_sim::core` with `units`, `math`, `rng` and `hash` ([repository_layout.md](../../repository_layout.md), RQ-22): a seed and a time go in, a quantised state comes out. `RheoCore` (`rheo/src/core_api.rs`) exposes it to GDScript.
 
 ## Work
 

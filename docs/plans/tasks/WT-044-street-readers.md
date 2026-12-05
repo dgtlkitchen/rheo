@@ -3,7 +3,7 @@ id: WT-044
 title: "Street readers: litter, plants, banners and mist"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-092]
 ideas: [AQI-023, AQI-024]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-023, AQI-024]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-037, WT-092 | AQI-023, AQI-024 |
+| water | rheo | WT-037, WT-092 | AQI-023, AQI-024 |
 
 ## Goal
 

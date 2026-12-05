@@ -3,7 +3,7 @@ id: WT-039
 title: "Flood patches: shallow water, emitters, drains and spray"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-037, WT-038, WT-078, WT-092]
 ideas: [AQI-013, AQI-308, AQI-304, TQI-007]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-013, AQI-308, AQI-304, TQI-007]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-037, WT-038, WT-078, WT-092 | AQI-013, AQI-308, AQI-304, TQI-007 |
+| water | rheo | WT-037, WT-038, WT-078, WT-092 | AQI-013, AQI-308, AQI-304, TQI-007 |
 
 ## Goal
 

@@ -8,7 +8,7 @@ A study of how Unreal Engine 5 renders the sky's atmosphere, captures the sky in
 
 ## Sources and method
 
-- **Source read.** The Unreal Engine `release` branch from the user's licensed GitHub access, version 5.8.4: the same shallow, sparse clone at `UnrealEngine` that research 14 used, outside both repositories. For this study its sparse checkout was widened to the sky-atmosphere, sky-light, reflection-environment, height-fog and volumetric-fog files only (Provenance, at the end). Nothing in it was compiled or run. No Unreal editor was opened.
+- **Source read.** The Unreal Engine `release` branch from the user's licensed GitHub access, version 5.8.4: the same shallow, sparse clone that research 14 used, outside this repository. For this study its sparse checkout was widened to the sky-atmosphere, sky-light, reflection-environment, height-fog and volumetric-fog files only (Provenance, at the end). Nothing in it was compiled or run. No Unreal editor was opened.
 - **Public material.** Quílez's fog article; Epic's documentation pages for the Sky Atmosphere, Sky Lights, Exponential Height Fog and Volumetric Fog; Bruneton's 2017 re-implementation pages of Bruneton and Neyret 2008; the text of Hillaire's 2015 Frostbite volumetrics slides; the SIGGRAPH 2014 programme entry for Wronski's volumetric fog talk; and Godot's 4.7 documentation and 4.5 source (MIT). All were read through fetch agents that summarise (section 9). Several fetches failed: Hillaire's EGSR 2020 paper (too large, then refused), Bruneton and Neyret's 2008 paper (bot check), and the text of Wronski's and Hillaire's 2020 slides (binary PDF). Where this note needed those, it relies on research 14's earlier reading of Hillaire 2020 [pub-2 there] or tags the claim **[unverified]**. Re-check a number at its source before a design depends on it.
 - **What this note holds.** Ideas only: what is computed, at which resolution, in which pass, why, and roughly what it costs. It holds no code, no pseudo-code taken from the source, no shader text, no constants or tuned defaults, no console-variable names, and no function, type or file-internal names. Where Unreal offers numbered modes or switches, they are described by what they do. Resolutions are given by shape ("a small 2D table"), with numbers only where a public source states them. Where an idea is also public, the public source is cited.
 - **Evidence tags.**
@@ -419,7 +419,7 @@ Read on 2026-12-04 through fetch agents that summarise. Two PDFs (Wronski's 2014
 
 ## Clean room
 
-- **Who read what.** This session read Unreal's source and wrote this note. The WT-004 implementer reads this note and public material only. It never opens `UnrealEngine`, which shares this machine, and it never asks the reader session to quote code.
+- **Who read what.** This session read Unreal's source and wrote this note. The WT-004 implementer reads this note and public material only. It never opens that clone and it never asks the reader session to quote code.
 - **What this note holds.** Concepts in our words. It holds no Unreal code, shader text, pseudo-code from source, constants, tuned defaults, console-variable names, or function, type or mode identifiers.
   - The numbers in it are Rheo's own targets (TQ-02), public figures from talks, docs and Bruneton's open implementation, Godot's public defaults, our arithmetic, our estimates, and dates.
   - Where an idea is public, the public source is cited.

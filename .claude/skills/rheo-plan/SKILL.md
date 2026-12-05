@@ -17,7 +17,7 @@ research/  ->  ideas/  ->  interview  ->  ACCEPTED.md | DISCARDED.md  ->  tasks/
 - **Ideas** (`docs/plans/ideas/NN_*.md`) are a table per file: id, idea, source, status (`accepted (XQ-nn)`, `accepted-later`, `discarded`, `merged into …`).
 - **Interviews** (`docs/interviews/NN_*.md`) are the decision logs. A decision is made only with the user, through the question tool.
 - **Ledgers:** every idea that has been worked through gets a row in `ACCEPTED.md` or `DISCARDED.md`, with its reason and the round that decided it.
-- **Tasks** (`docs/plans/tasks/WT-nnn-slug.md`) are written only from accepted ideas, and name the ideas they build.
+- **Tasks** (`docs/plans/tasks/WT-nnn-slug.md`; done ones are in `tasks/done/`) are written only from accepted ideas, and name the ideas they build.
 
 ## Ids (never reused, never renumbered)
 
@@ -26,7 +26,7 @@ research/  ->  ideas/  ->  interview  ->  ACCEPTED.md | DISCARDED.md  ->  tasks/
 | `R0n`, `R1n` | Research file | `research/` |
 | `WI-`, `AQI-`, `FQI-`, `TQI-` | Ideas (weather, water, gas/fire/sky, technical) | `ideas/` |
 | `WX-`, `AQ-`, `FQ-`, `TQ-`, `RQ-` | Agreed decisions | interviews 20, 21, 22, 23, 24 |
-| `WT-nnn` | Task (`status: moved` means it is now a game `WP-` task; the id is retired) | `tasks/` |
+| `WT-nnn` | Task (retired ids are listed in the plan README) | `tasks/`, `tasks/done/` |
 | `EX-nnn` | Example scene | [examples.md](../../../docs/plans/examples.md), `examples/`, `docs/examples/` |
 | `E1`…, `G1`… | Engine facts, gaps | technical spec §1, §15.2 |
 
@@ -42,7 +42,7 @@ research/  ->  ideas/  ->  interview  ->  ACCEPTED.md | DISCARDED.md  ->  tasks/
    - Never edit the earlier rounds.
 2. **Update, in this order:** the ledgers (ACCEPTED/DISCARDED), the idea status, the spec, the plan README's summary tables, then every affected task, each with a Log line.
 3. **List every file you changed** under "Applied edits" in the interview.
-4. **Game-side effects:** a decision that changes the game goes into the plan README's "Pending game-plan revisions" table. Never edit the game repository from here.
+4. **Consumers:** never write a consuming project's name, paths, task ids or plan into this repository, and never edit its repository from here (RQ-85).
 
 ## Interview format (as in 20 to 24)
 
@@ -52,7 +52,7 @@ research/  ->  ideas/  ->  interview  ->  ACCEPTED.md | DISCARDED.md  ->  tasks/
 
 ## Task files
 
-- **Frontmatter:** `id`, `title`, `status` (`todo`, `in_progress`, `in_review`, `blocked`, `done`, `moved`), `stage`, `where`, `depends_on`, `ideas`.
+- **Frontmatter:** `id`, `title`, `status` (`todo`, `in_progress`, `in_review`, `blocked`, `done`), `stage`, `where` (`rheo` or `host game`), `depends_on`, `ideas`.
 - **Sections:** Goal, Work (checkboxes), Done when (checkboxes, including the example ids the module builds, TQ-25), Notes, and a Log of dated lines (`- 2026-12-03 — what changed (ids).`).
 - **Your own task:** set the status and Log, and tick boxes with evidence (AGENTS.md, "How a task runs").
 - **Other tasks:** never edit another task's file, or the README task table, unless the change is a plan edit you were asked to make.

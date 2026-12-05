@@ -3,7 +3,7 @@ id: WT-094
 title: "Snow and sand: tracks, dents and kicked-up powder and dust"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-014, WT-036, WT-063]
 ideas: [TQI-037]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-037]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-014, WT-036, WT-063 | TQI-037 |
+| stage 2 | rheo | WT-014, WT-036, WT-063 | TQI-037 |
 
 ## Goal
 

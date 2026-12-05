@@ -3,7 +3,7 @@ id: WT-023
 title: "Wet grip, puddle slide, dry spots and frost"
 status: todo
 stage: game
-where: [host game]
+where: host game
 depends_on: [WT-021, WT-022]
 ideas: [WI-401, WI-402, WI-403, WI-410]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-401, WI-402, WI-403, WI-410]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| game | [host game] | WT-021, WT-022 | WI-401, WI-402, WI-403, WI-410 |
+| game | host game | WT-021, WT-022 | WI-401, WI-402, WI-403, WI-410 |
 
 ## Goal
 

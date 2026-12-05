@@ -3,7 +3,7 @@ id: WT-087
 title: "Spill and valve rules: baked spills that carry bodies, valves that change levels"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-084, WT-085, WT-034, WT-092]
 ideas: [TQI-025, TQI-029]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-025, TQI-029]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-084, WT-085, WT-034, WT-092 | TQI-025, TQI-029 |
+| water | rheo | WT-084, WT-085, WT-034, WT-092 | TQI-025, TQI-029 |
 
 ## Goal
 

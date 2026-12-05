@@ -3,7 +3,7 @@ id: WT-034
 title: "Spike: bake round trip from the field to the simulation"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-031]
 ideas: [AQI-517, AQI-309, AQI-113, AQI-511]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-517, AQI-309, AQI-113, AQI-511]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-031 | AQI-517, AQI-309, AQI-113, AQI-511 |
+| water | rheo | WT-031 | AQI-517, AQI-309, AQI-113, AQI-511 |
 
 ## Goal
 

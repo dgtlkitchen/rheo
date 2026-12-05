@@ -3,7 +3,7 @@ id: WT-020
 title: "Settings levels and the no-code mapping table"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-010]
 ideas: [WI-605, WI-608]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-605, WI-608]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-010 | WI-605, WI-608 |
+| stage 2 | rheo | WT-010 | WI-605, WI-608 |
 
 ## Goal
 

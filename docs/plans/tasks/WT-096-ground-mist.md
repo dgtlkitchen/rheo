@@ -3,7 +3,7 @@ id: WT-096
 title: "Ground mist: a flat mist layer that bodies stir and part"
 status: todo
 stage: gas
-where: godot-rheo
+where: rheo
 depends_on: [WT-035, WT-066, WT-067]
 ideas: [TQI-039]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-039]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| gas | godot-rheo | WT-035, WT-066, WT-067 | TQI-039 |
+| gas | rheo | WT-035, WT-066, WT-067 | TQI-039 |
 
 ## Goal
 

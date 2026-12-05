@@ -52,7 +52,7 @@ The manual's own lesson: drawing usually costs more than the sim, up to ten time
 | Rain in the air, falling snow | Poor fit: drops do not behave as a fluid on a grid | Stateless streaks (WX-23). The field takes their ripples and wetness |
 | Sky clouds | Poor fit: a live sim has history, so it is not a pure function of seed and time, and a small window cannot cover a sky | Ray-marched from one cloud map (WX-10, WX-14, WX-20). Flow detail mapping and baked tiling loops can still be borrowed |
 
-**The Deck gap.** Volumetric fog is off on the Deck preset (render §3), and mist and steam exist only on tiers that have it. So the Deck has no steam in the current plan. A camera-facing smoke card with its own short ray-march in a spatial shader does not need volumetric fog. Its cost is unmeasured and it is overdraw-bound, which hurts most when the camera is close.
+**The Deck gap.** Volumetric fog is off on the Deck preset, and mist and steam exist only on tiers that have it. So the Deck has no steam in the current plan. A camera-facing smoke card with its own short ray-march in a spatial shader does not need volumetric fog. Its cost is unmeasured and it is overdraw-bound, which hurts most when the camera is close.
 
 ## Godot notes
 

@@ -3,7 +3,7 @@ id: WT-078
 title: "GPU frame driver, kernel library, format probe and view slots"
 status: done
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-031, WT-079]
 ideas: [TQI-005, TQI-006, TQI-010, TQI-031, TQI-032]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-005, TQI-006, TQI-010, TQI-031, TQI-032]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-031, WT-079 | TQI-005, TQI-006, TQI-010, TQI-031, TQI-032 |
+| water | rheo | WT-031, WT-079 | TQI-005, TQI-006, TQI-010, TQI-031, TQI-032 |
 
 ## Goal
 

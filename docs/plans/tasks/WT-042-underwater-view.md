@@ -3,7 +3,7 @@ id: WT-042
 title: "Underwater view, waterline and the stencil plan"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-041, WT-092]
 ideas: [AQI-211, AQI-212, AQI-217]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-211, AQI-212, AQI-217]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-041, WT-092 | AQI-211, AQI-212, AQI-217 |
+| water | rheo | WT-041, WT-092 | AQI-211, AQI-212, AQI-217 |
 
 ## Goal
 
@@ -22,7 +22,7 @@ Let the camera cross the surface cleanly.
 
 - [ ] A compositor effect after the transparent pass: the waterline from the list of analytic water planes and the depth buffer; below it a tint, fog, a soft distortion and bubbles.
 - [ ] A cheaper variant for the Deck if the compositor effect costs too much there.
-- [ ] A written stencil plan: the X-ray keeps `ref = 1` (render §4.2); water uses other bits, and only to hide water inside closed things such as a hull.
+- [ ] A written stencil plan: the X-ray keeps `ref = 1`; water uses other bits, and only to hide water inside closed things such as a hull.
 - [ ] Under the X-ray grade, water loses colour with the world and keeps its foam and highlight.
 
 ## Done when

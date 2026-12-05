@@ -3,7 +3,7 @@ id: WT-019
 title: "Audio values, events and a default player"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-010, WT-012, WT-092]
 ideas: [WI-306]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-306]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-010, WT-012, WT-092 | WI-306 |
+| stage 2 | rheo | WT-010, WT-012, WT-092 | WI-306 |
 
 ## Goal
 

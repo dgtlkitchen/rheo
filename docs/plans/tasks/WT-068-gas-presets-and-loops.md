@@ -3,7 +3,7 @@ id: WT-068
 title: "Gas presets: steam, dust, smoke, and baked loops"
 status: todo
 stage: gas
-where: godot-rheo
+where: rheo
 depends_on: [WT-067, WT-040, WT-092]
 ideas: [FQI-003, FQI-004, FQI-005, FQI-006, TQI-021]
 ---
@@ -12,7 +12,7 @@ ideas: [FQI-003, FQI-004, FQI-005, FQI-006, TQI-021]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| gas | godot-rheo | WT-067, WT-040, WT-092 | FQI-003, FQI-004, FQI-005, FQI-006, TQI-021 |
+| gas | rheo | WT-067, WT-040, WT-092 | FQI-003, FQI-004, FQI-005, FQI-006, TQI-021 |
 
 ## Goal
 

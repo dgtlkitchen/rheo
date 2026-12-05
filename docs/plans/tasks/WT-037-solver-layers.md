@@ -3,7 +3,7 @@ id: WT-037
 title: "Solver layers: ripples, velocity, foam and flow detail"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-035, WT-036, WT-078, WT-092]
 ideas: [AQI-013, AQI-016, AQI-216, TQI-007, TQI-031, TQI-032, TQI-033]
 ---
@@ -12,7 +12,7 @@ ideas: [AQI-013, AQI-016, AQI-216, TQI-007, TQI-031, TQI-032, TQI-033]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-035, WT-036, WT-078, WT-092 | AQI-013, AQI-016, AQI-216, TQI-007, TQI-031, TQI-032, TQI-033 |
+| water | rheo | WT-035, WT-036, WT-078, WT-092 | AQI-013, AQI-016, AQI-216, TQI-007, TQI-031, TQI-032, TQI-033 |
 
 ## Goal
 

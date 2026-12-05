@@ -3,7 +3,7 @@ id: WT-016
 title: "Wind: gusts, local zones and sway"
 status: todo
 stage: stage 2
-where: godot-rheo
+where: rheo
 depends_on: [WT-005, WT-010, WT-092]
 ideas: [WI-301, WI-302, WI-303, WI-305, WI-311]
 ---
@@ -12,7 +12,7 @@ ideas: [WI-301, WI-302, WI-303, WI-305, WI-311]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| stage 2 | godot-rheo | WT-005, WT-010, WT-092 | WI-301, WI-302, WI-303, WI-305, WI-311 |
+| stage 2 | rheo | WT-005, WT-010, WT-092 | WI-301, WI-302, WI-303, WI-305, WI-311 |
 
 ## Goal
 

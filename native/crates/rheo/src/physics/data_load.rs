@@ -5,7 +5,7 @@
 //! integers, `PackedInt32Array` (fields stored in 32 bits or fewer), `PackedInt64Array` (fields
 //! stored as `u32`, such as id lists, whatever their values), `PackedByteArray`, `String` (the
 //! kind's four letters and the device name) and nested `Dictionary`/`Array` records, never a
-//! float, a `Resource` or a `Node` (physics §6.1 rule 1), so simulation code can use it
+//! float, a `Resource` or a `Node` (spec §3), so simulation code can use it
 //! as data constants.
 
 use godot::builtin::{

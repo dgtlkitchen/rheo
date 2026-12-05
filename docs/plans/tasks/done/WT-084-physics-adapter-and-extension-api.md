@@ -3,7 +3,7 @@ id: WT-084
 title: "Physics adapter and extension API: plug and play on any physics server"
 status: done
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-090, WT-077, WT-092]
 ideas: [TQI-025, TQI-026, TQI-028, TQI-029]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-025, TQI-026, TQI-028, TQI-029]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-090, WT-077, WT-092 | TQI-025, TQI-026, TQI-028, TQI-029 |
+| water | rheo | WT-090, WT-077, WT-092 | TQI-025, TQI-026, TQI-028, TQI-029 |
 
 ## Goal
 
@@ -28,11 +28,11 @@ Give the plugin one physics adapter that works with any Godot physics server, an
 - [x] `register_rule(id, rule)`: a GDScript object or a class from another GDExtension with a `step` method, called once per step with packed arrays.
 - [x] Pack the field's disturber batch (spec §2.3) from the states already read.
 - [x] `.ovcd` data is read by `rheo_sim::data` (WT-077) and loaded through `physics/data_load.rs`.
-- Moved out (TQ-24): the game-plan revision of physics §6.1 rule 1 for the game-only rules (integer simulation maths in GDScript when inputs are quantised and outputs are integers) is W2 of the game task [host-task](), not work of this task.
+- Moved out (TQ-24): the rule revision for a host's game-only rules is the host game's work, not work of this task.
 
 ## Done when
 
-- [x] Its examples run in the examples project (WT-092) and pass their image tests: EX-1005 ([catalogue](../examples.md)).
+- [x] Its examples run in the examples project (WT-092) and pass their image tests: EX-1005 ([catalogue](../../examples.md)).
 - [x] API tests run headless in the plugin's CI on `GodotPhysics3D` and `Jolt Physics` (spec E20): a body in a test volume gets the expected integer impulse, and the event batch is identical on both.
 - [x] A held space stepped by hand gets exactly one impulse per step.
 - [x] A GDScript custom rule runs after the plugin's rules and sees the same quantised states.
@@ -75,14 +75,14 @@ References re-blessed on 2026-12-05 (see the Log): the rows above hold for the n
 
 ## Notes
 
-- The plugin never assumes `the host time director`, `the host world` or `player_id`; our game hands them in (WT-050).
+- The plugin never assumes a host class or a player id; the host game hands ids in.
 
 ## Log
 
 - 2026-12-03 — Written after interview 23, revision R1 (TQ-11, TQ-12).
 - 2026-12-03 — Rewritten after revision R2 (TQ-13, TQ-15): the module was planned in C++ then; superseded by Rust (RQ-03, RQ-14).
 - 2026-12-03 — Edits after revision R5 of interview 23 (TQ-22 to TQ-25): its examples from the examples catalogue.
-- 2026-12-03 — The physics §6.1 rule-1 revision moved to the game task host-task (W2) with the handover (TQ-24).
+- 2026-12-03 — The host game's rule revision left this task with the handover (TQ-24).
 - 2026-12-03 — Edits after interview 24 (RQ-03, RQ-15, RQ-22, RQ-23, RQ-28).
 - 2026-12-03 — Interview 24 R5: the C++ wording of TQ-13 is a leftover; the module is Rust in `rheo::physics` (RQ-03).
 - 2026-12-04 — Started by the WT-084 task session (Claude Opus 5.5). User Briefing approved with every recommendation ("Yes, as recommended"), logged as interview 24 R9 (RQ-75 to RQ-80): the stand-in rule `test_box`, units for mass and impulse, a Q16 basis for orientation, the v1 event kind table, `load_data` and raw disturber arrays.

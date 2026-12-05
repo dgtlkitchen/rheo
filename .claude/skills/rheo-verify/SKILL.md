@@ -26,7 +26,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy -p rheo --no-default-features -- -D warnings
 
-# 3. Tests and Rheo's own checks (modules, frozen names, references, file size, crates, examples, kernel include stamps)
+# 3. Tests and Rheo's own checks (modules, frozen names, references, file size, crates, examples, kernel include stamps, paths out of the repository)
 cargo nextest run --workspace --no-tests=pass
 cargo test --workspace --doc
 cargo xtask check

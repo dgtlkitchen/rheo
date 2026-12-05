@@ -3,7 +3,7 @@ id: WT-082
 title: "GPU floaters: things that float and drift with the field"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-078, WT-035, WT-038, WT-092]
 ideas: [TQI-011, TQI-033]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-011, TQI-033]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-078, WT-035, WT-038, WT-092 | TQI-011, TQI-033 |
+| water | rheo | WT-078, WT-035, WT-038, WT-092 | TQI-011, TQI-033 |
 
 ## Goal
 

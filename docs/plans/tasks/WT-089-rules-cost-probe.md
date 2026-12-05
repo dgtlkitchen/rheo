@@ -3,7 +3,7 @@ id: WT-089
 title: "Cost probe: the Rust rules at the caps"
 status: todo
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-090]
 ideas: [TQI-029, TQI-013]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-029, TQI-013]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-090 | TQI-029, TQI-013 |
+| water | rheo | WT-090 | TQI-029, TQI-013 |
 
 ## Goal
 

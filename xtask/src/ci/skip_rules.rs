@@ -131,7 +131,8 @@ fn code_and_everything_ci_reads_is_never_skipped() {
         "tests/itest/runner.gd",
         "docs/plans/examples.md",
         "docs/plans/repository_layout.md",
-        "docs/plans/tasks/WT-097-ci-overhaul.md",
+        "docs/plans/tasks/WT-004-time-of-day-and-sky.md",
+        "docs/plans/tasks/done/WT-097-ci-overhaul.md",
         "docs/examples/EX-101.md",
     ] {
         assert!(!ignored(&list, path), "{path} would be skipped");

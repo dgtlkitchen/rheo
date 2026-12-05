@@ -33,7 +33,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-505 | Forecast app in the phone | game | To be explored | 4.4 | WT-029 |
 | WI-506 | Weather on the clip and in the score | game | To be explored | 4.4 | WT-029 |
 | WI-512 | Developer weather controls | stage 1 | Developers can force time and weather; players cannot | 3.2, 5.4 | WT-008 |
-| WI-609 | Own repository, copied into `game/addons/` | stage 1 | Generic core, no game code inside; reusable later | 1.4 | WT-001, WT-009 |
+| WI-609 | Own repository, copied into a host's `addons/` | stage 1 | Generic core, no game code inside; reusable later | 1.4 | WT-001, WT-009 |
 | WI-001 | Small continuous weather state | stage 1 | The layer physics and shaders read: cloud, fog, wind, rain, snow, dust, thunder | 6.1 | WT-002 |
 | WI-002 | Slow surface state | stage 2 | Wetness, puddle level, snow cover, apart from the sky state | 6.1 | WT-010 |
 | WI-005 | Presets hold state values | stage 1 | Small resources with stable ids | 6.1 | WT-002 |
@@ -79,7 +79,7 @@ Every idea the interview accepted, in the order it was decided. Updated after ea
 | WI-416 | A physics spike first | game | Finds how much wind force and how little grip still look right | 9.2 | WT-021 |
 | WI-402 | Puddle slide | game | A board or body aquaplanes through an authored puddle | 9.3 | WT-023 |
 | WI-414 | Bad weather is short, rarer and pays | stage 2 | Mild weather most of the time; every bad condition has an upside. No sunny switch | 9.4 | WT-010 |
-| WI-127 | Ray-marched volumetric clouds | stage 1 | **The only cloud technique, on every preset.** No 2D fallback; performance is tuned later. Open risk: the Deck frame budget (render §3), see interview 20 reading 10.1 | 10.1 | WT-005 |
+| WI-127 | Ray-marched volumetric clouds | stage 1 | **The only cloud technique, on every preset.** No 2D fallback; performance is tuned later. Open risk: the Deck frame budget (14 ms), see interview 20 reading 10.1 | 10.1 | WT-005 |
 | WI-125 | One cloud map feeds everything | stage 1 | Sky clouds, cloud shadows, fog, rain curtains and ambient light read the same map, a function of time and seed | 10.1 | WT-005 |
 | WI-509 | Storm announcements in the phone | game | Accepted | 10.2 | WT-029 |
 | WI-308 | Guiding wind | game | An option that draws a suggested line with leaves or paper | 10.2 | WT-029 |
@@ -313,7 +313,7 @@ Ideas described in [ideas/15](ideas/15_technical_foundation.md); the details are
 
 | Idea | Title | When | Decision | Decided as | Tasks |
 |---|---|---|---|---|---|
-| TQI-001 | A headless integer core with a dependency rule | stage 1 | The simulation may use the core, so the core must be checkable like `game/sim/` | TQ-10 | WT-001, WT-002, WT-009 |
+| TQI-001 | A headless integer core with a dependency rule | stage 1 | The simulation may use the core, so the core must be checkable like a host's simulation code | TQ-10 | WT-001, WT-002, WT-009 |
 | TQI-002 | Integer rules | stage 1 | GDScript truncates and wraps; grid maths needs floor division | TQ-10 | WT-002, WT-003 |
 | TQI-003 | One data container, `.ovcd` | water | Baked simulation data needs one hashed, versioned format | TQ-10 | WT-077, WT-009 |
 | TQI-004 | Versioning | stage 1 | A vendored plugin must be provably unedited | TQ-10 | WT-001, WT-009 |
@@ -340,7 +340,7 @@ Ideas described in [ideas/15](ideas/15_technical_foundation.md); the details are
 | TQI-026 | An extension API for games | water | Game-only rules build on the plugin instead of living in it | TQ-11 | WT-084, WT-052, WT-053, WT-073 |
 | TQI-028 | Plug-and-play evidence | water | Proves the rules do not depend on Box3D | TQ-11 | WT-084, WT-050 |
 | TQI-029 | The environment physics as a C++ module inside Rheo (Rust since RQ-03) | water | GDScript misses the CPU target several times over (E22); native code stays plug and play. Interview 24 made it Rust on gdext and moved all CPU-side code there | TQ-13, TQ-15, RQ-03 | WT-090, WT-084, WT-085, WT-086, WT-087, WT-088, WT-089 |
-| TQI-030 | Our game builds the module from source | water game | Keeps the rule of no committed binaries (physics §2) | TQ-14 | WT-091 |
+| TQI-030 | Our game builds the module from source | water game | Keeps the rule of no committed binaries in the host | TQ-14 | WT-091 |
 | TQI-031 | A measured filter step for pressure | water | The shipped product uses it; it may be far cheaper on the Deck, but it leaks through walls. Measured by WT-031: built, but no tier uses it; the last fallback of Low | TQ-16, TQ-31, FQ-18 | WT-031, WT-078, WT-037, WT-066 |
 | TQI-032 | Obstacles are walls in the solver | water | The spec left obstacles open (G21); walls stop flow at kerbs and benches | TQ-17 | WT-037, WT-078, WT-066 |
 | TQI-033 | Cheap options measured per tier | water | Half-res pressure, downhill flow and a cheap floater mode may save Deck time | TQ-18 | WT-031, WT-037, WT-082 |
@@ -350,4 +350,4 @@ Ideas described in [ideas/15](ideas/15_technical_foundation.md); the details are
 | TQI-037 | Snow and sand | stage 2 | Tracks in snow were wanted (WI-222); sand comes with it | TQ-23 | WT-094 |
 | TQI-038 | Thick liquids | water | Presets of existing solvers, cheap to add | TQ-23 | WT-095 |
 | TQI-039 | Ground mist | gas | Gas was only upright cards; mist lies on the ground | TQ-23 | WT-096 |
-| TQI-040 | Two frontiers | water game | The plan mixed plugin work and game work by accident | TQ-24 | — (handover to the game plan) |
+| TQI-040 | Two frontiers | water game | The plan mixed plugin work and game work by accident | TQ-24 | — (game tasks left this plan) |

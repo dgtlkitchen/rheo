@@ -3,7 +3,7 @@ id: WT-077
 title: "Data container format: .ovcd readers, writers and checks"
 status: done
 stage: water
-where: godot-rheo
+where: rheo
 depends_on: [WT-002]
 ideas: [TQI-003]
 ---
@@ -12,7 +12,7 @@ ideas: [TQI-003]
 
 | Stage | Where | Depends on | Ideas |
 |---|---|---|---|
-| water | godot-rheo | WT-002 | TQI-003 |
+| water | rheo | WT-002 | TQI-003 |
 
 ## Goal
 
@@ -21,7 +21,7 @@ Give every file the simulation reads one hashed, versioned, integer-only format 
 ## Work
 
 - [x] `rheo_sim::data` (`container.rs`, `reader.rs`, `writer.rs`, `compress.rs`, `kind.rs`, `kinds/*.rs`, RQ-22): the container of spec §4.1. That is magic, container version, kind and kind version, header and payload sizes, compression (none or zstd through `ruzstd`, RQ-21), a header, a little-endian integer payload, and a SHA-256 trailer through `sha2`.
-- [x] The reader returns integer types only; `rheo::physics::data_load` loads the bytes with `FileAccess` and exposes `PackedInt32Array`, `PackedInt64Array` (fields stored as `u32`), `PackedByteArray`, plain integers and `String` (the kind and the device name) to GDScript (RQ-55, R5.6). It never returns a `float`, a `Resource` or a `Node`, so `rheo_sim::rules` and `game/sim/` can use the result as data constants (physics §6.1 rule 1).
+- [x] The reader returns integer types only; `rheo::physics::data_load` loads the bytes with `FileAccess` and exposes `PackedInt32Array`, `PackedInt64Array` (fields stored as `u32`), `PackedByteArray`, plain integers and `String` (the kind and the device name) to GDScript (RQ-55, R5.6). It never returns a `float`, a `Resource` or a `Node`, so `rheo_sim::rules` and a host's simulation code can use the result as data constants.
 - [x] Version rules: a reader accepts its own major version only. It rejects a file with a wrong hash, size or magic, with an error that names the file and the field.
 - [x] Kind headers for `WVOL`, `FCON`, `SPIL`, `FIRE`, `SPOT` and `GRND` (spec §4.2), each with its units written in the header: mm, ticks, Q16, Q14.
 - [x] Provenance fields in every header: tool version, parameter hash, date and device name (TQI-023).
@@ -45,7 +45,7 @@ Give every file the simulation reads one hashed, versioned, integer-only format 
 
 ## Notes
 
-- The game must export `*.ovcd` as non-resource files (an `export_presets.cfg` revision, a work item of the game task host-task; WT-009 is retired).
+- A host game must export `*.ovcd` as non-resource files (WT-009 is retired).
 
 ## Log
 

@@ -4,14 +4,14 @@
 
 ## Pinned versions
 
-Each is an exact local copy of the same addon in the game repository (`host-game/game/addons/`, copied 2026-12-03), which pins it as below.
+Each is a copy taken 2026-12-03, pinned as below.
 
 | Addon | Version | Licence | Source | Pin |
 |---|---|---|---|---|
 | `debug_draw_3d/` Debug Draw 3D (development only) | 1.7.3 (`c6d9112ac3`) | MIT | https://github.com/DmitriySalnikov/godot_debug_draw_3d | commit `c6d9112ac335e8fee39a524c1f349af3a01361ca`, archive `e16c7e1bd7f4c30d8e503ce424caef5b9e2fd5f44094cf00be66c334aff54c70` |
 | `godot_mcp/` Godot MCP bridge (in-house) | `7bd55dd` of `godot-mcp` | MIT | our `godot-mcp` repository | commit `7bd55dd`; `server/index.mjs` SHA-256 `3fac963b8e31a23b47c20662dc99bf3cd81fb6f913ad49cc5b21e911bac45a62` |
 
-To update one, update it in the game first, then copy it again with `rsync -a --delete` and record the new pin here.
+To update one, copy the new version from its source with `rsync -a --delete` and record the new pin here.
 
 ## Debug Draw 3D: opt out of telemetry first
 
@@ -25,7 +25,7 @@ To update one, update it in the game first, then copy it again with `rsync -a --
    debug_draw_3d/settings/telemetry_state = 2
    ```
 
-CI writes the same setting in `.github/actions/setup-godot` before Godot first runs. Keep that step. The game's `game/addons/README.md` records what was and was not verified.
+CI writes the same setting in `.github/actions/setup-godot` before Godot first runs. Keep that step.
 
 ## Godot MCP bridge
 
