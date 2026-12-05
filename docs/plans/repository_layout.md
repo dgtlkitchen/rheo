@@ -207,9 +207,9 @@ godot-rheo/
 │       │   │   ├── container_hostile.rs  crafted .ovcd files that pass the hash: size cap, huge counts, longer records (WT-077)
 │       │   │   ├── vectors/container.rs  golden .ovcd files and SHA-256s, included by container_roundtrip.rs and container_hostile.rs (WT-077)
 │       │   │   ├── vectors/determinism.rs  golden weather checksums and tick-run digests every platform must match, included by determinism.rs (WT-003)
+│       │   │   ├── sky_time_vectors.rs  vectors/sky_time.rs   golden sky clock checksums and a grid digest every platform must match (WT-004)
 │       │   │   └── snapshots/hash_properties__known_digests.snap   insta snapshot, committed (CI writes none) (WT-090)
 │       │   └── benches/
-│       │   │   ├── sky_time_vectors.rs  vectors/sky_time.rs   golden sky clock checksums and a grid digest every platform must match (WT-004)
 │       │       ├── rules_at_caps.rs    divan
 │       │       ├── container_io.rs     criterion
 │       │       └── rng_hash.rs         divan
@@ -227,9 +227,9 @@ godot-rheo/
 │       │       ├── tier.rs
 │       │       ├── profiling.rs        tracy zones (feature profiling)
 │       │       ├── core_api.rs         RheoCore, RheoState (RefCounted snapshot), RheoSpell (forecast spell, WX-33)
+│       │       ├── core_api/time_of_day.rs  RheoTimeOfDay (RefCounted sky clock snapshot, WT-004)
 │       │       ├── gpu.rs
 │       │       ├── gpu/driver.rs  device.rs  resource.rs  texture.rs  buffer.rs
-│       │       ├── core_api/time_of_day.rs  RheoTimeOfDay (RefCounted sky clock snapshot, WT-004)
 │       │       ├── gpu/pipeline.rs  kernels.rs  dispatch.rs  probe.rs
 │       │       ├── gpu/timestamps.rs  memory.rs  local.rs
 │       │       ├── gpu/kernels/params.rs  filter_fit.rs  cache.rs   push constants per kernel; our fit of the pressure filter; prepared passes kept by a module (WT-078)
@@ -247,12 +247,10 @@ godot-rheo/
 │       │       ├── field/atlas.rs  publish.rs  view_slots.rs  rebuild.rs   (view_slots.rs: the field's use of gpu/view_slots.rs, WT-035)
 │       │       ├── sky.rs              sky module list
 │       │       ├── sky/node.rs         RheoSky (tool; steps, lights, signals; WT-004)
-│       │       ├── sky/sun_moon.rs  stars.rs  atmosphere.rs  material.rs
-│       │       ├── sky/ambient.rs  fog.rs  lights.rs
 │       │       ├── sky/node/compositor.rs  how RheoSky puts its effects in the environment's compositor and feeds the flare
 │       │       ├── sky/node/motion.rs      RheoSky's per-frame work: the sun and moon at the exact world time (WX-41), the next step's sky view built ahead, the view state
-│       │       ├── clouds.rs           RheoClouds
-│       │       ├── clouds/cloud_map.rs  loops.rs  raymarch.rs  accumulate.rs
+│       │       ├── sky/sun_moon.rs  stars.rs  atmosphere.rs  material.rs
+│       │       ├── sky/ambient.rs  fog.rs  lights.rs
 │       │       ├── sky/environment.rs  one environment state per sky step: sky view texture, light colours, fog colour (WX-37)
 │       │       ├── sky/values.rs       the values one sky step gives the lights, the sky material and the fog (WT-004)
 │       │       ├── sky/effect.rs       RheoSkyEffect (tool CompositorEffect): fog and light-shaft pass, fed by RheoSky (WI-131, WI-132)
@@ -261,6 +259,8 @@ godot-rheo/
 │       │       ├── sky/lens_flare/effect.rs  RheoLensFlareEffect (tool CompositorEffect): sun visibility and the flare, after the transparent pass
 │       │       ├── sky/lens_flare/occlusion.rs  how the flare answers a hidden sun: per-view easing slots and the easing step
 │       │       ├── sky/physical.rs     physical atmosphere (WX-37): luts.rs  medium.rs  sky_view.rs  vec3.rs in sky/physical/
+│       │       ├── clouds.rs           RheoClouds
+│       │       ├── clouds/cloud_map.rs  loops.rs  raymarch.rs  accumulate.rs
 │       │       ├── clouds/history.rs  shadows.rs  noise.rs  probe.rs
 │       │       ├── water.rs            RheoWater
 │       │       ├── water/surface.rs  bodies.rs  open_water.rs  river.rs
@@ -357,10 +357,10 @@ godot-rheo/
 │   │   itest/rheo_test.gd              base of a GDScript test file
 │   │   itest/test_plugin_enable.gd  test_core_api.gd (RheoCore, RheoState, RheoSpell: WT-002, WT-010)  test_physics.gd (once per engine)
 │   │   itest/test_examples.gd          the menu and every example (WT-092)
+│   │   itest/test_sky.gd               RheoCore.time_of_day_at, RheoTimeOfDay, a seek in EX-102 (WT-004)
 │   │   itest/physics_engine.gd         selects the engine of the next run (tests, CI)
 │   └── gpu/runner.tscn  runner.gd          windowed GPU test runner (WT-079)
 │       gpu/kernels/wave_step.glsl          test-only kernel for the bench
-│   │   itest/test_sky.gd               RheoCore.time_of_day_at, RheoTimeOfDay, a seek in EX-102 (WT-004)
 │       gpu/driver/driver_views.tscn  driver_views.gd    the driver tests' scene: two windows, one view slot each, and the stamp (WT-078)
 │       gpu/driver/view.gdshader  stamp.gdshader         draws the stand-in field's dye for a slot; shows the stamp texture as it is
 │       gpu/driver/stand_in_bench.tscn  stand_in_bench.gd   cost scene for `bench --scene`: the stand-in field steps in every frame (WT-078)
@@ -398,7 +398,7 @@ godot-rheo/
 │   ├── examples/EX-101.md  EX-102.md  EX-1005.md
 │   ├── interviews/                 20 to 24
 │   └── plans/                      plan, spec, tasks, research, ideas, this file
+│       research/15_unreal_sky_light_fog.md   clean-room study of Unreal's sky atmosphere, sky light and height fog (TQ-32), for WT-004
 │
 └── references/                     git-ignored, .gdignore (never committed)
 ```
-│       research/15_unreal_sky_light_fog.md   clean-room study of Unreal's sky atmosphere, sky light and height fog (TQ-32), for WT-004
