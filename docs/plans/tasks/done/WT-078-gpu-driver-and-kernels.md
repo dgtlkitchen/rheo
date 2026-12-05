@@ -74,7 +74,7 @@ Build the one way any Rheo module runs compute on the GPU, and the kernels they 
 
 ## Result
 
-Run on 2026-12-04 on one machine: MacBookPro17,1 (Apple M1), macOS 27.3.0, Godot 4.7.2-stable (official), Rust 1.100.0, at `0533dd4 + uncommitted` (this task's working-copy changes; sibling sessions had uncommitted work in `sky/`, `physics/` and `rheo_sim`).
+Run on 2026-12-04 on one machine: MacBookPro17,1 (Apple M1), macOS 27.3.0, Godot 4.7.2-stable (official), Rust 1.100.0, at `63cc11b + uncommitted` (this task's working-copy changes; sibling sessions had uncommitted work in `sky/`, `physics/` and `rheo_sim`).
 
 ### What was built
 
@@ -156,7 +156,7 @@ Cost through MoltenVK, `cargo xtask bench --scene res://tests/gpu/driver/stand_i
 
 | # | Machine | OS | GPU / driver | Godot | Commit | Command | Result |
 |---|---|---|---|---|---|---|---|
-| 1 | MacBookPro17,1 (M1) | macOS 27.3.0 | Apple M1 (Apple7), Metal 4.0 | 4.7.2-stable | `0533dd4 + uncommitted` | `cargo xtask locked gpu -- cargo xtask gpu-test --suite kernels,driver` | 32 of 32 pass. Kernels (19): copies exact; 32-bit layers within 1.4e-5 of the CPU reference (limits 1e-5 to 4e-5); half-float layers within 4.9e-4 (limits one half step at the layer's values, 4.9e-4 to 2.0e-3); 8-bit layers exact. Driver, "Safe": 13 of 13 |
+| 1 | MacBookPro17,1 (M1) | macOS 27.3.0 | Apple M1 (Apple7), Metal 4.0 | 4.7.2-stable | `63cc11b + uncommitted` | `cargo xtask locked gpu -- cargo xtask gpu-test --suite kernels,driver` | 32 of 32 pass. Kernels (19): copies exact; 32-bit layers within 1.4e-5 of the CPU reference (limits 1e-5 to 4e-5); half-float layers within 4.9e-4 (limits one half step at the layer's values, 4.9e-4 to 2.0e-3); 8-bit layers exact. Driver, "Safe": 13 of 13 |
 | 2 | same | same | same | same | same | `... gpu-test --suite kernels,driver --render-thread separate` | 32 of 32 pass under "Separate" |
 | 3 | same | same | Apple M1, Vulkan 1.2.334 (MoltenVK) | same | same | `... gpu-test --suite kernels,driver --driver vulkan` | 32 of 32 pass, the same numbers as Metal |
 | 4 | same | same | same | same | same | `... gpu-test --suite kernels,driver --driver vulkan --render-thread separate` | 32 of 32 pass under "Separate" |
@@ -206,4 +206,4 @@ Checks: `cargo fmt --all --check`, clippy (workspace, and `rheo` without default
   - the remaining per-frame costs named by the reviews (see the performance table).
   Left as proposals 4, 5, 6 and 9.
 - 2026-12-04 — Second verdicts: Claude Opus 5.5 (extra high): "satisfied (approve). Nothing left blocks done"; Claude Fable 5.2 (high): "satisfied with the code", with two things to settle, both settled: the timestamps decision has its own row in interview 23 (R10.2), and a tier change in place now keeps the wrapper object (`RheoGpu::replace_module`, one job on the render thread), which `driver_tier_change` checks. Also from the second pass: a group's column says whether the group has anything published, so readers of a removed module get 0; the timestamp countdown is one atomic step; publish-group columns are guarded. Reran: 32 of 32 on Metal and MoltenVK under both thread models. The user asked to mark the task done and commit once the reviewers were satisfied. Status done.
-- 2026-12-04 — Committed on the user's request (RQ-65), by the task session, staging only this task's hunks. The evidence rows' `0533dd4 + uncommitted` is the tree of the commit that adds this line; sibling tasks' uncommitted work (WT-004, WT-084) was in the working copy during the runs and is not part of it.
+- 2026-12-04 — Committed on the user's request (RQ-65), by the task session, staging only this task's hunks. The evidence rows' `63cc11b + uncommitted` is the tree of the commit that adds this line; sibling tasks' uncommitted work (WT-004, WT-084) was in the working copy during the runs and is not part of it.

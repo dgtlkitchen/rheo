@@ -38,7 +38,7 @@ Create the Rheo repository with an empty but working plugin.
 
 ## Evidence
 
-Machine: MacBook (Apple M1, macOS), Godot 4.7.2.stable.official.ed1daf0bf, Rust 1.100.0, base commit `3beadd6` plus the working-copy changes of this task (not committed). 2026-12-03.
+Machine: MacBook (Apple M1, macOS), Godot 4.7.2.stable.official.ed1daf0bf, Rust 1.100.0, base commit `d1d00b1` plus the working-copy changes of this task (not committed). 2026-12-03.
 
 | Check | Command | Result |
 |---|---|---|
@@ -56,7 +56,7 @@ Machine: MacBook (Apple M1, macOS), Godot 4.7.2.stable.official.ed1daf0bf, Rust 
 | rheo_itest | `cargo build -p rheo_itest`, copy the dylib, `cargo xtask locked godot -- godot --headless --path . res://tests/itest/runner.tscn` | exit 0: `rig_runs_with_zero_modules passed`, `0 failures` |
 | GdUnit4 | `cargo xtask locked godot -- godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode` | 5 test cases, 0 errors, 0 failures (`test_enable_and_disable`, `test_settings_start_at_defaults`, `test_classes_registered`, two physics stubs) |
 | Always-on singleton (RQ-38) | `cargo xtask locked godot -- godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdunit --ignoreHeadlessMode` | `test_singleton_is_always_on` passes: `Rheo.version()` named bare in GDScript, `Engine.has_singleton(&"Rheo")` true; 6 of 6 cases |
-| VERSION | `cargo xtask hash`, then `cargo xtask hash --check` | written (`0.1.0`, `3beadd6…`, tree `16afc416…`); `--check` matches, and fails after a one-byte edit to `addons/rheo/README.md` (edit then reverted) |
+| VERSION | `cargo xtask hash`, then `cargo xtask hash --check` | written (`0.1.0`, `d1d00b1…`, tree `16afc416…`); `--check` matches, and fails after a one-byte edit to `addons/rheo/README.md` (edit then reverted) |
 | Licence | `cmp LICENSE addons/rheo/LICENSE`, `cmp NOTICE addons/rheo/NOTICE` | identical; Apache-2.0 |
 | references/ | `git check-ignore -v references/fluidninja`; `ls -a references`; `git ls-files references` | ignored by `.gitignore:2:/references/`; `.gdignore` present; 0 tracked files |
 | Dev addons | `addons/gdUnit4/plugin.cfg` | `version="6.2.3"` (RQ-08); Debug Draw 3D 1.7.3 and `godot_mcp` pinned in `addons/README.md`; all three are outside `addons/rheo/`, so the release libraries (`--no-default-features`), the VERSION tree hash and the package never include them |
@@ -98,7 +98,7 @@ Not verified:
 - 2026-12-03 — Technical edits after interview 23 (TQ-10): module rule, core check, version file.
 - 2026-12-03 — Edits after revision R4 of interview 23 (TQ-19 to TQ-21): the name Rheo, its own repository, Linux CI.
 - 2026-12-03 — Edits after interview 24 (RQ-01, RQ-02, RQ-06, RQ-08, RQ-09, RQ-12, RQ-14, RQ-16, RQ-29, RQ-31).
-- 2026-12-03 — Started by rheo-implementer (Claude Opus 5.5): audit of the scaffold from commit 3beadd6 against the layout and spec §2.
+- 2026-12-03 — Started by rheo-implementer (Claude Opus 5.5): audit of the scaffold from commit d1d00b1 against the layout and spec §2.
 - 2026-12-03 — Built by rheo-implementer (Claude Opus 5.5). Most of the tree existed from the scaffold; this task filled in the behaviour:
   - `cargo xtask check` (modules, names, references, size; `check all` adds fmt, clippy, deny, gdtoolkit) and `cargo xtask hash [--check]`. The hash algorithm is documented in `xtask/src/hash.rs`. SHA-256 comes from `rheo_sim::hash::sha256` over `sha2` (allow-listed for `rheo_sim`); xtask gained a path dependency on `rheo_sim`, and `Cargo.lock` changed accordingly.
   - Globals and settings: `rheo::globals` registers `rheo_view_state` (a sampler2D, provisional; WT-078 and WT-035 fill and freeze it); `rheo::settings` registers `rheo/general/server_singleton`. `rheo_editor` cannot depend on `rheo`, so `rheo`'s entry hands over a registration function (`rheo_editor::plugin::install_project_hooks`). `enable` adds only what is missing and saves only in the editor; `disable` removes nothing. The first editor import added `[shader_globals] rheo_view_state` to `project.godot`; Godot's save also reordered sections and dropped the `; Dev only` comment above the `godot_mcp` autoload (the same note is in `addons/README.md`).

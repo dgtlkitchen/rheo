@@ -20,7 +20,7 @@ Make CI cheaper, faster and easier to run, without losing a check. The workflows
 
 The design is agreed: [interview 24 R8](../../../interviews/24_stack_and_layout.md) (RQ-67 to RQ-74, replacing RQ-42 and extending RQ-46) and interview 23 R9 (TQ-30). Where the Work list below and those decisions differ, the decisions win.
 
-## Starting point (2026-12-04, at `cecfb74`)
+## Starting point (2026-12-04, at `c220395`)
 
 - Seven workflows, 669 lines with the two composite actions:
   - `lint`, `rust`, `godot` and `gpu-lavapipe` run on every push and pull request;
@@ -51,7 +51,7 @@ The design is agreed: [interview 24 R8](../../../interviews/24_stack_and_layout.
 ## Work
 
 - [x] Log the agreed design as a revision of interview 24 (replaces RQ-42; any new action or version under RQ-46) and of interview 23 (TQ-21), then update the spec, the plan README and this file.
-- [x] **Caching**, one Linux debug cache shared by jobs that build the same thing: Evidence: push `79125ff` under Evidence.
+- [x] **Caching**, one Linux debug cache shared by jobs that build the same thing: Evidence: push `6dd87f5` under Evidence.
   - `rust` saves it; `godot` restores it and does not save. Lavapipe builds inside Docker and keeps one entry of its own.
   - Only `main` saves. Pull requests and other branches restore only.
   - After a save, older entries of the same job and OS are deleted, so each keeps one.
@@ -74,13 +74,13 @@ The design is agreed: [interview 24 R8](../../../interviews/24_stack_and_layout.
 
 ## Done when
 
-- [x] A Linux push finishes in about 60 to 70 s wall clock, from about 2 minutes [target]; the timing audit shows it. Evidence: `1343bd3`, 56 s.
-- [x] A push to `main` runs only the Linux workflows, and a second push with no change to `Cargo.lock` restores the shared cache in every Linux job (cache hit in the log, build time recorded before and after). Evidence: `60aad24`, `debug` exact hit in `rust` and `godot`; `rust` 287 s cold, 84 s warm; `godot` 179 s, 57 s.
-- [x] A docs-only push starts no build workflow. Evidence: `530d0ba`, 0 runs.
+- [x] A Linux push finishes in about 60 to 70 s wall clock, from about 2 minutes [target]; the timing audit shows it. Evidence: `586d629`, 56 s.
+- [x] A push to `main` runs only the Linux workflows, and a second push with no change to `Cargo.lock` restores the shared cache in every Linux job (cache hit in the log, build time recorded before and after). Evidence: `cf62c70`, `debug` exact hit in `rust` and `godot`; `rust` 287 s cold, 84 s warm; `godot` 179 s, 57 s.
+- [x] A docs-only push starts no build workflow. Evidence: `3da3e6b`, 0 runs.
 - [x] A manual run with `os=all` passes on Linux, Windows and macOS (run URLs recorded). Evidence: runs [47317605978](https://github.com/dgtlkitchen/rheo/actions/runs/47317605978) and [47317611899](https://github.com/dgtlkitchen/rheo/actions/runs/47317611899).
 - [x] A release dry run passes on the three platforms and creates no tag and no release (run URL recorded). Evidence: run [47317617472](https://github.com/dgtlkitchen/rheo/actions/runs/47317617472); 0 tags and 0 releases afterwards.
-- [x] The cache holds one entry per job and OS after two pushes, and its total size is recorded. Evidence: 11 entries, 2287 MB after `60aad24`.
-- [x] `deny.yml` passes when started by hand. Evidence: run [47314318449](https://github.com/dgtlkitchen/rheo/actions/runs/47314318449) on `7104b91`.
+- [x] The cache holds one entry per job and OS after two pushes, and its total size is recorded. Evidence: 11 entries, 2287 MB after `cf62c70`.
+- [x] `deny.yml` passes when started by hand. Evidence: run [47314318449](https://github.com/dgtlkitchen/rheo/actions/runs/47314318449) on `9dda200`.
 - [x] No check of the current workflows is lost: a table maps every old step to its new place. Evidence: "Where every old check went", and the runs under Evidence.
 
 ## Where every old check went
@@ -131,7 +131,7 @@ The design is agreed: [interview 24 R8](../../../interviews/24_stack_and_layout.
 
 ## Evidence
 
-### Before the change, `cargo xtask ci audit --runs 100` (44 successful runs, 2026-12-04, up to `cecfb74`)
+### Before the change, `cargo xtask ci audit --runs 100` (44 successful runs, 2026-12-04, up to `c220395`)
 
 Seconds, medians per job. Setup is every checkout, toolchain, cache, install, image and post step.
 
@@ -146,9 +146,9 @@ Seconds, medians per job. Setup is every checkout, toolchain, cache, install, im
 | windows | godot / headless | 2 | 1 | 62 | 343 | 408 |
 | windows | rust / rust | 2 | 3 | 60 | 505 | 568 |
 
-Push wall clock: `cecfb74` 124 s, `22f89c6` 106 s, `9dabb10` 92 s, `aafdb16` 98 s. The slowest were after cache changes (up to 517 s). The lavapipe job's split counts its test step as setup in this table, because its name contains "image".
+Push wall clock: `c220395` 124 s, `a741e29` 106 s, `ad1cfff` 92 s, `141b092` 98 s. The slowest were after cache changes (up to 517 s). The lavapipe job's split counts its test step as setup in this table, because its name contains "image".
 
-### Local checks [M1], on `cecfb74` + uncommitted, 2026-12-04
+### Local checks [M1], on `c220395` + uncommitted, 2026-12-04
 
 | Check | Result |
 |---|---|
@@ -165,7 +165,7 @@ Push wall clock: `cecfb74` 124 s, `22f89c6` 106 s, `9dabb10` 92 s, `aafdb16` 98 
 
 ### CI
 
-Push 1, `7104b91`, 2026-12-04, `ubuntu-latest` (image `ubuntu26`). No `rust-v2` entry existed, so both caches started empty. The pre-push hook ran on this push: passed in 0.7 s [M1].
+Push 1, `9dda200`, 2026-12-04, `ubuntu-latest` (image `ubuntu26`). No `rust-v2` entry existed, so both caches started empty. The pre-push hook ran on this push: passed in 0.7 s [M1].
 
 | Run | Job time | Largest steps | Result |
 |---|---|---|---|
@@ -175,7 +175,7 @@ Push 1, `7104b91`, 2026-12-04, `ubuntu-latest` (image `ubuntu26`). No `rust-v2` 
 
 No `windows`, `macos`, `gpu-lavapipe` or `deny` run started.
 
-Manual runs on `7104b91`, 2026-12-04:
+Manual runs on `9dda200`, 2026-12-04:
 
 | Run | Job time | Detail | Result |
 |---|---|---|---|
@@ -183,9 +183,9 @@ Manual runs on `7104b91`, 2026-12-04:
 | same run: lavapipe | 290 s | cold: image build 59 s without a layer cache (43 s before, with one); restore of the Linux entry for its downloads 21 s; container builds 27 s and 120 s; saved `rust-v2-lavapipe-…`, 291 MB | 3 tests, 0 failures: kernel error 0 (tolerance 1e-5), both images mean difference 0.000; report uploaded |
 | [deny](https://github.com/dgtlkitchen/rheo/actions/runs/47314318449) | 37 s | `debug` exact hit | success |
 
-The lavapipe GPU row: GitHub `ubuntu-latest`, container Ubuntu 24.04, llvmpipe (LLVM 20.1.2), Vulkan 1.4.318, Godot 4.7.2-stable, commit `7104b91`, `cargo xtask gpu-test --driver vulkan`.
+The lavapipe GPU row: GitHub `ubuntu-latest`, container Ubuntu 24.04, llvmpipe (LLVM 20.1.2), Vulkan 1.4.318, Godot 4.7.2-stable, commit `9dda200`, `cargo xtask gpu-test --driver vulkan`.
 
-Three-OS runs and the release dry run on `7104b91`, 2026-12-04:
+Three-OS runs and the release dry run on `9dda200`, 2026-12-04:
 
 | Run | Jobs (job time) | Result |
 |---|---|---|
@@ -210,7 +210,7 @@ Test pull request [rheo#1](https://github.com/dgtlkitchen/rheo/pull/1), from a t
 - Cache from `main`: `rust` and `godot` on the pull request both logged `Rust cache debug: exact hit`. No `rust-v2` entry appeared under `refs/pull/1/merge`. The save step was skipped because of the exact hit, so the `main`-only guard itself was not exercised.
 - Toolchain, six samples each on `ubuntu-latest` (runs [47324280906](https://github.com/dgtlkitchen/rheo/actions/runs/47324280906), [47324375990](https://github.com/dgtlkitchen/rheo/actions/runs/47324375990)): slim install 7, 9, 9, 9, 10, 10 s (median 9); restore from a 199 MB entry plus the confirming step 2, 3, 4, 3, 4, 6 s (median 3.5). **Cached is faster**, so the toolchain action now caches it on Linux (RQ-69); not yet run on `main`.
 
-Push 2 to `main`, `60aad24`, 2026-12-04, `Cargo.lock` unchanged. Only `lint`, `rust` and `godot` started. Wall clock 87 s (124 s at `cecfb74`).
+Push 2 to `main`, `cf62c70`, 2026-12-04, `Cargo.lock` unchanged. Only `lint`, `rust` and `godot` started. Wall clock 87 s (124 s at `c220395`).
 
 | Run | Job time (push 1, cold) | Largest steps | Result |
 |---|---|---|---|
@@ -220,11 +220,11 @@ Push 2 to `main`, `60aad24`, 2026-12-04, `Cargo.lock` unchanged. Only `lint`, `r
 
 Caches after push 2: **11 entries, 2287 MB**, one per name and OS (`debug` ×3, `release` ×3, `lavapipe`, Godot ×3, Linux toolchain). The step that deletes superseded entries has had nothing to delete yet: no key has changed since the new names began. Its listing and selection, run against the real cache without deleting, pick the old entry when a newer key is assumed [M1].
 
-Push 3, `1343bd3` (the task file only), 2026-12-04, `Cargo.lock` unchanged, every cache warm: **wall clock 56 s** (124 s at `cecfb74`). [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47326426128) 53 s (toolchain 4 s, `debug` exact hit 12 s, nextest 17 s), [godot](https://github.com/dgtlkitchen/rheo/actions/runs/47326426077) 45 s (toolchain 3 s, cache 9 s, build 18 s), [lint](https://github.com/dgtlkitchen/rheo/actions/runs/47326426241) 12 s. Both build jobs restored the toolchain and `debug` entries.
+Push 3, `586d629` (the task file only), 2026-12-04, `Cargo.lock` unchanged, every cache warm: **wall clock 56 s** (124 s at `c220395`). [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47326426128) 53 s (toolchain 4 s, `debug` exact hit 12 s, nextest 17 s), [godot](https://github.com/dgtlkitchen/rheo/actions/runs/47326426077) 45 s (toolchain 3 s, cache 9 s, build 18 s), [lint](https://github.com/dgtlkitchen/rheo/actions/runs/47326426241) 12 s. Both build jobs restored the toolchain and `debug` entries.
 
-Documents-only push to `main`, `530d0ba` (`docs/gpu_tests.md` only): **0 workflow runs** (`gh api …/actions/runs?head_sha=…`), read 60 s after the push.
+Documents-only push to `main`, `3da3e6b` (`docs/gpu_tests.md` only): **0 workflow runs** (`gh api …/actions/runs?head_sha=…`), read 60 s after the push.
 
-### After the change, `cargo xtask ci audit` (pushes `60aad24` and `1343bd3`)
+### After the change, `cargo xtask ci audit` (pushes `cf62c70` and `586d629`)
 
 Seconds, medians of two jobs.
 
@@ -234,9 +234,9 @@ Seconds, medians of two jobs.
 | rust | rust | 1 | 33 | 32 | 68 | 57 (30), without the xtask check that `lint` ran |
 | godot | headless | 1 | 24 | 24 | 51 | 57 (29) |
 
-Push wall clock: 86 s (`60aad24`, toolchain entry not yet there) and 55 to 56 s (`1343bd3`), against 92 to 124 s for the warm pushes before. This is one fully warm push. The cache restore of the 543 MB entry has taken 9 to 25 s, so a slow restore can put a push above 70 s.
+Push wall clock: 86 s (`cf62c70`, toolchain entry not yet there) and 55 to 56 s (`586d629`), against 92 to 124 s for the warm pushes before. This is one fully warm push. The cache restore of the 543 MB entry has taken 9 to 25 s, so a slow restore can put a push above 70 s.
 
-Cache replacement, `79125ff` (a comment in `xtask/Cargo.toml`, so a new key; `Cargo.lock` unchanged), 2026-12-04: [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47328146704) restored the older `debug` entry (partial hit), saved the new one and logged `Deleted rust-v2-debug-Linux-…-12dead98…`. Afterwards one `debug` Linux entry; 11 entries, 2287 MB. `lint`, `rust` and `godot` passed, wall clock 79 s, `rust` job 76 s.
+Cache replacement, `6dd87f5` (a comment in `xtask/Cargo.toml`, so a new key; `Cargo.lock` unchanged), 2026-12-04: [rust](https://github.com/dgtlkitchen/rheo/actions/runs/47328146704) restored the older `debug` entry (partial hit), saved the new one and logged `Deleted rust-v2-debug-Linux-…-12dead98…`. Afterwards one `debug` Linux entry; 11 entries, 2287 MB. `lint`, `rust` and `godot` passed, wall clock 79 s, `rust` job 76 s.
 
 Open point: without its own entry, the lavapipe job spends 21 s restoring the 543 MB Linux entry only to copy the downloaded crates. Downloading them in the container is likely quicker [unverified].
 
@@ -248,13 +248,13 @@ Open point: without its own entry, the lavapipe job spends 21 s restoring the 54
 - 2026-12-04 — Drafted by the orchestrator (Claude Opus 5.5) from the CI discussion with the user; status `todo`, design not yet agreed.
 - 2026-12-04 — Claude Sonnet 5.5: built. The toolchain action installs a slim host toolchain; caching it instead is to be measured on a test branch before the choice is final (RQ-69). 6d: checkouts stay shallow, no step reads history (RQ-74). Added beyond the Work list: `cargo xtask ci release-load`, and a `tag` job that fails a wrong release tag before the builds. `git push --no-verify` also skips the LFS upload; the verify skill says so. Local evidence above; no CI run yet.
 - 2026-12-04 — The user: "commit and push it, and install the hook". Claude Sonnet 5.5 installed it with `cargo xtask hooks` in the shared working copy (every session's pushes now run its checks), then committed and pushed its own files.
-- 2026-12-04 — Claude Sonnet 5.5: pushed `7104b91`; all three push runs pass (Evidence). Checkout ticked on RQ-74, the hook on its local and real-push evidence.
+- 2026-12-04 — Claude Sonnet 5.5: pushed `9dda200`; all three push runs pass (Evidence). Checkout ticked on RQ-74, the hook on its local and real-push evidence.
 - 2026-12-04 — The user: "Start both runs". Claude Sonnet 5.5 started the GPU run and `deny.yml`; both pass (Evidence).
 - 2026-12-04 — The user: "Start all three". Both `os=all` runs and the release dry run pass (Evidence). Claude Sonnet 5.5 then deleted the 28 superseded cache entries, as approved in the briefing (default 12).
 - 2026-12-04 — The user: "Yes, open test PR", then "Read results". Claude Sonnet 5.5 recorded rheo#1, closed it, deleted its branch and two temporary caches, and made the toolchain action cache the toolchain on Linux (faster than the slim install).
 - 2026-12-04 — The user: "commit and push it". Claude Sonnet 5.5 committed the toolchain cache and the evidence so far.
-- 2026-12-04 — Claude Sonnet 5.5: push 2 (`60aad24`) recorded. 87 s wall clock, above the 60 to 70 s target; the toolchain entry did not exist yet.
+- 2026-12-04 — Claude Sonnet 5.5: push 2 (`cf62c70`) recorded. 87 s wall clock, above the 60 to 70 s target; the toolchain entry did not exist yet.
 - 2026-12-04 — The user: "commit and push the task file, and add the lavapipe note". Claude Sonnet 5.5 pushes this file (the third push, `Cargo.lock` unchanged) and then the note in `docs/gpu_tests.md` on its own, as the documents-only push.
-- 2026-12-04 — Claude Sonnet 5.5: `1343bd3` ran in 56 s; the documents-only push `530d0ba` started nothing; audit recorded. Status in_review. Unticked: Work "Caching", because deleting a superseded entry has not happened on GitHub yet (no cache key has changed); it does at the next change of `Cargo.lock` or a manifest.
+- 2026-12-04 — Claude Sonnet 5.5: `586d629` ran in 56 s; the documents-only push `3da3e6b` started nothing; audit recorded. Status in_review. Unticked: Work "Caching", because deleting a superseded entry has not happened on GitHub yet (no cache key has changed); it does at the next change of `Cargo.lock` or a manifest.
 - 2026-12-04 — The user: "commit and push the 3 remaining task file and 097 should probably be marked as done now". Status done (Claude Sonnet 5.5). The Caching item stays unticked: deleting a superseded cache entry is still unproven on GitHub. Committed with the pending changes to WT-077 and WT-092, at the user's request.
-- 2026-12-04 — The user asked to do the remaining verification and approved a manifest comment with two pushes. Claude Sonnet 5.5: `79125ff` replaced the Linux `debug` cache and deleted the old one. Caching ticked; every box is ticked. The statements above that the deletion is unproven are superseded.
+- 2026-12-04 — The user asked to do the remaining verification and approved a manifest comment with two pushes. Claude Sonnet 5.5: `6dd87f5` replaced the Linux `debug` cache and deleted the old one. Caching ticked; every box is ticked. The statements above that the deletion is unproven are superseded.
