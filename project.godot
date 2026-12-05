@@ -13,9 +13,9 @@ config_version=5
 config/name="Rheo"
 config/description="Rheo examples and tests"
 run/main_scene="res://examples/main.tscn"
+config/project_settings_override="user://rheo_examples_override.cfg"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
-config/project_settings_override="user://rheo_examples_override.cfg"
 
 [autoload]
 

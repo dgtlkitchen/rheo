@@ -4,8 +4,38 @@
 [ext_resource type="Material" path="res://examples/shared/placeholder_materials.tres" id="2"]
 [ext_resource type="Shader" uid="uid://ngk5pewv7y1y" path="res://addons/rheo/shaders/sky.gdshader" id="3"]
 
+[sub_resource type="RheoLensFlare" id="RheoLensFlare_rywrh"]
+
 [sub_resource type="ShaderMaterial" id="Material_sky"]
 shader = ExtResource("3")
+shader_parameter/sky_scale = 0.046875
+shader_parameter/serial = 6.0
+shader_parameter/view_slot = 0
+shader_parameter/twinkle_rate = 6.0
+shader_parameter/zenith_color = Color(0.16970187, 0.3498237, 0.7572516, 1)
+shader_parameter/horizon_color = Color(0.7864436, 0.7239756, 0.71960336, 1)
+shader_parameter/ground_color = Color(0.38158116, 0.36921412, 0.40181515, 1)
+shader_parameter/glow_color = Color(1, 0.7441859, 0.5985804, 1)
+shader_parameter/glow_strength = 0.86423016
+shader_parameter/grade = 0.33547854
+shader_parameter/floor_amount = 0.0
+shader_parameter/sun_direction = Vector3(0.97107315, 0.18869208, 0.14632945)
+shader_parameter/sun_color = Color(0.99999994, 0.7287917, 0.46257377, 1)
+shader_parameter/moon_direction = Vector3(-0.9426128, -0.21423423, -0.25609523)
+shader_parameter/moon_phase = 0.40925598
+shader_parameter/moon_lit = 0.81851196
+shader_parameter/night = 0.36447144
+shader_parameter/belt = 0.0
+shader_parameter/star_rotation = 0.31072998
+shader_parameter/star_strength = 0.0
+shader_parameter/airglow = 1.0
+shader_parameter/city_glow = 0.35
+shader_parameter/city_glow_color = Color(1, 0.62, 0.32, 1)
+shader_parameter/sun_radius = 0.04363323
+shader_parameter/moon_radius = 0.047996555
+shader_parameter/tint_color = Color(1, 1, 1, 1)
+shader_parameter/tint_saturation = 1.0
+shader_parameter/tint_value = 1.0
 
 [sub_resource type="Sky" id="Sky_rheo"]
 sky_material = SubResource("Material_sky")
@@ -18,6 +48,16 @@ sky = SubResource("Sky_rheo")
 ambient_light_source = 3
 reflected_light_source = 2
 tonemap_mode = 4
+fog_enabled = true
+fog_light_color = Color(0.9063317, 0.8551341, 0.7283523, 1)
+fog_sun_scatter = 0.28352958
+fog_density = 0.003937378
+fog_aerial_perspective = 0.9
+fog_sky_affect = 0.0
+fog_height = 1.5
+fog_height_density = 0.08507365
+
+[sub_resource type="Compositor" id="Compositor_486j7"]
 
 [sub_resource type="Curve3D" id="Curve3D_camera"]
 _data = {
@@ -75,15 +115,17 @@ camera_target = Vector3(0, 3.2, 0)
 [node name="RheoRig" type="RheoRig" parent="." unique_id=1323437093]
 seed = 1
 day = 12
-time_of_day_ms = 27000000
+time_of_day_ms = 24000000
 
 [node name="RheoSky" type="RheoSky" parent="RheoRig" unique_id=1355889796 node_paths=PackedStringArray("sun_light", "moon_light", "world_environment")]
 sun_light = NodePath("../../Sun")
 moon_light = NodePath("../../Moon")
 world_environment = NodePath("../../WorldEnvironment")
+lens_flare = SubResource("RheoLensFlare_rywrh")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1346348994]
 environment = SubResource("Environment_sky")
+compositor = SubResource("Compositor_486j7")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=107100462]
 transform = Transform3D(0.14900614, -0.2558686, 0.9551589, 0, 0.96594244, 0.2587573, -0.9888363, -0.038556427, 0.14393134, 0, 0, 0)
@@ -93,6 +135,7 @@ shadow_enabled = true
 
 [node name="Moon" type="DirectionalLight3D" parent="." unique_id=1185508237]
 transform = Transform3D(-0.2621825, 0.24970554, -0.9321521, 0, 0.96594244, 0.2587573, 0.96501833, 0.067841634, -0.2532532, 0, 0, 0)
+visible = false
 light_color = Color(0.72, 0.8, 1, 1)
 light_energy = 0.0
 shadow_enabled = true
@@ -157,7 +200,7 @@ mesh = SubResource("BoxMesh_pillar")
 surface_material_override/0 = SubResource("Material_pillar")
 
 [node name="Pillar3" type="MeshInstance3D" parent="Pillars" unique_id=2063194206]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.258, 3.5, 6.5)
+transform = Transform3D(1, 0, 0, 0, 2.9470646, 0, 0, 0, 26.339914, 11.258, 8.295494, 6.5)
 mesh = SubResource("BoxMesh_pillar")
 surface_material_override/0 = SubResource("Material_pillar")
 
